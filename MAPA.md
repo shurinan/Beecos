@@ -11,6 +11,9 @@ Quando criar ou mover algo, atualize a linha da área.
 
 Convenções: telas ficam em `src/routes` (logadas em `src/routes/_authenticated`), regras e acesso ao banco em `src/lib` (cada `x.ts` tem `x.test.ts` ao lado), peças de tela em `src/components`, componentes base em `src/components/ui`. Os tipos do banco gerados ficam em `src/integrations/supabase`.
 
+## Documentos
+`docs/PRD.md` (o que o produto é), `docs/FLUXO.md` (caminhos do usuário), `docs/TRD.md` (técnica e como publicar), `docs/BANCO-QUEM-LE.md` (quem lê cada tabela), `docs/SEGURANCA-CHECKLIST.md` (testes antes de publicar), `docs/asaas.md` (pagamento).
+
 ## Áreas
 
 ### Entrada, conta e termos
