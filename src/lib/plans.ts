@@ -53,6 +53,9 @@ export async function getPlanUsage(userId: string) {
       .eq("user_a", userId)
       .gte("created_at", since),
   ]);
+  // Se a leitura do plano falhar, não dá para saber se a pessoa é Premium. Em vez de tratá-la como
+  // Grátis (anúncio, convite para assinar), a consulta falha e as telas esperam, como já fazem.
+  if (sub.error) throw sub.error;
   const s = sub.data;
   const premium =
     !!s && s.plan === "premium" && (!s.active_until || new Date(s.active_until) > new Date());
