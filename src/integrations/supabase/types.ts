@@ -512,6 +512,27 @@ export type Database = {
           },
         ]
       }
+      checkout_claims: {
+        Row: {
+          expires_at: string
+          kind: string
+          ref: string
+          user_id: string
+        }
+        Insert: {
+          expires_at: string
+          kind: string
+          ref?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          kind?: string
+          ref?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       community_members: {
         Row: {
           created_at: string
@@ -2381,6 +2402,10 @@ export type Database = {
         Args: { _conversation: string; _post?: string }
         Returns: string
       }
+      claim_checkout: {
+        Args: { _kind: string; _ref?: string; _seconds?: number; _user: string }
+        Returns: boolean
+      }
       claim_emails: {
         Args: { _limit?: number }
         Returns: {
@@ -2600,6 +2625,10 @@ export type Database = {
       }
       referral_ready: { Args: { _u: string }; Returns: boolean }
       referral_status: { Args: never; Returns: Json }
+      release_checkout: {
+        Args: { _kind: string; _ref?: string; _user: string }
+        Returns: undefined
+      }
       remove_article: {
         Args: { _id: string; _note: string }
         Returns: undefined
