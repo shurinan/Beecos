@@ -2578,6 +2578,7 @@ export type Database = {
           post_id: string
         }[]
       }
+      my_jobs_this_month: { Args: Record<PropertyKey, never>; Returns: number }
       premium_ids: {
         Args: { _ids: string[] }
         Returns: {
