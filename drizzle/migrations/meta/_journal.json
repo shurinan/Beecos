@@ -442,6 +442,13 @@
       "when": 1798400000000,
       "tag": "0062_revisao_seguranca",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798486400000,
+      "tag": "0063_trava_checkout",
+      "breakpoints": true
     }
   ]
 }
