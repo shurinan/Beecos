@@ -1,0 +1,30 @@
+# Banco: quem pode ler cada tabela
+
+Todas as tabelas do schema `public` têm RLS ligada (conferido em 23/11/2026). Este quadro vem das migrações em `drizzle/migrations`; **ao conferir com o banco no ar, atualize a data abaixo**. Última conferência contra o banco: pendente (banco indisponível).
+
+Regra geral: o app lê pelo navegador com RLS; ações sensíveis passam por funções `SECURITY DEFINER`. Tabela **sem política de leitura** só é alcançada por função do banco ou pelo servidor.
+
+| Quem lê | Tabelas |
+|---|---|
+| Qualquer visitante (sem conta) | `posts` abertas e não escondidas, `post_photos` dessas vagas, `professions`, `sectors`, `services`, anúncios ativos (`ads`) |
+| Qualquer pessoa logada | `profiles`, `profile_skills`, `reviews`, `channel_professions`, canais visíveis |
+| Só a própria pessoa | `contact_addresses`, `contact_phones` (e telefone marcado "mostrar" para quem já conversou), `notifications`, `notification_prefs`, `subscriptions`, `payments`, `work_areas`, `user_checks`, `conversation_reads`, `conversation_prefs`, `channel_follows`, `community_members`, `post_waitlist`, `push_subscriptions` |
+| Só as duas pessoas da conversa | `conversations`, `messages`, `conversation_posts`, `engagements`, arquivos do chat |
+| A pessoa e a equipe | `identity_verifications`, `reports`, `articles` (o autor vê os seus) |
+| Só a equipe | `suggestions` |
+| Só funções ou servidor (sem leitura direta) | `app_keys`, `asaas_customers`, `referrals`, `referral_rewards`, `email_outbox`, `push_outbox`, `blocked_terms`, `moderators`, `moderator_access_log`, `admin_actions`, `account_holds`, `audit_holds`, `deleted_records`, `article_views`, `article_likes`, `article_comments` |
+
+## Arquivos (storage)
+| Pasta | Quem lê |
+|---|---|
+| `avatars`, `post-photos`, `blog` | públicos para leitura; só o dono grava na própria pasta |
+| `chat-files` | só as duas pessoas da conversa (link temporário); equipe só em caso de denúncia |
+| `identity-docs` | só a pessoa e a equipe de verificação |
+
+## Pontos de atenção (revisão de 23/11/2026)
+- `reviews` e `profiles` são legíveis por qualquer pessoa logada, de propósito (reputação pública).
+- Migração `0062` (PR #110, ainda não aplicada): trava as partes de uma avaliação, protege `created_at`, fecha `premium_users` para visitantes, restringe `can_review` e `in_active_conversation` à própria pessoa e cria a opção de esconder nome e foto de quem não tem conta.
+- Cidade em público passa sempre por `publicCity()` / `public_city()`.
+
+## Como manter
+Ao criar tabela: ligar RLS, escrever as políticas na mesma migração, e acrescentar a linha aqui.

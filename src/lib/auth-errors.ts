@@ -8,6 +8,8 @@ const WEAK = "A senha é fraca. Use pelo menos 8 caracteres, misturando letras e
 const UNCONFIRMED = "Confirme o seu e-mail antes de entrar. Veja a sua caixa de entrada.";
 const BAD_EMAIL = "Digite um e-mail válido.";
 const TOO_MANY = "Muitas tentativas. Espere alguns minutos e tente de novo.";
+const SAME = "Escolha uma senha diferente da atual.";
+const EXPIRED = "O link venceu ou já foi usado. Peça um novo.";
 const OFFLINE = "Sem conexão. Confira a internet e tente de novo.";
 
 const BY_CODE: Record<string, string> = {
@@ -20,6 +22,8 @@ const BY_CODE: Record<string, string> = {
   validation_failed: "Confira o e-mail e a senha.",
   over_email_send_rate_limit: TOO_MANY,
   over_request_rate_limit: TOO_MANY,
+  same_password: SAME,
+  otp_expired: EXPIRED,
   signup_disabled: "Não é possível criar conta agora. Tente mais tarde.",
 };
 
@@ -30,14 +34,18 @@ const BY_TEXT: [RegExp, string][] = [
   [/email not confirmed/i, UNCONFIRMED],
   [/invalid format|unable to validate email/i, BAD_EMAIL],
   [/rate limit|for security purposes/i, TOO_MANY],
+  [/new password should be different|same password/i, SAME],
+  [/expired|invalid.*(token|link)/i, EXPIRED],
   [/failed to fetch|network/i, OFFLINE],
 ];
 
-export function authErrorMessage(err: unknown, mode: "in" | "up"): string {
+export function authErrorMessage(err: unknown, mode: "in" | "up" | "reset"): string {
   const fallback =
     mode === "up"
       ? "Não foi possível criar a conta. Tente de novo."
-      : "Não foi possível entrar. Tente de novo.";
+      : mode === "reset"
+        ? "Não foi possível redefinir a senha. Tente de novo."
+        : "Não foi possível entrar. Tente de novo.";
   if (!err || typeof err !== "object") return fallback;
   const code = (err as { code?: unknown }).code;
   if (typeof code === "string" && BY_CODE[code]) return BY_CODE[code];

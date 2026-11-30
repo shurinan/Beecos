@@ -29,4 +29,16 @@ describe("authErrorMessage", () => {
     );
     expect(authErrorMessage(null, "up")).toBe("Não foi possível criar a conta. Tente de novo.");
   });
+
+  it("cobre a redefinição de senha", () => {
+    expect(authErrorMessage({ code: "same_password" }, "reset")).toBe(
+      "Escolha uma senha diferente da atual.",
+    );
+    expect(authErrorMessage(new Error("Email link is invalid or has expired"), "reset")).toBe(
+      "O link venceu ou já foi usado. Peça um novo.",
+    );
+    expect(authErrorMessage(new Error("???"), "reset")).toBe(
+      "Não foi possível redefinir a senha. Tente de novo.",
+    );
+  });
 });
