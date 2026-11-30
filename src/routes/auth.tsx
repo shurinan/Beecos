@@ -35,7 +35,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   // veio por um link de convite (beecos.com.br/c/usuario): abre já em "Criar conta"
   const [invite, setInvite] = useState<string | null>(null);
   useEffect(() => {
@@ -84,6 +84,23 @@ function AuthPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === "forgot") {
+      setLoading(true);
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/redefinir-senha`,
+        });
+        if (error) throw error;
+        // mesma resposta exista ou não a conta, para ninguém descobrir quem tem cadastro
+        toast.success("Se esse e-mail tiver conta, enviamos um link para criar uma nova senha.");
+        setMode("in");
+      } catch (err) {
+        toast.error(authErrorMessage(err, "reset"));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     if (mode === "up") {
       if (!isValidUsernameFormat(username)) {
         toast.error(`Nome de usuário inválido. ${USERNAME_HELP}`);
@@ -142,14 +159,24 @@ function AuthPage() {
           Você veio pelo convite de <b>@{invite}</b>. Crie a sua conta para a indicação contar.
         </p>
       )}
-      <h1 className="text-2xl">{mode === "in" ? "Entrar" : "Criar conta"}</h1>
+      <h1 className="text-2xl">
+        {mode === "in" ? "Entrar" : mode === "up" ? "Criar conta" : "Esqueci minha senha"}
+      </h1>
       <p className="mb-5 text-sm text-muted-foreground">
-        {mode === "in" ? "Bem-vindo de volta." : "Leva menos de um minuto."}
+        {mode === "in"
+          ? "Bem-vindo de volta."
+          : mode === "up"
+            ? "Leva menos de um minuto."
+            : "Digite o e-mail da sua conta. Enviamos um link para criar uma nova senha."}
       </p>
-      <Button variant="outline" size="lg" className="w-full" onClick={google}>
-        Continuar com Google
-      </Button>
-      <div className="my-4 text-center text-xs uppercase text-muted-foreground">ou</div>
+      {mode !== "forgot" && (
+        <>
+          <Button variant="outline" size="lg" className="w-full" onClick={google}>
+            Continuar com Google
+          </Button>
+          <div className="my-4 text-center text-xs uppercase text-muted-foreground">ou</div>
+        </>
+      )}
       <form onSubmit={submit} className="space-y-3">
         {mode === "up" && (
           <>
@@ -200,17 +227,28 @@ function AuthPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-        <div>
-          <Label htmlFor="pw">Senha</Label>
-          <Input
-            id="pw"
-            type="password"
-            minLength={mode === "up" ? 8 : undefined}
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
+        {mode !== "forgot" && (
+          <div>
+            <Label htmlFor="pw">Senha</Label>
+            <Input
+              id="pw"
+              type="password"
+              minLength={mode === "up" ? 8 : undefined}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {mode === "in" && (
+              <button
+                type="button"
+                className="mt-1 text-sm font-semibold underline"
+                onClick={() => setMode("forgot")}
+              >
+                Esqueci minha senha
+              </button>
+            )}
+          </div>
+        )}
         {mode === "up" && (
           <div className="flex items-start gap-2">
             <Checkbox id="agree" checked={agree} onCheckedChange={(v) => setAgree(v === true)} />
@@ -228,14 +266,24 @@ function AuthPage() {
           </div>
         )}
         <Button type="submit" size="lg" className="w-full" disabled={loading}>
-          {loading ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}
+          {loading
+            ? "Aguarde…"
+            : mode === "in"
+              ? "Entrar"
+              : mode === "up"
+                ? "Criar conta"
+                : "Enviar link"}
         </Button>
       </form>
       <button
         className="mt-4 w-full text-sm font-semibold underline"
         onClick={() => setMode(mode === "in" ? "up" : "in")}
       >
-        {mode === "in" ? "Não tem conta? Criar agora" : "Já tenho conta"}
+        {mode === "in"
+          ? "Não tem conta? Criar agora"
+          : mode === "up"
+            ? "Já tenho conta"
+            : "Voltar para entrar"}
       </button>
     </div>
   );
