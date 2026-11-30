@@ -96,10 +96,7 @@ export function usePremiumIds(ids: (string | null | undefined)[]): Set<string> {
     enabled: list.length > 0,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("premium_users")
-        .select("user_id")
-        .in("user_id", list);
+      const { data, error } = await supabase.rpc("premium_ids", { _ids: list });
       if (error) throw error;
       return new Set((data ?? []).map((r) => r.user_id).filter((x): x is string => !!x));
     },

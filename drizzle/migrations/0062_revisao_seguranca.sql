@@ -53,7 +53,16 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
   )
 $$;
 
--- 4) A lista de assinantes Premium deixa de ser lida direto. Só as funções do banco a usam.
+-- 4) A lista de assinantes Premium deixa de ser lida direto: o app pergunta "quais destes ids são
+--    Premium?" (no máximo 200 por vez) e não consegue mais listar todos os assinantes.
+CREATE OR REPLACE FUNCTION public.premium_ids(_ids uuid[])
+RETURNS TABLE (user_id uuid) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT pu.user_id FROM public.premium_users pu
+  WHERE pu.user_id = ANY (_ids[1:200])
+$$;
+REVOKE EXECUTE ON FUNCTION public.premium_ids(uuid[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.premium_ids(uuid[]) TO anon, authenticated;
+-- (aplicado em produção só depois de o site novo estar no ar, para não sumir o selo Premium)
 REVOKE ALL ON public.premium_users FROM anon, authenticated;
 GRANT ALL ON public.premium_users TO service_role;
 

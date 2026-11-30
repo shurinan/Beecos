@@ -2388,6 +2388,7 @@ export type Database = {
       is_moderator: { Args: never; Returns: boolean }
       is_on_hold: { Args: { _u: string }; Returns: boolean }
       is_premium: { Args: { _user_id: string }; Returns: boolean }
+      premium_ids: { Args: { _ids: string[] }; Returns: { user_id: string }[] }
       is_valid_username: { Args: { _n: string }; Returns: boolean }
       join_waitlist: { Args: { _post: string }; Returns: string }
       mark_conversation_read: {
