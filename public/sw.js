@@ -52,9 +52,11 @@ self.addEventListener("push", (event) => {
         // com o Beecos aberto e na frente, o aviso aparece dentro do app (sem repetir na barra)
         if (list.some((c) => c.visibilityState === "visible" && c.focused)) return;
         return self.registration.showNotification(data.title || "Beecos", {
-      body: data.body || "Você tem uma nova mensagem",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+          body: data.body || "Você tem uma nova mensagem",
+          // logo colorido ao lado do texto; o ícone pequeno da barra do Android precisa ser
+          // branco sobre fundo transparente (senão vira um quadrado cinza)
+          icon: "/icon-192.png",
+          badge: "/badge-96.png",
           tag: data.tag || data.url || "beecos",
           data: { url: data.url || "/conversas" },
         });
