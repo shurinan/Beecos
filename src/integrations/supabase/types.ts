@@ -149,16 +149,116 @@ export type Database = {
         }
         Relationships: []
       }
+      article_comments: {
+        Row: {
+          article_id: string
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          article_id: string
+          body: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          article_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_comments_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      article_likes: {
+        Row: {
+          article_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          article_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_likes_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      article_views: {
+        Row: {
+          article_id: string
+          created_at: string
+          visitor: string
+        }
+        Insert: {
+          article_id: string
+          created_at?: string
+          visitor: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          visitor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_views_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       articles: {
         Row: {
           adjusted: boolean
           author_id: string
           body_html: string
+          comment_count: number
           cover_path: string | null
           created_at: string
           draft: Json
           excerpt: string
           id: string
+          like_count: number
           live_updated_at: string | null
           published_at: string | null
           reading_min: number
@@ -174,16 +274,19 @@ export type Database = {
           title: string
           topic: string | null
           updated_at: string
+          view_count: number
         }
         Insert: {
           adjusted?: boolean
           author_id: string
           body_html?: string
+          comment_count?: number
           cover_path?: string | null
           created_at?: string
           draft?: Json
           excerpt?: string
           id?: string
+          like_count?: number
           live_updated_at?: string | null
           published_at?: string | null
           reading_min?: number
@@ -199,16 +302,19 @@ export type Database = {
           title?: string
           topic?: string | null
           updated_at?: string
+          view_count?: number
         }
         Update: {
           adjusted?: boolean
           author_id?: string
           body_html?: string
+          comment_count?: number
           cover_path?: string | null
           created_at?: string
           draft?: Json
           excerpt?: string
           id?: string
+          like_count?: number
           live_updated_at?: string | null
           published_at?: string | null
           reading_min?: number
@@ -224,6 +330,7 @@ export type Database = {
           title?: string
           topic?: string | null
           updated_at?: string
+          view_count?: number
         }
         Relationships: [
           {
@@ -2162,6 +2269,10 @@ export type Database = {
       }
       _promote_waitlist: { Args: { _post: string }; Returns: undefined }
       accept_terms: { Args: { _version: string }; Returns: undefined }
+      add_article_comment: {
+        Args: { _body: string; _id: string }
+        Returns: string
+      }
       admin_articles: { Args: never; Returns: Json }
       admin_emails: {
         Args: { _limit?: number; _only_failed?: boolean }
@@ -2203,7 +2314,12 @@ export type Database = {
         }[]
       }
       article_author: { Args: { _id: string }; Returns: Json }
+      article_comments_list: {
+        Args: { _before?: string; _limit?: number; _slug: string }
+        Returns: Json
+      }
       article_slug: { Args: { _id: string; _title: string }; Returns: string }
+      article_stats: { Args: { _slug: string }; Returns: Json }
       article_text: { Args: { _html: string }; Returns: string }
       asaas_apply_payment: {
         Args: {
@@ -2361,6 +2477,7 @@ export type Database = {
       }
       create_article: { Args: never; Returns: string }
       current_terms_version: { Args: never; Returns: string }
+      delete_article_comment: { Args: { _id: string }; Returns: undefined }
       delete_my_account: { Args: never; Returns: undefined }
       effective_radius_km: { Args: { _user_id: string }; Returns: number }
       evaluate_all_referrals: { Args: never; Returns: undefined }
@@ -2388,7 +2505,6 @@ export type Database = {
       is_moderator: { Args: never; Returns: boolean }
       is_on_hold: { Args: { _u: string }; Returns: boolean }
       is_premium: { Args: { _user_id: string }; Returns: boolean }
-      premium_ids: { Args: { _ids: string[] }; Returns: { user_id: string }[] }
       is_valid_username: { Args: { _n: string }; Returns: boolean }
       join_waitlist: { Args: { _post: string }; Returns: string }
       mark_conversation_read: {
@@ -2437,6 +2553,12 @@ export type Database = {
           post_id: string
         }[]
       }
+      premium_ids: {
+        Args: { _ids: string[] }
+        Returns: {
+          user_id: string
+        }[]
+      }
       public_city: { Args: { _raw: string }; Returns: string }
       purge_expired_records: { Args: never; Returns: undefined }
       queue_email: {
@@ -2463,6 +2585,10 @@ export type Database = {
         Returns: undefined
       }
       queue_unread_digests: { Args: never; Returns: undefined }
+      record_article_view: {
+        Args: { _slug: string; _visitor?: string }
+        Returns: undefined
+      }
       referral_inviter: {
         Args: { _username: string }
         Returns: {
@@ -2538,6 +2664,7 @@ export type Database = {
       set_show_last_seen: { Args: { _show: boolean }; Returns: undefined }
       slugify: { Args: { _max?: number; _t: string }; Returns: string }
       submit_article: { Args: { _id: string }; Returns: undefined }
+      toggle_article_like: { Args: { _id: string }; Returns: Json }
       touch_presence: { Args: never; Returns: undefined }
       unread_counts: {
         Args: never
