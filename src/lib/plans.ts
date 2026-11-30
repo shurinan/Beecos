@@ -41,12 +41,8 @@ export async function getPlanUsage(userId: string) {
       .select("plan, active_until, cancel_requested_at, plan_term, first_paid_at")
       .eq("user_id", userId)
       .maybeSingle(),
-    supabase
-      .from("posts")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .eq("kind", "job")
-      .gte("created_at", since),
+    // conta do banco: vagas apagadas continuam valendo no limite do mês
+    supabase.rpc("my_jobs_this_month"),
     supabase
       .from("conversations")
       .select("id", { count: "exact", head: true })
@@ -67,7 +63,7 @@ export async function getPlanUsage(userId: string) {
     /** Premium de presente (Indique e ganhe ou cortesia da equipe): não renova e não tem cobrança. */
     referral: s?.plan_term === "referral" || s?.plan_term === "courtesy",
     firstPaidAt: s?.first_paid_at ?? null,
-    jobs: jobs.count ?? 0,
+    jobs: typeof jobs.data === "number" ? jobs.data : 0,
     chats: chats.count ?? 0,
   };
 }

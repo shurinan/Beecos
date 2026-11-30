@@ -6,13 +6,13 @@ Regra geral: o app lê pelo navegador com RLS; ações sensíveis passam por fun
 
 | Quem lê | Tabelas |
 |---|---|
-| Qualquer visitante (sem conta) | `posts` abertas e não escondidas, `post_photos` dessas vagas, `professions`, `sectors`, `services`, anúncios ativos (`ads`) |
+| Qualquer visitante (sem conta) | `posts` abertas e não escondidas, `post_photos` dessas vagas, `professions`, `sectors`, `services`, anúncios ativos (`ads`), `post_stats` (visão com código e vagas ocupadas de todas as vagas, até as escondidas: ponto de atenção) |
 | Qualquer pessoa logada | `profiles`, `profile_skills`, `reviews`, `channel_professions`, canais visíveis |
 | Só a própria pessoa | `contact_addresses`, `contact_phones` (e telefone marcado "mostrar" para quem já conversou), `notifications`, `notification_prefs`, `subscriptions`, `payments`, `work_areas`, `user_checks`, `conversation_reads`, `conversation_prefs`, `channel_follows`, `community_members`, `post_waitlist`, `push_subscriptions` |
 | Só as duas pessoas da conversa | `conversations`, `messages`, `conversation_posts`, `engagements`, arquivos do chat |
 | A pessoa e a equipe | `identity_verifications`, `reports`, `articles` (o autor vê os seus) |
 | Só a equipe | `suggestions` |
-| Só funções ou servidor (sem leitura direta) | `app_keys`, `asaas_customers`, `referrals`, `referral_rewards`, `email_outbox`, `push_outbox`, `blocked_terms`, `moderators`, `moderator_access_log`, `admin_actions`, `account_holds`, `audit_holds`, `deleted_records`, `article_views`, `article_likes`, `article_comments` |
+| Só funções ou servidor (sem leitura direta) | `app_keys`, `asaas_customers`, `referrals`, `referral_rewards`, `email_outbox`, `push_outbox`, `blocked_terms`, `moderators`, `moderator_access_log`, `admin_actions`, `account_holds`, `audit_holds`, `deleted_records`, `article_views`, `article_likes`, `article_comments`, `job_post_log` (conta das vagas do mês), `checkout_claims` (trava de cobrança) |
 
 ## Arquivos (storage)
 | Pasta | Quem lê |

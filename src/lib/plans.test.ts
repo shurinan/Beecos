@@ -17,7 +17,10 @@ function chain(table: string): unknown {
 }
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { from: (t: string) => chain(t) },
+  supabase: {
+    from: (t: string) => chain(t),
+    rpc: (name: string) => Promise.resolve(results[`rpc:${name}`] ?? {}),
+  },
 }));
 
 import { getPlanUsage } from "@/lib/plans";
@@ -27,7 +30,7 @@ describe("getPlanUsage", () => {
     results["subscriptions"] = {
       data: { plan: "premium", active_until: "2999-01-01T00:00:00Z", plan_term: "monthly" },
     };
-    results["posts"] = { count: 1 };
+    results["rpc:my_jobs_this_month"] = { data: 1 };
     results["conversations"] = { count: 2 };
     const u = await getPlanUsage("u1");
     expect(u.premium).toBe(true);
@@ -37,14 +40,14 @@ describe("getPlanUsage", () => {
 
   it("sem assinatura é Grátis", async () => {
     results["subscriptions"] = { data: null };
-    results["posts"] = { count: 0 };
+    results["rpc:my_jobs_this_month"] = { data: 0 };
     results["conversations"] = { count: 0 };
     expect((await getPlanUsage("u1")).premium).toBe(false);
   });
 
   it("se a leitura do plano falhar, não finge que é Grátis", async () => {
     results["subscriptions"] = { data: null, error: new Error("sem conexão") };
-    results["posts"] = { count: 0 };
+    results["rpc:my_jobs_this_month"] = { data: 0 };
     results["conversations"] = { count: 0 };
     await expect(getPlanUsage("u1")).rejects.toThrow("sem conexão");
   });
