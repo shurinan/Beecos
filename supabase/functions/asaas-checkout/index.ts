@@ -138,6 +138,23 @@ Deno.serve(async (req) => {
   if (kind !== "premium" && kind !== "annual" && kind !== "urgent")
     return json({ error: "pedido inválido" }, 400);
 
+  // Trava curta: duas abas (ou dois toques) não criam duas cobranças ao mesmo tempo. Se o banco
+  // falhar ao pedir a trava, segue sem ela (melhor cobrar do que travar o pagamento).
+  const claimRef = kind === "urgent" ? (body.postId ?? "") : "";
+  const claim = await db.rpc("claim_checkout", {
+    _user: user.id,
+    _kind: kind,
+    _ref: claimRef,
+    _seconds: 60,
+  });
+  if (claim.error) console.error("claim_checkout", claim.error.message);
+  else if (!claim.data)
+    return json(
+      { error: "Já estamos criando a sua cobrança. Aguarde alguns segundos e toque de novo." },
+      409,
+    );
+  const claimed = !claim.error && claim.data === true;
+
   try {
     if (kind === "urgent" && method === "boleto")
       return json(
@@ -362,5 +379,7 @@ Deno.serve(async (req) => {
       { error: e instanceof Error ? e.message : "Não foi possível criar a cobrança." },
       502,
     );
+  } finally {
+    if (claimed) await db.rpc("release_checkout", { _user: user.id, _kind: kind, _ref: claimRef });
   }
 });
