@@ -1070,6 +1070,24 @@ export type Database = {
           },
         ]
       }
+      job_post_log: {
+        Row: {
+          created_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           attachment_expired_at: string | null
@@ -2551,6 +2569,7 @@ export type Database = {
         }[]
       }
       my_hold_until: { Args: never; Returns: string }
+      my_jobs_this_month: { Args: never; Returns: number }
       my_post_distances: {
         Args: { _post_ids: string[] }
         Returns: {
@@ -2578,7 +2597,6 @@ export type Database = {
           post_id: string
         }[]
       }
-      my_jobs_this_month: { Args: Record<PropertyKey, never>; Returns: number }
       premium_ids: {
         Args: { _ids: string[] }
         Returns: {
