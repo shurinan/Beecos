@@ -6,7 +6,7 @@ Rodar antes de cada mudança que mexe em banco, login, pagamento ou arquivos. Es
 |---|---|---|---|
 | 1 | RLS ausente | Toda tabela de `public` com RLS ligada | OK (todas) |
 | 2 | RLS permissiva | Nenhuma política `USING (true)` em dado privado | OK; leitura aberta só onde é de propósito (ver `BANCO-QUEM-LE.md`) |
-| 3 | IDOR (acessar dado de outra pessoa pelo id) | Políticas e funções usam `auth.uid()` | Corrigido em avaliações e em `can_review`/`in_active_conversation` na **0062 (pendente)** |
+| 3 | IDOR (acessar dado de outra pessoa pelo id) | Políticas e funções usam `auth.uid()` | Corrigido em avaliações e em `can_review`/`in_active_conversation` (0062, aplicada em 30/11) |
 | 4 | Vazamento de segredos | Chaves só no formulário seguro do Lovable; nada no chat, código ou repositório | OK |
 | 5 | Credenciais no código | Busca por chaves/tokens no repositório | OK |
 | 6 | Armazenamento público | Só `avatars`, `post-photos`, `blog` públicos; documentos e anexos privados | OK |
@@ -22,10 +22,9 @@ Rodar antes de cada mudança que mexe em banco, login, pagamento ou arquivos. Es
 
 ## Mais três do Beecos
 - Texto de usuário em e-mail e push passa por `safeUserText` (sem link de terceiros).
-- Campos que não podem ser mudados pelo dono (`created_at`, partes da avaliação) protegidos por gatilho — **0062 (pendente)**.
+- Campos que não podem ser mudados pelo dono (`created_at`, partes da avaliação) protegidos por gatilho (0062, aplicada em 30/11).
 - Dados de pagamento nunca passam pelo app: só o Asaas.
 
 ## Pendências
-1. Aplicar a migração 0062 (depende do banco no ar).
-2. Reenviar a função `send-emails` com o filtro de links.
-3. Decidir sobre rate limit (ver custo; começar por login e criação de conversa).
+1. Conferir nos registros que `send-emails` roda já com o filtro de links (publicada em 30/11, ainda sem execução registrada).
+2. Decidir sobre rate limit (ver custo; começar por login e criação de conversa).

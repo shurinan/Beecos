@@ -1,6 +1,6 @@
 # Banco: quem pode ler cada tabela
 
-Todas as tabelas do schema `public` têm RLS ligada (conferido em 23/11/2026). Este quadro vem das migrações em `drizzle/migrations`; **ao conferir com o banco no ar, atualize a data abaixo**. Última conferência contra o banco: pendente (banco indisponível).
+Todas as tabelas do schema `public` têm RLS ligada (conferido em 23/11/2026). Este quadro vem das migrações em `drizzle/migrations`; **ao conferir com o banco no ar, atualize a data abaixo**. Última conferência contra o banco no ar: 30/11/2026 (0 tabelas sem RLS; migração 0062 aplicada).
 
 Regra geral: o app lê pelo navegador com RLS; ações sensíveis passam por funções `SECURITY DEFINER`. Tabela **sem política de leitura** só é alcançada por função do banco ou pelo servidor.
 
@@ -23,7 +23,7 @@ Regra geral: o app lê pelo navegador com RLS; ações sensíveis passam por fun
 
 ## Pontos de atenção (revisão de 23/11/2026)
 - `reviews` e `profiles` são legíveis por qualquer pessoa logada, de propósito (reputação pública).
-- Migração `0062` (PR #110, ainda não aplicada): trava as partes de uma avaliação, protege `created_at`, fecha `premium_users` para visitantes, restringe `can_review` e `in_active_conversation` à própria pessoa e cria a opção de esconder nome e foto de quem não tem conta.
+- Migração `0062` (aplicada em 30/11/2026): trava as partes de uma avaliação, protege `created_at`, fecha a leitura direta de `premium_users` (o app pergunta por `premium_ids`, no máximo 200 por vez), restringe `can_review` e `in_active_conversation` à própria pessoa e cria a opção de esconder nome e foto de quem não tem conta.
 - Cidade em público passa sempre por `publicCity()` / `public_city()`.
 
 ## Como manter
