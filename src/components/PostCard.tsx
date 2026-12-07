@@ -19,6 +19,7 @@ import { formatKm, type PostDistance } from "@/lib/geo";
 import { isFilled, vacanciesLabel } from "@/lib/services";
 import type { PostSlots } from "@/lib/services-hooks";
 import { postParams, profileParam } from "@/lib/urls";
+import { rememberDestination } from "@/lib/after-login";
 import { openPostEditor } from "@/lib/post-editor";
 import { publicCity } from "@/lib/location";
 
@@ -218,7 +219,15 @@ export function PostCard({
               </span>
             </Link>
           ) : (
-            <Link to="/auth" className="block text-sm font-bold underline">
+            <Link
+              to="/auth"
+              onClick={() =>
+                rememberDestination(
+                  `/perfil/${profileParam({ id: post.user_id, slug: post.profiles?.slug })}?post=${post.id}`,
+                )
+              }
+              className="block text-sm font-bold underline"
+            >
               Entre para ver quem publicou →
             </Link>
           )}

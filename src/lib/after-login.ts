@@ -34,3 +34,16 @@ export function takeDestination(now = Date.now()): string | null {
     return null;
   }
 }
+
+/** O destino lembrado, sem consumir (para derivar a intenção de entrada antes de entrar). */
+export function peekDestination(now = Date.now()): string | null {
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return null;
+    const { dest, at } = JSON.parse(raw) as { dest?: unknown; at?: unknown };
+    if (typeof at !== "number" || now - at > MAX_AGE_MS) return null;
+    return safeDestination(dest);
+  } catch {
+    return null;
+  }
+}

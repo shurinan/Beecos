@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { rememberDestination, safeDestination, takeDestination } from "./after-login";
+import {
+  peekDestination,
+  rememberDestination,
+  safeDestination,
+  takeDestination,
+} from "./after-login";
 
 describe("destino depois de entrar", () => {
   beforeEach(() => sessionStorage.clear());
@@ -18,5 +23,11 @@ describe("destino depois de entrar", () => {
   it("expira depois de 30 minutos", () => {
     rememberDestination("/conversas");
     expect(takeDestination(Date.now() + 31 * 60_000)).toBeNull();
+  });
+  it("espiar não consome o destino", () => {
+    rememberDestination("/publicar?tipo=contratar");
+    expect(peekDestination()).toBe("/publicar?tipo=contratar");
+    expect(takeDestination()).toBe("/publicar?tipo=contratar");
+    expect(peekDestination()).toBeNull();
   });
 });

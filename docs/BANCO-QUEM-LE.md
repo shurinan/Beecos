@@ -24,6 +24,7 @@ Regra geral: o app lê pelo navegador com RLS; ações sensíveis passam por fun
 ## Pontos de atenção (revisão de 23/11/2026)
 - `reviews` e `profiles` são legíveis por qualquer pessoa logada, de propósito (reputação pública).
 - Migração `0062` (aplicada em 30/11/2026): trava as partes de uma avaliação, protege `created_at`, fecha a leitura direta de `premium_users` (o app pergunta por `premium_ids`, no máximo 200 por vez), restringe `can_review` e `in_active_conversation` à própria pessoa e cria a opção de esconder nome e foto de quem não tem conta.
+- Migração `0065` (a aplicar antes de publicar o código): colunas `signup_source`, `signup_medium`, `signup_campaign`, `signup_content` e `signup_role` em `profiles` (origem e intenção de entrada do cadastro, só para medir). Não mudam quem lê a tabela: `profiles` continua legível por qualquer pessoa logada, e a gravação pós-login é só do próprio dono.
 - Cidade em público passa sempre por `publicCity()` / `public_city()`.
 
 ## Como manter
