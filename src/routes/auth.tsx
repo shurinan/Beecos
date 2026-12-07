@@ -1,7 +1,8 @@
 import { authErrorMessage } from "@/lib/auth-errors";
 import { reportSignupOnce } from "@/lib/google-ads";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { takeDestination } from "@/lib/after-login";
+import { takeDestination, peekDestination } from "@/lib/after-login";
+import { peekAttribution, resolveSignupRole } from "@/lib/attribution";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +24,11 @@ import {
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
+  validateSearch: (q: Record<string, unknown>): { papel?: "cliente" | "prestador" } => {
+    const papel = q["papel"];
+    if (papel === "prestador" || papel === "cliente") return { papel };
+    return {};
+  },
   head: () => ({
     meta: [
       { title: "Entrar — Beecos" },
@@ -36,13 +42,22 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
+  const { papel } = Route.useSearch();
+  // intenção de entrada: ?papel= explícito, senão o destino lembrado ou o UTM guardado
+  const [signupRole, setSignupRole] = useState<"cliente" | "prestador" | null>(null);
   // veio por um link de convite (beecos.com.br/c/usuario): abre já em "Criar conta"
   const [invite, setInvite] = useState<string | null>(null);
   useEffect(() => {
     const i = peekInvite();
     setInvite(i);
-    if (i) setMode("up");
-  }, []);
+    const p = resolveSignupRole({
+      papel,
+      destination: peekDestination(),
+      content: peekAttribution()?.content,
+    });
+    setSignupRole(p);
+    if (i || p) setMode("up");
+  }, [papel]);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "free" | "taken">(
@@ -118,6 +133,7 @@ function AuthPage() {
     setLoading(true);
     try {
       if (mode === "up") {
+        const attribution = peekAttribution();
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -128,6 +144,12 @@ function AuthPage() {
               username,
               terms_version: TERMS_VERSION,
               ...(invite ? { convite: invite } : {}),
+              // origem do cadastro (para medir de onde veio) e intenção de entrada
+              ...(attribution?.source ? { utm_source: attribution.source } : {}),
+              ...(attribution?.medium ? { utm_medium: attribution.medium } : {}),
+              ...(attribution?.campaign ? { utm_campaign: attribution.campaign } : {}),
+              ...(attribution?.content ? { utm_content: attribution.content } : {}),
+              ...(signupRole ? { papel: signupRole } : {}),
             },
           },
         });

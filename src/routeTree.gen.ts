@@ -35,6 +35,7 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CUsuarioRouteImport } from './routes/c.$usuario'
 import { Route as ServicosIndexRouteImport } from './routes/servicos.index'
 import { Route as VCodigoRouteImport } from './routes/v.$codigo'
+import { Route as VagasIndexRouteImport } from './routes/vagas.index'
 import { Route as AuthenticatedCanaisIndexRouteImport } from './routes/_authenticated/canais.index'
 import { Route as AuthenticatedCanaisSlugRouteImport } from './routes/_authenticated/canais.$slug'
 import { Route as AuthenticatedCanaisNovoRouteImport } from './routes/_authenticated/canais.novo'
@@ -47,10 +48,9 @@ import { Route as AuthenticatedPerfilIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPerfilSlugRouteImport } from './routes/_authenticated/perfil.$slug'
 import { Route as AuthenticatedPerfilContatoRouteImport } from './routes/_authenticated/perfil.contato'
 import { Route as AuthenticatedPerfilVerificacaoRouteImport } from './routes/_authenticated/perfil.verificacao'
-import { Route as AuthenticatedVagasIndexRouteImport } from './routes/_authenticated/vagas.index'
 import { Route as ServicosProfissaoIndexRouteImport } from './routes/servicos.$profissao.index'
 import { Route as ServicosProfissaoCidadeRouteImport } from './routes/servicos.$profissao.$cidade'
-import { Route as AuthenticatedVagasProfissaoCodigoIndexRouteImport } from './routes/_authenticated/vagas.$profissao.$codigo.index'
+import { Route as VagasProfissaoCodigoIndexRouteImport } from './routes/vagas.$profissao.$codigo.index'
 import { Route as AuthenticatedVagasProfissaoCodigoInteressadosRouteImport } from './routes/_authenticated/vagas.$profissao.$codigo.interessados'
 
 const IndexRoute = IndexRouteImport.update({
@@ -186,6 +186,11 @@ const VCodigoRoute = VCodigoRouteImport.update({
   path: '/v/$codigo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VagasIndexRoute = VagasIndexRouteImport.update({
+  id: '/vagas/',
+  path: '/vagas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCanaisIndexRoute =
   AuthenticatedCanaisIndexRouteImport.update({
     id: '/canais/',
@@ -254,11 +259,6 @@ const AuthenticatedPerfilVerificacaoRoute =
     path: '/perfil/verificacao',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedVagasIndexRoute = AuthenticatedVagasIndexRouteImport.update({
-  id: '/vagas/',
-  path: '/vagas/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const ServicosProfissaoIndexRoute = ServicosProfissaoIndexRouteImport.update({
   id: '/servicos/$profissao/',
   path: '/servicos/$profissao/',
@@ -269,11 +269,11 @@ const ServicosProfissaoCidadeRoute = ServicosProfissaoCidadeRouteImport.update({
   path: '/servicos/$profissao/$cidade',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedVagasProfissaoCodigoIndexRoute =
-  AuthenticatedVagasProfissaoCodigoIndexRouteImport.update({
+const VagasProfissaoCodigoIndexRoute =
+  VagasProfissaoCodigoIndexRouteImport.update({
     id: '/vagas/$profissao/$codigo/',
     path: '/vagas/$profissao/$codigo/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => rootRouteImport,
   } as any)
 const AuthenticatedVagasProfissaoCodigoInteressadosRoute =
   AuthenticatedVagasProfissaoCodigoInteressadosRouteImport.update({
@@ -308,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/v/$codigo': typeof VCodigoRoute
   '/blog/': typeof BlogIndexRoute
   '/servicos/': typeof ServicosIndexRoute
+  '/vagas/': typeof VagasIndexRoute
   '/canais/$slug': typeof AuthenticatedCanaisSlugRoute
   '/canais/novo': typeof AuthenticatedCanaisNovoRoute
   '/comunidade/grupos': typeof AuthenticatedComunidadeGruposRoute
@@ -321,10 +322,9 @@ export interface FileRoutesByFullPath {
   '/comunidade/': typeof AuthenticatedComunidadeIndexRoute
   '/conversas/': typeof AuthenticatedConversasIndexRoute
   '/perfil/': typeof AuthenticatedPerfilIndexRoute
-  '/vagas/': typeof AuthenticatedVagasIndexRoute
   '/servicos/$profissao/': typeof ServicosProfissaoIndexRoute
+  '/vagas/$profissao/$codigo/': typeof VagasProfissaoCodigoIndexRoute
   '/vagas/$profissao/$codigo/interessados': typeof AuthenticatedVagasProfissaoCodigoInteressadosRoute
-  '/vagas/$profissao/$codigo/': typeof AuthenticatedVagasProfissaoCodigoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -351,6 +351,7 @@ export interface FileRoutesByTo {
   '/v/$codigo': typeof VCodigoRoute
   '/blog': typeof BlogIndexRoute
   '/servicos': typeof ServicosIndexRoute
+  '/vagas': typeof VagasIndexRoute
   '/canais/$slug': typeof AuthenticatedCanaisSlugRoute
   '/canais/novo': typeof AuthenticatedCanaisNovoRoute
   '/comunidade/grupos': typeof AuthenticatedComunidadeGruposRoute
@@ -364,10 +365,9 @@ export interface FileRoutesByTo {
   '/comunidade': typeof AuthenticatedComunidadeIndexRoute
   '/conversas': typeof AuthenticatedConversasIndexRoute
   '/perfil': typeof AuthenticatedPerfilIndexRoute
-  '/vagas': typeof AuthenticatedVagasIndexRoute
   '/servicos/$profissao': typeof ServicosProfissaoIndexRoute
+  '/vagas/$profissao/$codigo': typeof VagasProfissaoCodigoIndexRoute
   '/vagas/$profissao/$codigo/interessados': typeof AuthenticatedVagasProfissaoCodigoInteressadosRoute
-  '/vagas/$profissao/$codigo': typeof AuthenticatedVagasProfissaoCodigoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -397,6 +397,7 @@ export interface FileRoutesById {
   '/v/$codigo': typeof VCodigoRoute
   '/blog/': typeof BlogIndexRoute
   '/servicos/': typeof ServicosIndexRoute
+  '/vagas/': typeof VagasIndexRoute
   '/_authenticated/canais/$slug': typeof AuthenticatedCanaisSlugRoute
   '/_authenticated/canais/novo': typeof AuthenticatedCanaisNovoRoute
   '/_authenticated/comunidade/grupos': typeof AuthenticatedComunidadeGruposRoute
@@ -410,10 +411,9 @@ export interface FileRoutesById {
   '/_authenticated/comunidade/': typeof AuthenticatedComunidadeIndexRoute
   '/_authenticated/conversas/': typeof AuthenticatedConversasIndexRoute
   '/_authenticated/perfil/': typeof AuthenticatedPerfilIndexRoute
-  '/_authenticated/vagas/': typeof AuthenticatedVagasIndexRoute
   '/servicos/$profissao/': typeof ServicosProfissaoIndexRoute
+  '/vagas/$profissao/$codigo/': typeof VagasProfissaoCodigoIndexRoute
   '/_authenticated/vagas/$profissao/$codigo/interessados': typeof AuthenticatedVagasProfissaoCodigoInteressadosRoute
-  '/_authenticated/vagas/$profissao/$codigo/': typeof AuthenticatedVagasProfissaoCodigoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -443,6 +443,7 @@ export interface FileRouteTypes {
     | '/v/$codigo'
     | '/blog/'
     | '/servicos/'
+    | '/vagas/'
     | '/canais/$slug'
     | '/canais/novo'
     | '/comunidade/grupos'
@@ -456,10 +457,9 @@ export interface FileRouteTypes {
     | '/comunidade/'
     | '/conversas/'
     | '/perfil/'
-    | '/vagas/'
     | '/servicos/$profissao/'
-    | '/vagas/$profissao/$codigo/interessados'
     | '/vagas/$profissao/$codigo/'
+    | '/vagas/$profissao/$codigo/interessados'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -486,6 +486,7 @@ export interface FileRouteTypes {
     | '/v/$codigo'
     | '/blog'
     | '/servicos'
+    | '/vagas'
     | '/canais/$slug'
     | '/canais/novo'
     | '/comunidade/grupos'
@@ -499,10 +500,9 @@ export interface FileRouteTypes {
     | '/comunidade'
     | '/conversas'
     | '/perfil'
-    | '/vagas'
     | '/servicos/$profissao'
-    | '/vagas/$profissao/$codigo/interessados'
     | '/vagas/$profissao/$codigo'
+    | '/vagas/$profissao/$codigo/interessados'
   id:
     | '__root__'
     | '/'
@@ -531,6 +531,7 @@ export interface FileRouteTypes {
     | '/v/$codigo'
     | '/blog/'
     | '/servicos/'
+    | '/vagas/'
     | '/_authenticated/canais/$slug'
     | '/_authenticated/canais/novo'
     | '/_authenticated/comunidade/grupos'
@@ -544,10 +545,9 @@ export interface FileRouteTypes {
     | '/_authenticated/comunidade/'
     | '/_authenticated/conversas/'
     | '/_authenticated/perfil/'
-    | '/_authenticated/vagas/'
     | '/servicos/$profissao/'
+    | '/vagas/$profissao/$codigo/'
     | '/_authenticated/vagas/$profissao/$codigo/interessados'
-    | '/_authenticated/vagas/$profissao/$codigo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -564,8 +564,10 @@ export interface RootRouteChildren {
   VCodigoRoute: typeof VCodigoRoute
   BlogIndexRoute: typeof BlogIndexRoute
   ServicosIndexRoute: typeof ServicosIndexRoute
+  VagasIndexRoute: typeof VagasIndexRoute
   ServicosProfissaoCidadeRoute: typeof ServicosProfissaoCidadeRoute
   ServicosProfissaoIndexRoute: typeof ServicosProfissaoIndexRoute
+  VagasProfissaoCodigoIndexRoute: typeof VagasProfissaoCodigoIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -752,6 +754,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VCodigoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vagas/': {
+      id: '/vagas/'
+      path: '/vagas'
+      fullPath: '/vagas/'
+      preLoaderRoute: typeof VagasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/canais/': {
       id: '/_authenticated/canais/'
       path: '/canais'
@@ -836,13 +845,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerfilVerificacaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/vagas/': {
-      id: '/_authenticated/vagas/'
-      path: '/vagas'
-      fullPath: '/vagas/'
-      preLoaderRoute: typeof AuthenticatedVagasIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/servicos/$profissao/': {
       id: '/servicos/$profissao/'
       path: '/servicos/$profissao'
@@ -857,12 +859,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicosProfissaoCidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/vagas/$profissao/$codigo/': {
-      id: '/_authenticated/vagas/$profissao/$codigo/'
+    '/vagas/$profissao/$codigo/': {
+      id: '/vagas/$profissao/$codigo/'
       path: '/vagas/$profissao/$codigo'
       fullPath: '/vagas/$profissao/$codigo/'
-      preLoaderRoute: typeof AuthenticatedVagasProfissaoCodigoIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof VagasProfissaoCodigoIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/vagas/$profissao/$codigo/interessados': {
       id: '/_authenticated/vagas/$profissao/$codigo/interessados'
@@ -914,9 +916,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCanaisIndexRoute: typeof AuthenticatedCanaisIndexRoute
   AuthenticatedComunidadeIndexRoute: typeof AuthenticatedComunidadeIndexRoute
   AuthenticatedPerfilIndexRoute: typeof AuthenticatedPerfilIndexRoute
-  AuthenticatedVagasIndexRoute: typeof AuthenticatedVagasIndexRoute
   AuthenticatedVagasProfissaoCodigoInteressadosRoute: typeof AuthenticatedVagasProfissaoCodigoInteressadosRoute
-  AuthenticatedVagasProfissaoCodigoIndexRoute: typeof AuthenticatedVagasProfissaoCodigoIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -943,11 +943,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCanaisIndexRoute: AuthenticatedCanaisIndexRoute,
   AuthenticatedComunidadeIndexRoute: AuthenticatedComunidadeIndexRoute,
   AuthenticatedPerfilIndexRoute: AuthenticatedPerfilIndexRoute,
-  AuthenticatedVagasIndexRoute: AuthenticatedVagasIndexRoute,
   AuthenticatedVagasProfissaoCodigoInteressadosRoute:
     AuthenticatedVagasProfissaoCodigoInteressadosRoute,
-  AuthenticatedVagasProfissaoCodigoIndexRoute:
-    AuthenticatedVagasProfissaoCodigoIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -967,8 +964,10 @@ const rootRouteChildren: RootRouteChildren = {
   VCodigoRoute: VCodigoRoute,
   BlogIndexRoute: BlogIndexRoute,
   ServicosIndexRoute: ServicosIndexRoute,
+  VagasIndexRoute: VagasIndexRoute,
   ServicosProfissaoCidadeRoute: ServicosProfissaoCidadeRoute,
   ServicosProfissaoIndexRoute: ServicosProfissaoIndexRoute,
+  VagasProfissaoCodigoIndexRoute: VagasProfissaoCodigoIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
