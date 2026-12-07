@@ -1733,6 +1733,11 @@ export type Database = {
           hide_from_visitors: boolean
           id: string
           service_area: string
+          signup_campaign: string | null
+          signup_content: string | null
+          signup_medium: string | null
+          signup_role: string | null
+          signup_source: string | null
           slug: string | null
           terms_accepted_at: string | null
           terms_version: string | null
@@ -1750,6 +1755,11 @@ export type Database = {
           hide_from_visitors?: boolean
           id: string
           service_area?: string
+          signup_campaign?: string | null
+          signup_content?: string | null
+          signup_medium?: string | null
+          signup_role?: string | null
+          signup_source?: string | null
           slug?: string | null
           terms_accepted_at?: string | null
           terms_version?: string | null
@@ -1767,6 +1777,11 @@ export type Database = {
           hide_from_visitors?: boolean
           id?: string
           service_area?: string
+          signup_campaign?: string | null
+          signup_content?: string | null
+          signup_medium?: string | null
+          signup_role?: string | null
+          signup_source?: string | null
           slug?: string | null
           terms_accepted_at?: string | null
           terms_version?: string | null
