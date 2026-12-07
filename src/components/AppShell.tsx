@@ -1,7 +1,17 @@
 import { unlockSoundOnFirstTouch } from "@/lib/sound";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { takeDestination } from "@/lib/after-login";
+import { takeDestination, peekDestination } from "@/lib/after-login";
+import {
+  attributionHandled,
+  claimAttribution,
+  clearAttribution,
+  isNewAccount,
+  markAttributionHandled,
+  peekAttribution,
+  resolveSignupRole,
+  type SignupAttribution,
+} from "@/lib/attribution";
 import {
   Bell,
   Briefcase,
@@ -62,6 +72,57 @@ function InviteClaimer({ userId }: { userId: string }) {
         if (!alive) return;
         clearInvite();
         markInviteHandled(userId);
+      })
+      .catch(() => undefined); // sem rede: tenta de novo na próxima vez
+    return () => {
+      alive = false;
+    };
+  }, [userId, session]);
+  return null;
+}
+
+/** Quem criou a conta agora há pouco: registra a origem e a intenção de entrada, uma vez. */
+function AttributionClaimer({ userId }: { userId: string }) {
+  const { session } = useAuth();
+  useEffect(() => {
+    const user = session?.user;
+    if (!user || !isNewAccount(user.created_at)) return;
+    const meta = user.user_metadata as
+      | {
+          utm_source?: unknown;
+          utm_medium?: unknown;
+          utm_campaign?: unknown;
+          utm_content?: unknown;
+          papel?: unknown;
+        }
+      | undefined;
+    const metaStr = (k: "utm_source" | "utm_medium" | "utm_campaign" | "utm_content" | "papel") =>
+      typeof meta?.[k] === "string" ? (meta[k] as string) : undefined;
+    const stored = peekAttribution();
+    const values: SignupAttribution = {};
+    const source = metaStr("utm_source") ?? stored?.source;
+    if (source) values.source = source;
+    const medium = metaStr("utm_medium") ?? stored?.medium;
+    if (medium) values.medium = medium;
+    const campaign = metaStr("utm_campaign") ?? stored?.campaign;
+    if (campaign) values.campaign = campaign;
+    const content = metaStr("utm_content") ?? stored?.content;
+    if (content) values.content = content;
+    const role = resolveSignupRole({
+      papel: metaStr("papel"),
+      destination: peekDestination(),
+      content: stored?.content ?? metaStr("utm_content"),
+    });
+    if (role) values.role = role;
+    if (!values.source && !values.medium && !values.campaign && !values.content && !values.role)
+      return;
+    if (attributionHandled(userId)) return;
+    let alive = true;
+    claimAttribution(userId, values)
+      .then(() => {
+        if (!alive) return;
+        clearAttribution();
+        markAttributionHandled(userId);
       })
       .catch(() => undefined); // sem rede: tenta de novo na próxima vez
     return () => {
@@ -250,6 +311,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <AssistedHelp />
       {userId && <ChatBackground userId={userId} />}
+      {/* o claimer vem antes do AfterLogin: ele lê o destino lembrado antes de ser consumido */}
+      {userId && <AttributionClaimer userId={userId} />}
       {userId && <AfterLogin userId={userId} />}
       {userId && <InviteClaimer userId={userId} />}
       {userId && <SignupConversion userId={userId} />}

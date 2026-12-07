@@ -9,6 +9,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { ShareButton } from "@/components/ShareButton";
 import type { PostWithAuthor } from "@/components/PostCard";
 import { useAuth } from "@/lib/auth";
+import { rememberDestination } from "@/lib/after-login";
 import { openConversation } from "@/lib/data";
 import { postParams, profileParam } from "@/lib/urls";
 import { CheckoutButton } from "@/components/CheckoutButton";
@@ -52,6 +53,11 @@ export function PostActions({
   async function talk() {
     if (!userId) {
       onNavigate?.();
+      // sem login, a pessoa volta direto para esta vaga depois de entrar
+      if (post.slug) {
+        const p = postParams({ slug: post.slug, professions: post.professions ?? null });
+        rememberDestination(`/vagas/${p.profissao}/${p.codigo}`);
+      }
       return navigate({ to: "/auth" });
     }
     try {

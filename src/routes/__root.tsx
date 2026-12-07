@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
+import { saveAttributionFromSearch } from "@/lib/attribution";
 import { AppShell } from "@/components/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { ConfirmHost } from "@/components/ConfirmHost";
@@ -156,6 +157,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // guarda o UTM da chegada neste aparelho, para medir a origem do cadastro
+  useEffect(() => {
+    saveAttributionFromSearch(window.location.search);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

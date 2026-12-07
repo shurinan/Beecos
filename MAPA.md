@@ -106,8 +106,8 @@ Convenções: telas ficam em `src/routes` (logadas em `src/routes/_authenticated
 | | Onde está |
 |---|---|
 | Peças | `components/AdSlot.tsx`, `CookieBanner.tsx`, `GoogleAdsTag.tsx` |
-| Regras | `lib/ads.ts`, `google-ads.ts`, `consent.ts`, `consent-defaults.ts`, `ad-consent.ts` |
-| Banco | tabela `ads` |
+| Regras | `lib/ads.ts`, `google-ads.ts`, `consent.ts`, `consent-defaults.ts`, `ad-consent.ts`, `attribution.ts` |
+| Banco | tabela `ads`; colunas de origem do cadastro em `profiles` (`signup_source/medium/campaign/content`, `signup_role`) |
 | Regra de negócio | tag e conversões só passam por `google-ads.ts`, atrás do aviso de cookies |
 
 ### Início, ajuda, tutorial e sugestões
