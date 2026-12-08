@@ -120,11 +120,11 @@ function Index() {
                 </Button>
               </div>
               {!userId && (
-                <p className="mt-3 text-center text-sm">
-                  <Link to="/vaga-rapida" className="font-bold underline">
-                    Sem conta? Publique uma vaga rápida →
+                <Button asChild size="lg" variant="outline" className="mt-2 w-full">
+                  <Link to="/vaga-rapida">
+                    <Zap /> Sem conta? Publique uma vaga rápida
                   </Link>
-                </p>
+                </Button>
               )}
             </div>
             <div className="hazard-stripe h-2.5" />
