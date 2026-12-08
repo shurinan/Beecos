@@ -21,6 +21,7 @@ import {
   UserRound,
   LogIn,
   Users,
+  Zap,
 } from "lucide-react";
 import { NewPostFab, NewPostHeaderButton } from "@/components/NewPostButton";
 import { PostEditorHost } from "@/components/PostEditorHost";
@@ -266,6 +267,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           )}
           <div className="flex items-center gap-0.5 sm:gap-1">
+            {!userId && (
+              <Link
+                to="/vaga-rapida"
+                className="flex items-center gap-1 rounded-md border-2 border-foreground bg-card px-2.5 py-1.5 text-sm font-bold text-foreground shadow-block"
+              >
+                <Zap className="h-4 w-4" /> Vaga rápida
+              </Link>
+            )}
             <ThemeToggle />
             {userId && <SuggestionButton />}
             {userId && (
