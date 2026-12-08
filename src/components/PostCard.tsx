@@ -200,20 +200,12 @@ export function PostCard({
             )}
           </div>
           {post.user_id === null ? (
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-muted font-bold"
-              >
-                ?
+            <span className="min-w-0 text-sm font-semibold leading-tight">
+              Anunciante
+              <span className="block text-xs font-normal text-muted-foreground">
+                Vaga rápida · o contato aparece só no chat
               </span>
-              <span className="min-w-0 text-sm font-semibold leading-tight">
-                Anunciante
-                <span className="block text-xs font-normal text-muted-foreground">
-                  Vaga rápida · o contato aparece só no chat
-                </span>
-              </span>
-            </div>
+            </span>
           ) : userId ? (
             <Link
               to="/perfil/$slug"
