@@ -913,7 +913,7 @@ export type Database = {
           resend_id: string | null
           sent_at: string | null
           to_email: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -928,7 +928,7 @@ export type Database = {
           resend_id?: string | null
           sent_at?: string | null
           to_email: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           attempts?: number
@@ -942,7 +942,7 @@ export type Database = {
           resend_id?: string | null
           sent_at?: string | null
           to_email?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1529,7 +1529,7 @@ export type Database = {
           slug: string
           title: string
           urgent: boolean
-          user_id: string
+          user_id: string | null
           vacancies: number
         }
         ComputedFields: never
@@ -1555,7 +1555,7 @@ export type Database = {
           slug: string
           title: string
           urgent?: boolean
-          user_id: string
+          user_id?: string | null
           vacancies?: number
         }
         Update: {
@@ -1580,7 +1580,7 @@ export type Database = {
           slug?: string
           title?: string
           urgent?: boolean
-          user_id?: string
+          user_id?: string | null
           vacancies?: number
         }
         Relationships: [
@@ -1899,6 +1899,82 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      quick_post_guests: {
+        Row: {
+          claim_expires_at: string | null
+          claim_token_hash: string | null
+          created_at: string
+          guest_email: string | null
+          guest_phone: string | null
+          guest_utm: Json | null
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_expires_at?: string | null
+          claim_token_hash?: string | null
+          created_at?: string
+          guest_email?: string | null
+          guest_phone?: string | null
+          guest_utm?: Json | null
+          post_id: string
+        }
+        Update: {
+          claim_expires_at?: string | null
+          claim_token_hash?: string | null
+          created_at?: string
+          guest_email?: string | null
+          guest_phone?: string | null
+          guest_utm?: Json | null
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quick_post_guests_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quick_post_interests: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quick_post_interests_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quick_post_interests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       referral_rewards: {
         Row: {
@@ -2510,7 +2586,7 @@ export type Database = {
           resend_id: string | null
           sent_at: string | null
           to_email: string
-          user_id: string
+          user_id: string | null
         }[]
         SetofOptions: {
           from: "*"
@@ -2560,6 +2636,14 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_quick_post: {
+        Args: { _token: string }
+        Returns: {
+          other_user_id: string | null
+          other_user_slug: string | null
+          post_slug: string
+        }[]
+      }
       claim_referral: { Args: { _username: string }; Returns: string }
       clean_utm: { Args: { v: string }; Returns: string }
       close_negotiation: {
@@ -2592,6 +2676,25 @@ export type Database = {
         Returns: string
       }
       create_article: { Args: Record<PropertyKey, never>; Returns: string }
+      create_quick_post: {
+        Args: {
+          _city: string
+          _description: string
+          _email: string
+          _hp?: string
+          _phone: string
+          _price: string
+          _profession_id: string | null
+          _service_id: string | null
+          _title: string
+          _utm: Json | null
+        }
+        Returns: {
+          id: string
+          slug: string
+          token: string
+        }[]
+      }
       current_terms_version: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2608,6 +2711,7 @@ export type Database = {
       }
       evaluate_referrals: { Args: { _referrer: string }; Returns: undefined }
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      express_quick_post_interest: { Args: { _post: string }; Returns: string }
       fold_text: { Args: { _t: string }; Returns: string }
       grant_premium_days: {
         Args: { _days: number; _id: string }
@@ -2632,6 +2736,18 @@ export type Database = {
       is_premium: { Args: { _user_id: string }; Returns: boolean }
       is_valid_username: { Args: { _n: string }; Returns: boolean }
       join_waitlist: { Args: { _post: string }; Returns: string }
+      lookup_quick_post_claim: {
+        Args: { _token: string }
+        Returns: {
+          guest_email: string | null
+          has_account: boolean
+          interested_names: string[]
+          post_id: string
+          post_slug: string
+          title: string
+          utm: Json | null
+        }[]
+      }
       mark_conversation_read: {
         Args: { _conversation: string }
         Returns: undefined
@@ -2664,6 +2780,7 @@ export type Database = {
           post_id: string
         }[]
       }
+      my_quick_post_interest: { Args: { _post: string }; Returns: boolean }
       my_work_radius_km: { Args: Record<PropertyKey, never>; Returns: number }
       normalize_text: { Args: { _t: string }; Returns: string }
       open_conversation: {
@@ -2703,6 +2820,16 @@ export type Database = {
           _kind: string
           _payload: Json
           _user: string
+        }
+        Returns: undefined
+      }
+      queue_guest_email: {
+        Args: {
+          _dedupe?: string
+          _email: string
+          _essential: boolean
+          _kind: string
+          _payload: Json
         }
         Returns: undefined
       }

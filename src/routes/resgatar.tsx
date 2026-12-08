@@ -1,0 +1,172 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth";
+import { claimAttribution } from "@/lib/attribution";
+import { rememberDestination } from "@/lib/after-login";
+import {
+  claimQuickPost,
+  lookupQuickPostClaim,
+  quickPostRpcError,
+  type QuickClaim,
+} from "@/lib/quick-post";
+import { profileParam } from "@/lib/urls";
+
+export const Route = createFileRoute("/resgatar")({
+  staticData: { sitemap: false },
+  validateSearch: (q: Record<string, unknown>): { token?: string } => {
+    const out: { token?: string } = {};
+    if (typeof q["token"] === "string") out.token = q["token"];
+    return out;
+  },
+  head: () => ({
+    meta: [
+      { title: "Assumir minha vaga — Beecos" },
+      {
+        name: "description",
+        content: "Crie sua conta e converse com quem se interessou pela sua vaga.",
+      },
+    ],
+  }),
+  component: ResgatarPage,
+});
+
+/** Link de resgate da vaga rápida: cria a conta e cai direto no chat com o interessado. */
+function ResgatarPage() {
+  const { token } = Route.useSearch();
+  const { userId } = useAuth();
+  const navigate = useNavigate();
+  const [claim, setClaim] = useState<QuickClaim | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    lookupQuickPostClaim(token)
+      .then((c) => {
+        if (alive) setClaim(c);
+      })
+      .catch(() => {
+        if (alive) setClaim(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  function goAuth() {
+    if (!token) return;
+    // depois de entrar, volta para cá para assumir a vaga
+    rememberDestination(`/resgatar?token=${token}`);
+    navigate({
+      to: "/auth",
+      search: {
+        papel: "cliente",
+        ...(claim?.guest_email ? { email: claim.guest_email } : {}),
+      },
+    });
+  }
+
+  async function assume() {
+    if (!token || !userId) return;
+    setBusy(true);
+    try {
+      const result = await claimQuickPost(token);
+      // a origem guardada na vaga (e a intenção de contratar) vira a origem do cadastro
+      if (claim?.utm) {
+        await claimAttribution(userId, { ...claim.utm, role: "cliente" }).catch(() => {});
+      }
+      toast.success("Vaga assumida! Agora é só conversar.");
+      if (result.other_user_id) {
+        navigate({
+          to: "/conversas/$slug",
+          params: {
+            slug: profileParam({ id: result.other_user_id, slug: result.other_user_slug }),
+          },
+        });
+      } else {
+        navigate({ to: "/v/$codigo", params: { codigo: result.post_slug } });
+      }
+    } catch (e) {
+      toast.error(quickPostRpcError(e) ?? "Não foi possível assumir a vaga.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!token) {
+    return (
+      <div className="block-card mx-auto max-w-md space-y-3 p-6 text-center">
+        <h1 className="text-2xl">Link inválido</h1>
+        <p className="text-sm text-muted-foreground">
+          Este link não tem o código da vaga. Confira o link que chegou por e-mail.
+        </p>
+        <Button asChild size="lg" className="w-full">
+          <Link to="/vagas" search={{ q: undefined, tipo: undefined }}>
+            Ver as vagas
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (claim === undefined) {
+    return <p className="text-center text-muted-foreground">Carregando…</p>;
+  }
+
+  if (claim === null) {
+    return (
+      <div className="block-card mx-auto max-w-md space-y-3 p-6 text-center">
+        <h1 className="text-2xl">Link expirado ou já usado</h1>
+        <p className="text-sm text-muted-foreground">
+          O link de resgate vale 7 dias e só pode ser usado uma vez. Se um prestador se interessou
+          de novo, você recebe um e-mail com um link novo.
+        </p>
+        <Button asChild size="lg" className="w-full">
+          <Link to="/vagas" search={{ q: undefined, tipo: undefined }}>
+            Ver as vagas
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const names = claim.interested_names.filter((n) => n && n !== "Alguém");
+  return (
+    <div className="block-card mx-auto max-w-md space-y-4 p-6">
+      <h1 className="text-2xl">Sua vaga chamou atenção!</h1>
+      <p className="text-sm text-muted-foreground">
+        {names.length > 0 ? (
+          <>
+            <b>{names.join(", ")}</b> se interessou pela sua vaga{" "}
+          </>
+        ) : (
+          <>Alguém se interessou pela sua vaga </>
+        )}
+        <b>“{claim.title}”</b>. Crie sua conta para conversar e combinar valor e horário.
+      </p>
+      {!userId ? (
+        <>
+          <Button size="lg" className="w-full" onClick={goAuth}>
+            {claim.has_account ? "Entrar para conversar" : "Criar conta e conversar"}
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            {claim.guest_email
+              ? `Use o e-mail ${claim.guest_email} — é o mesmo do anúncio.`
+              : "A sua conta fica com a vaga, e a conversa abre direto."}
+          </p>
+        </>
+      ) : (
+        <>
+          <Button size="lg" className="w-full" onClick={assume} loading={busy}>
+            Assumir a vaga e abrir a conversa
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            A vaga passa a ser da sua conta, e a conversa com quem se interessou abre direto.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}

@@ -12,7 +12,7 @@ const GATEWAY = "https://connector-gateway.lovable.dev/resend";
 
 type Row = {
   id: string;
-  user_id: string;
+  user_id: string | null;
   to_email: string;
   kind: string;
   essential: boolean;
@@ -119,6 +119,26 @@ function build(r: Row): Mail | null {
             ],
             cta: ["Abrir conversa", "/conversas"],
           };
+    case "quick_interest":
+      // Aviso ao postador de uma vaga rápida (sem conta): o botão é o link de resgate, que
+      // cria a conta e cai direto no chat. O link vem do banco (campo "link", texto do sistema).
+      return {
+        subject: `${d.quem} tem interesse na sua vaga`,
+        pre: `${d.vaga} · Crie sua conta para conversar.`,
+        h: `${d.quem} tem interesse na sua vaga`,
+        p: [
+          `${d.quem} quer fazer o serviço. Crie sua conta para conversar e combinar valor e horário.`,
+          "A sua vaga continua no ar por 14 dias.",
+        ],
+        box: [
+          ["Vaga", String(d.vaga ?? "")],
+          ...(d.valor ? [["Valor", String(d.valor)] as [string, string]] : []),
+        ],
+        cta: [
+          "Criar conta e conversar",
+          typeof d.link === "string" && d.link.startsWith("/resgatar?token=") ? d.link : "/vagas",
+        ],
+      };
     case "new_message": {
       const n = Number(d.n ?? 1);
       const de = safeUserText(d.de ?? "Alguém", 60) || "Alguém";

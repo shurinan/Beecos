@@ -18,10 +18,10 @@ import {
   type Engagement,
 } from "@/lib/services";
 
-export type EngagementPost = { id: string; kind: string; title: string; user_id: string };
+export type EngagementPost = { id: string; kind: string; title: string; user_id: string | null };
 
 /** Quem contrata nesta conversa: em vaga ("job") quem publicou; em oferta ("available") o interessado. */
-export function clientOf(post: EngagementPost, participants: [string, string]): string {
+export function clientOf(post: EngagementPost, participants: [string, string]): string | null {
   if (post.kind === "job") return post.user_id;
   return participants[0] === post.user_id ? participants[1] : participants[0];
 }
