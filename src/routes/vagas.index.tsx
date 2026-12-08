@@ -269,6 +269,11 @@ function Vagas() {
             <Plus className="h-4 w-4" aria-hidden="true" /> Publicar
           </span>
         </Link>
+        {!userId && filters.kind === "job" && (
+          <Link to="/vaga-rapida" className="block text-center text-sm font-bold underline">
+            Sem conta? Publique uma vaga rápida, sem cadastro →
+          </Link>
+        )}
 
         <div className="flex gap-2">
           <div className="relative flex-1">

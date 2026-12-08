@@ -24,10 +24,16 @@ import {
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
-  validateSearch: (q: Record<string, unknown>): { papel?: "cliente" | "prestador" } => {
-    const papel = q["papel"];
-    if (papel === "prestador" || papel === "cliente") return { papel };
-    return {};
+  validateSearch: (
+    q: Record<string, unknown>,
+  ): {
+    papel?: "cliente" | "prestador";
+    email?: string;
+  } => {
+    const out: { papel?: "cliente" | "prestador"; email?: string } = {};
+    if (q["papel"] === "prestador" || q["papel"] === "cliente") out.papel = q["papel"];
+    if (typeof q["email"] === "string" && q["email"].includes("@")) out.email = q["email"];
+    return out;
   },
   head: () => ({
     meta: [
@@ -42,7 +48,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
-  const { papel } = Route.useSearch();
+  const { papel, email: emailParam } = Route.useSearch();
   // intenção de entrada: ?papel= explícito, senão o destino lembrado ou o UTM guardado
   const [signupRole, setSignupRole] = useState<"cliente" | "prestador" | null>(null);
   // veio por um link de convite (beecos.com.br/c/usuario): abre já em "Criar conta"
@@ -63,7 +69,8 @@ function AuthPage() {
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "free" | "taken">(
     "idle",
   );
-  const [email, setEmail] = useState("");
+  // o resgate da vaga rápida já traz o e-mail do anúncio
+  const [email, setEmail] = useState(emailParam ?? "");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [agree, setAgree] = useState(false);

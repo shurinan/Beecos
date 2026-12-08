@@ -27,10 +27,10 @@ Convenções: telas ficam em `src/routes` (logadas em `src/routes/_authenticated
 ### Vagas (publicar, achar, interessados)
 | | Onde está |
 |---|---|
-| Telas | `_authenticated/publicar.tsx`, `vagas.index.tsx`, `vagas.$profissao.$codigo.index.tsx`, `...interessados.tsx`, `minhas-vagas.tsx`, `v.$codigo.tsx` (link curto) |
+| Telas | `_authenticated/publicar.tsx`, `vagas.index.tsx`, `vagas.$profissao.$codigo.index.tsx`, `...interessados.tsx`, `minhas-vagas.tsx`, `v.$codigo.tsx` (link curto); vaga rápida (sem conta): `vaga-rapida.tsx`, `resgatar.tsx` |
 | Peças | `components/PostCard.tsx`, `PostActions.tsx`, `PostFormFields.tsx`, `PostEditDialog.tsx`, `PostEditorHost.tsx`, `NewPostButton.tsx`, `PhotoGallery.tsx`, `ClosedOffers.tsx`, `CatalogPicker.tsx` |
-| Regras | `lib/post-*.ts` (formulário, código, fotos, aparência, lacunas), `my-jobs.ts`, `interest.ts`, `catalog.ts`, `discovery.ts`, `geo.ts`, `location.ts` |
-| Banco | tabelas `posts`, `post_photos`, `post_locations`, `post_waitlist`, `professions`, `sectors`; funções `search_post_ids`, `set_post_slug`, `my_post_distances`, `join_waitlist`, `check_post_catalog` |
+| Regras | `lib/post-*.ts` (formulário, código, fotos, aparência, lacunas), `my-jobs.ts`, `interest.ts`, `catalog.ts`, `discovery.ts`, `geo.ts`, `location.ts`; vaga rápida: `lib/quick-post.ts` (validação e RPCs) |
+| Banco | tabelas `posts`, `post_photos`, `post_locations`, `post_waitlist`, `professions`, `sectors`; funções `search_post_ids`, `set_post_slug`, `my_post_distances`, `join_waitlist`, `check_post_catalog`; vaga rápida: tabelas `quick_post_guests` (contato e token, sem leitura direta), `quick_post_interests`; funções `create_quick_post`, `express_quick_post_interest`, `my_quick_post_interest`, `lookup_quick_post_claim`, `claim_quick_post`, `queue_guest_email` |
 
 ### Serviços (páginas públicas para o Google)
 | | Onde está |

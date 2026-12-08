@@ -33,7 +33,7 @@ export type PostWithAuthor = {
   city: string;
   price: string;
   created_at: string;
-  user_id: string;
+  user_id: string | null;
   vacancies?: number;
   premium?: boolean;
   cover_color?: string | null;
@@ -72,6 +72,8 @@ export function PostCard({
   const kind = post.kind as PostKind;
   const { userId } = useAuth();
   const mine = !!userId && userId === post.user_id;
+  // vaga rápida: sem autor; o contato do anunciante nunca aparece
+  const isQuick = post.user_id === null;
   const top = topSkill(post.profiles?.profile_skills);
   const filled = kind === "job" && isFilled(slots);
   const vacancy =
@@ -122,6 +124,7 @@ export function PostCard({
               <Crown className="h-3 w-3" aria-hidden="true" /> Premium
             </span>
           )}
+          {isQuick && <span className={tag + " bg-primary"}>Vaga rápida</span>}
           {post.urgent && !filled && (
             <span className={tag + " bg-destructive text-destructive-foreground"}>Urgente</span>
           )}
@@ -196,7 +199,22 @@ export function PostCard({
               </span>
             )}
           </div>
-          {userId ? (
+          {post.user_id === null ? (
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-muted font-bold"
+              >
+                ?
+              </span>
+              <span className="min-w-0 text-sm font-semibold leading-tight">
+                Anunciante
+                <span className="block text-xs font-normal text-muted-foreground">
+                  Vaga rápida · o contato aparece só no chat
+                </span>
+              </span>
+            </div>
+          ) : userId ? (
             <Link
               to="/perfil/$slug"
               params={{ slug: profileParam({ id: post.user_id, slug: post.profiles?.slug }) }}
@@ -223,7 +241,7 @@ export function PostCard({
               to="/auth"
               onClick={() =>
                 rememberDestination(
-                  `/perfil/${profileParam({ id: post.user_id, slug: post.profiles?.slug })}?post=${post.id}`,
+                  `/perfil/${profileParam({ id: post.user_id!, slug: post.profiles?.slug })}?post=${post.id}`,
                 )
               }
               className="block text-sm font-bold underline"

@@ -2,8 +2,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { MessageCircle, Pencil, Users } from "lucide-react";
 import { openPostEditor } from "@/lib/post-editor";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { showInterestError } from "@/lib/interest";
+import { expressQuickPostInterest, myQuickPostInterest, quickPostRpcError } from "@/lib/quick-post";
 import { Button } from "@/components/ui/button";
 import { ReportButton } from "@/components/ReportButton";
 import { ShareButton } from "@/components/ShareButton";
@@ -26,12 +28,16 @@ export function PostActions({
   const { userId } = useAuth();
   const navigate = useNavigate();
   const mine = userId === post.user_id;
+  // vaga rápida: sem autor; o contato do anunciante nunca aparece
+  const isQuick = post.user_id === null;
   const qc = useQueryClient();
-  // se a pessoa já está na fila de espera desta vaga (só ela enxerga o próprio lugar)
+  // se a pessoa já demonstrou interesse nesta vaga (só ela enxerga o próprio lugar)
   const { data: waiting } = useQuery({
     queryKey: ["my-waiting", post.id, userId],
     enabled: !!userId && !mine && post.kind === "job",
     queryFn: async () => {
+      // vaga rápida: o interesse fica registrado à parte (o postador ainda não tem conta)
+      if (isQuick) return myQuickPostInterest(post.id);
       const { data, error } = await supabase
         .from("post_waitlist")
         .select("post_id")
@@ -59,6 +65,18 @@ export function PostActions({
         rememberDestination(`/vagas/${p.profissao}/${p.codigo}`);
       }
       return navigate({ to: "/auth" });
+    }
+    // vaga rápida: não há com quem conversar ainda; registra o interesse e avisa o postador
+    if (post.user_id === null) {
+      try {
+        const status = await expressQuickPostInterest(post.id);
+        if (status === "already") toast.info("Você já demonstrou interesse nesta vaga.");
+        else toast.success("Interesse registrado! O anunciante será avisado por e-mail.");
+        void qc.invalidateQueries({ queryKey: ["my-waiting", post.id, userId] });
+      } catch (e) {
+        toast.error(quickPostRpcError(e) ?? "Não foi possível registrar o interesse.");
+      }
+      return;
     }
     try {
       await openConversation(userId, post.user_id, post.id);
@@ -115,7 +133,9 @@ export function PostActions({
         <Button size="lg" className="w-full" onClick={talk} disabled={!!waiting}>
           <MessageCircle />{" "}
           {waiting
-            ? "Você está na fila de espera"
+            ? isQuick
+              ? "Interesse registrado"
+              : "Você está na fila de espera"
             : post.kind === "job"
               ? "Tenho interesse"
               : "Conversar e negociar"}

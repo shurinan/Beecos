@@ -235,7 +235,7 @@ function Community() {
               distance={distances.get(p.id)}
               mine={p.user_id === userId}
               busy={applying === p.id}
-              onApply={() => void apply(p.user_id, p.id, p.profiles?.slug)}
+              onApply={() => p.user_id && void apply(p.user_id, p.id, p.profiles?.slug)}
             />
           </li>
         ))}

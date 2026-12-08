@@ -15,8 +15,10 @@ import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as ResgatarRouteImport } from './routes/resgatar'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermosRouteImport } from './routes/termos'
+import { Route as VagaRapidaRouteImport } from './routes/vaga-rapida'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAvisosRouteImport } from './routes/_authenticated/avisos'
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
@@ -82,6 +84,11 @@ const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   path: '/redefinir-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResgatarRoute = ResgatarRouteImport.update({
+  id: '/resgatar',
+  path: '/resgatar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -90,6 +97,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VagaRapidaRoute = VagaRapidaRouteImport.update({
+  id: '/vaga-rapida',
+  path: '/vaga-rapida',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -288,8 +300,10 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/resgatar': typeof ResgatarRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
+  '/vaga-rapida': typeof VagaRapidaRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/avisos': typeof AuthenticatedAvisosRoute
   '/checkout': typeof AuthenticatedCheckoutRoute
@@ -332,8 +346,10 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/resgatar': typeof ResgatarRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
+  '/vaga-rapida': typeof VagaRapidaRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/avisos': typeof AuthenticatedAvisosRoute
   '/checkout': typeof AuthenticatedCheckoutRoute
@@ -377,8 +393,10 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/resgatar': typeof ResgatarRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
+  '/vaga-rapida': typeof VagaRapidaRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/avisos': typeof AuthenticatedAvisosRoute
   '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
@@ -423,8 +441,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/privacidade'
     | '/redefinir-senha'
+    | '/resgatar'
     | '/sitemap.xml'
     | '/termos'
+    | '/vaga-rapida'
     | '/admin'
     | '/avisos'
     | '/checkout'
@@ -467,8 +487,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/privacidade'
     | '/redefinir-senha'
+    | '/resgatar'
     | '/sitemap.xml'
     | '/termos'
+    | '/vaga-rapida'
     | '/admin'
     | '/avisos'
     | '/checkout'
@@ -511,8 +533,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/privacidade'
     | '/redefinir-senha'
+    | '/resgatar'
     | '/sitemap.xml'
     | '/termos'
+    | '/vaga-rapida'
     | '/_authenticated/admin'
     | '/_authenticated/avisos'
     | '/_authenticated/checkout'
@@ -557,8 +581,10 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  ResgatarRoute: typeof ResgatarRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermosRoute: typeof TermosRoute
+  VagaRapidaRoute: typeof VagaRapidaRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CUsuarioRoute: typeof CUsuarioRoute
   VCodigoRoute: typeof VCodigoRoute
@@ -614,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RedefinirSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resgatar': {
+      id: '/resgatar'
+      path: '/resgatar'
+      fullPath: '/resgatar'
+      preLoaderRoute: typeof ResgatarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -626,6 +659,13 @@ declare module '@tanstack/react-router' {
       path: '/termos'
       fullPath: '/termos'
       preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vaga-rapida': {
+      id: '/vaga-rapida'
+      path: '/vaga-rapida'
+      fullPath: '/vaga-rapida'
+      preLoaderRoute: typeof VagaRapidaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -957,8 +997,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  ResgatarRoute: ResgatarRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermosRoute: TermosRoute,
+  VagaRapidaRoute: VagaRapidaRoute,
   BlogSlugRoute: BlogSlugRoute,
   CUsuarioRoute: CUsuarioRoute,
   VCodigoRoute: VCodigoRoute,
