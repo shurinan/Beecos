@@ -107,24 +107,36 @@ function Index() {
                 Encontre serviços, profissionais e oportunidades perto de você. Combine tudo direto
                 pelo chat.
               </p>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <Button asChild size="lg" className="w-full">
-                  <Link to="/publicar" search={{ tipo: "contratar" }}>
-                    <Plus /> Quero contratar
-                  </Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="w-full">
-                  <Link to="/publicar" search={{ tipo: "trabalhar" }}>
-                    Quero trabalhar
-                  </Link>
-                </Button>
+              <div className="mt-4 grid gap-2">
+                {!userId && (
+                  <Button asChild size="lg" className="w-full">
+                    <Link to="/vaga-rapida">
+                      <Zap /> Sem conta? Publique uma vaga rápida
+                    </Link>
+                  </Button>
+                )}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button
+                    asChild
+                    size="lg"
+                    variant={userId ? "default" : "outline"}
+                    className="w-full"
+                  >
+                    <Link to="/publicar" search={{ tipo: "contratar" }}>
+                      <Plus /> Quero contratar
+                    </Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className="w-full">
+                    <Link to="/publicar" search={{ tipo: "trabalhar" }}>
+                      Quero trabalhar
+                    </Link>
+                  </Button>
+                </div>
               </div>
               {!userId && (
-                <Button asChild size="lg" variant="outline" className="mt-2 w-full">
-                  <Link to="/vaga-rapida">
-                    <Zap /> Sem conta? Publique uma vaga rápida
-                  </Link>
-                </Button>
+                <p className="mt-2 text-center text-sm text-muted-foreground">
+                  Sem cadastro · sua vaga aparece na hora
+                </p>
               )}
             </div>
             <div className="hazard-stripe h-2.5" />
