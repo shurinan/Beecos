@@ -470,6 +470,13 @@
       "when": 1799260800000,
       "tag": "0066_vaga_rapida",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796736980121,
+      "tag": "0067_fix_create_quick_post_ambiguous_id",
+      "breakpoints": true
     }
   ]
 }
