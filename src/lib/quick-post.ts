@@ -1,5 +1,48 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import type { Attribution } from "./attribution";
+
+// Contract from migration 0066, pending application. Keep the generated schema
+// untouched and reuse the existing authenticated client (no runtime changes).
+type QuickPostDatabase = Database & {
+  public: Database["public"] & {
+    Functions: {
+      create_quick_post: {
+        Args: {
+          _title: string;
+          _description: string;
+          _city: string;
+          _price: string;
+          _profession_id: string | null;
+          _service_id: string | null;
+          _email: string;
+          _phone: string;
+          _utm: Attribution | null;
+          _hp?: string;
+        };
+        Returns: QuickPostCreated[];
+      };
+      express_quick_post_interest: {
+        Args: { _post: string };
+        Returns: "ok" | "already";
+      };
+      my_quick_post_interest: {
+        Args: { _post: string };
+        Returns: boolean;
+      };
+      lookup_quick_post_claim: {
+        Args: { _token: string };
+        Returns: QuickClaim[];
+      };
+      claim_quick_post: {
+        Args: { _token: string };
+        Returns: QuickClaimResult[];
+      };
+    };
+  };
+};
+const quickPostClient = supabase as SupabaseClient<QuickPostDatabase>;
 
 /**
  * Vaga rápida: publicar sem conta, com o cadastro só no momento do interesse.
@@ -106,7 +149,7 @@ export async function createQuickPost(
   attribution: Attribution | null,
   honeypot = "",
 ): Promise<QuickPostCreated> {
-  const { data, error } = await supabase.rpc("create_quick_post", {
+  const { data, error } = await quickPostClient.rpc("create_quick_post", {
     _title: f.title,
     _description: f.description,
     _city: f.city,
@@ -119,20 +162,20 @@ export async function createQuickPost(
     _hp: honeypot,
   });
   if (error) throw error;
-  const row = (data as unknown as QuickPostCreated[] | null)?.[0];
+  const row = data?.[0];
   if (!row?.id || !row?.slug || !row?.token) throw new Error("VAGA_RAPIDA_INVALIDA");
   return row;
 }
 
 /** "Tenho interesse" numa vaga rápida: registra e avisa o postador por e-mail. */
 export async function expressQuickPostInterest(postId: string): Promise<"ok" | "already"> {
-  const { data, error } = await supabase.rpc("express_quick_post_interest", { _post: postId });
+  const { data, error } = await quickPostClient.rpc("express_quick_post_interest", { _post: postId });
   if (error) throw error;
   return data === "already" ? "already" : "ok";
 }
 
 export async function myQuickPostInterest(postId: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc("my_quick_post_interest", { _post: postId });
+  const { data, error } = await quickPostClient.rpc("my_quick_post_interest", { _post: postId });
   if (error) throw error;
   return data === true;
 }
@@ -149,9 +192,9 @@ export type QuickClaim = {
 
 /** Lê um link de resgate; nulo quando o token não existe, expirou ou já foi usado. */
 export async function lookupQuickPostClaim(token: string): Promise<QuickClaim | null> {
-  const { data, error } = await supabase.rpc("lookup_quick_post_claim", { _token: token });
+  const { data, error } = await quickPostClient.rpc("lookup_quick_post_claim", { _token: token });
   if (error) throw error;
-  const row = (data as unknown as QuickClaim[] | null)?.[0];
+  const row = data?.[0];
   return row ?? null;
 }
 
@@ -163,9 +206,9 @@ export type QuickClaimResult = {
 
 /** Assume a vaga e abre a conversa com quem se interessou. Token de uso único. */
 export async function claimQuickPost(token: string): Promise<QuickClaimResult> {
-  const { data, error } = await supabase.rpc("claim_quick_post", { _token: token });
+  const { data, error } = await quickPostClient.rpc("claim_quick_post", { _token: token });
   if (error) throw error;
-  const row = (data as unknown as QuickClaimResult[] | null)?.[0];
+  const row = data?.[0];
   if (!row?.post_slug) throw new Error("RESGATE_INVALIDO");
   return row;
 }

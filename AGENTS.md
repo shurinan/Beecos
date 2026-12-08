@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Pending quick-post RPC contracts are typed locally against the existing generated client; why: preview compilation must not require applying a blocked migration or editing generated schema files.
 - Data reads/writes go from the browser through the generated client with RLS (no server functions yet); why: all access is user-scoped and RLS enforces it.
 - Signed-in pages live under `src/routes/_authenticated/`; auth state comes from the single `AuthProvider` in `src/lib/auth.tsx`; why: one auth listener avoids duplicate invalidation.
 - Public city text always passes through `publicCity()` in `src/lib/location.ts` before it reaches a public page, JSON-LD or sitemap; why: old free-text values may hold a CEP or street address.
