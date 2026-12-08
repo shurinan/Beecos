@@ -109,7 +109,7 @@ function Index() {
               </p>
               <div className="mt-4 grid gap-2">
                 {!userId && (
-                  <div className="hazard-stripe rounded-lg p-1.5">
+                  <div className="hazard-stripe rounded-lg border-2 border-foreground p-1.5">
                     <Button asChild size="lg" className="w-full">
                       <Link to="/vaga-rapida">
                         <Zap /> Sem conta? Publique uma vaga rápida
