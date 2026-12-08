@@ -243,7 +243,7 @@ export function PostCard({
           )}
           <div className="flex items-center justify-between gap-3 border-t-[1.5px] border-dashed border-foreground/40 pt-2.5 text-sm">
             <span className="min-w-0 text-muted-foreground">
-              {[vacancy, timeAgo(post.created_at)].filter(Boolean).join(" · ")}
+              {[vacancy, full ? timeAgo(post.created_at) : null].filter(Boolean).join(" · ")}
             </span>
             {expandable && (
               <button
