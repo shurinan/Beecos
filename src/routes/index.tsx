@@ -109,11 +109,13 @@ function Index() {
               </p>
               <div className="mt-4 grid gap-2">
                 {!userId && (
-                  <Button asChild size="lg" className="w-full">
-                    <Link to="/vaga-rapida">
-                      <Zap /> Sem conta? Publique uma vaga rápida
-                    </Link>
-                  </Button>
+                  <div className="hazard-stripe rounded-lg p-1.5">
+                    <Button asChild size="lg" className="w-full">
+                      <Link to="/vaga-rapida">
+                        <Zap /> Sem conta? Publique uma vaga rápida
+                      </Link>
+                    </Button>
+                  </div>
                 )}
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Button
