@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { CatalogPicker } from "@/components/CatalogPicker";
 import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
@@ -15,8 +14,6 @@ import {
   CLAIM_DAYS,
   QUICK_POST_DAYS,
   MAX_QUICK_CITY,
-  MAX_QUICK_DESCRIPTION,
-  MAX_QUICK_PRICE,
   MAX_QUICK_TITLE,
   createQuickPost,
   quickClaimUrl,
@@ -43,11 +40,8 @@ export const Route = createFileRoute("/vaga-rapida")({
 
 const EMPTY_FORM: QuickPostForm = {
   title: "",
-  description: "",
   city: "",
-  price: "",
   email: "",
-  phone: "",
   professionId: null,
   serviceId: null,
   other: false,
@@ -74,11 +68,7 @@ function QuickPostPage() {
     if (problem) return void toast.error(problem);
     setBusy(true);
     try {
-      const row = await createQuickPost(
-        { ...form, phone: form.phone, email: form.email },
-        peekAttribution(),
-        honeypot,
-      );
+      const row = await createQuickPost(form, peekAttribution(), honeypot);
       // o endereço da vaga precisa da profissão: lê a vaga recém-criada (leitura pública)
       const { data } = await supabase
         .from("posts")
@@ -163,12 +153,6 @@ function QuickPostPage() {
               Copiar
             </Button>
           </div>
-          {form.email.trim() === "" && (
-            <p className="text-sm font-semibold">
-              Você informou só o WhatsApp: guarde bem este link, pois é o único jeito de assumir a
-              vaga — sem e-mail, não há como te avisar quando alguém se interessar.
-            </p>
-          )}
         </div>
       </div>
     );
@@ -206,7 +190,7 @@ function QuickPostPage() {
           servicesLabel="Qual serviço?"
         />
         <div className="space-y-1">
-          <Label htmlFor="qr-title">O que você precisa</Label>
+          <Label htmlFor="qr-title">O que você precisa?</Label>
           <Input
             id="qr-title"
             required
@@ -216,19 +200,8 @@ function QuickPostPage() {
             onChange={(e) => set("title", e.target.value)}
           />
         </div>
-        <Textarea
-          aria-label="Detalhes (opcional)"
-          placeholder="Detalhes (opcional): o que precisa, quando, como é o local…"
-          value={form.description}
-          maxLength={MAX_QUICK_DESCRIPTION}
-          rows={4}
-          onChange={(e) => set("description", e.target.value)}
-        />
-        <p className="-mt-2 text-right text-xs text-muted-foreground" aria-live="polite">
-          {form.description.length}/{MAX_QUICK_DESCRIPTION}
-        </p>
         <div className="space-y-1">
-          <Label htmlFor="qr-city">Cidade</Label>
+          <Label htmlFor="qr-city">Onde?</Label>
           <Input
             id="qr-city"
             required
@@ -242,46 +215,23 @@ function QuickPostPage() {
           </p>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="qr-price">Preço / orçamento (opcional)</Label>
-          <Input
-            id="qr-price"
-            placeholder="Ex: R$150 — vazio fica “A combinar”"
-            value={form.price}
-            maxLength={MAX_QUICK_PRICE}
-            onChange={(e) => set("price", e.target.value)}
-          />
-        </div>
-      </div>
-      <div className="block-card space-y-3 p-5">
-        <h2 className="text-lg">Onde te avisamos?</h2>
-        <p className="text-sm text-muted-foreground">
-          O contato nunca aparece na vaga. O aviso de interesse chega por e-mail — sem e-mail, você
-          não saberá quando alguém se interessar.
-        </p>
-        <div className="space-y-1">
-          <Label htmlFor="qr-whats">WhatsApp</Label>
-          <Input
-            id="qr-whats"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="(11) 98765-4321"
-            value={form.phone}
-            onChange={(e) => set("phone", e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="qr-email">E-mail</Label>
+          <Label htmlFor="qr-email">Seu e-mail</Label>
           <Input
             id="qr-email"
             type="email"
+            required
             autoComplete="email"
             placeholder="voce@exemplo.com"
             value={form.email}
             onChange={(e) => set("email", e.target.value)}
           />
+          <p className="text-xs text-muted-foreground">
+            O contato nunca aparece na vaga. Quando um prestador se interessar, o aviso chega neste
+            e-mail com o link para conversar.
+          </p>
         </div>
         <p className="text-xs text-muted-foreground">
-          Pelo menos um dos dois. Ao publicar, você aceita os{" "}
+          Ao publicar, você aceita os{" "}
           <Link to="/termos" target="_blank" className="font-bold underline">
             Termos de uso
           </Link>{" "}
@@ -304,7 +254,7 @@ function QuickPostPage() {
         />
       </div>
       <Button type="submit" className="w-full" size="lg" loading={busy}>
-        Publicar vaga rápida
+        Publicar vaga
       </Button>
     </form>
   );

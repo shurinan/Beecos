@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -39,6 +39,8 @@ function ResgatarPage() {
   const navigate = useNavigate();
   const [claim, setClaim] = useState<QuickClaim | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  // o resgate automático roda uma só vez por abertura do link
+  const autoTried = useRef(false);
 
   useEffect(() => {
     if (!token) return;
@@ -54,6 +56,15 @@ function ResgatarPage() {
       alive = false;
     };
   }, [token]);
+
+  // quem chega logado (ex.: pelo link mágico do e-mail) assume a vaga na hora,
+  // sem outro clique, e cai direto no chat. Se falhar, o botão aparece.
+  useEffect(() => {
+    if (!token || !userId || !claim || autoTried.current) return;
+    autoTried.current = true;
+    void assume();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, userId, claim]);
 
   function goAuth() {
     if (!token) return;
@@ -157,6 +168,10 @@ function ResgatarPage() {
               : "A sua conta fica com a vaga, e a conversa abre direto."}
           </p>
         </>
+      ) : autoTried.current && busy ? (
+        <p className="text-center text-muted-foreground">
+          Assumindo sua vaga e abrindo a conversa…
+        </p>
       ) : (
         <>
           <Button size="lg" className="w-full" onClick={assume} loading={busy}>

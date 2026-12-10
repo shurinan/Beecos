@@ -54,9 +54,7 @@ const quickPostClient = supabase as SupabaseClient<QuickPostDatabase>;
 export const QUICK_POST_DAYS = 14;
 export const CLAIM_DAYS = 7;
 export const MAX_QUICK_TITLE = 80;
-export const MAX_QUICK_DESCRIPTION = 600;
 export const MAX_QUICK_CITY = 60;
-export const MAX_QUICK_PRICE = 60;
 
 /** Uma vaga é rápida quando não tem autor (user_id nulo). */
 export function isQuickPost(post: { user_id: string | null | undefined }): boolean {
@@ -72,23 +70,11 @@ export function isValidQuickEmail(v: string): boolean {
   return e.length > 0 && e.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 }
 
-/** Só os números: DDD + número (10 ou 11 dígitos). */
-export function normalizeQuickPhone(v: string): string {
-  return v.replace(/\D/g, "");
-}
-
-export function isValidQuickPhone(v: string): boolean {
-  const d = normalizeQuickPhone(v);
-  return d.length === 10 || d.length === 11;
-}
-
+/** O formulário da vaga rápida: só o que precisa, a cidade e o e-mail. */
 export type QuickPostForm = {
   title: string;
-  description: string;
   city: string;
-  price: string;
   email: string;
-  phone: string;
   professionId: string | null;
   serviceId: string | null;
   other: boolean;
@@ -98,21 +84,12 @@ export type QuickPostForm = {
 export function quickPostError(f: QuickPostForm): string | null {
   if (f.title.trim().length < 3) return "Escreva o que você precisa.";
   if (f.title.trim().length > MAX_QUICK_TITLE) return "O título tem no máximo 80 letras.";
-  if (f.description.trim().length > MAX_QUICK_DESCRIPTION)
-    return "A descrição tem no máximo 600 letras.";
   if (f.city.trim().length < 2) return "Informe a cidade.";
   if (f.city.trim().length > MAX_QUICK_CITY) return "A cidade tem no máximo 60 letras.";
-  if (f.price.trim().length > MAX_QUICK_PRICE) return "O preço tem no máximo 60 letras.";
   if (!f.professionId && !f.other) {
     return 'Escolha a profissão, ou "Outro" se ela não estiver na lista.';
   }
-  const hasEmail = f.email.trim() !== "";
-  const hasPhone = f.phone.trim() !== "";
-  if (!hasEmail && !hasPhone) {
-    return "Informe WhatsApp ou e-mail para receber o aviso quando alguém se interessar.";
-  }
-  if (hasEmail && !isValidQuickEmail(f.email)) return "Confira o e-mail.";
-  if (hasPhone && !isValidQuickPhone(f.phone)) return "Confira o WhatsApp (DDD + número).";
+  if (!isValidQuickEmail(f.email)) return "Informe um e-mail válido para receber o aviso.";
   return null;
 }
 
@@ -131,7 +108,7 @@ export function quickPostRpcError(e: unknown): string | null {
   if (m.includes("LIMITE_VAGA_RAPIDA"))
     return "Você já publicou uma vaga rápida com este contato hoje. Tente de novo amanhã.";
   if (m.includes("VAGA_RAPIDA_SEM_CONTATO"))
-    return "Informe WhatsApp ou e-mail para receber o aviso quando alguém se interessar.";
+    return "Informe o e-mail para receber o aviso quando alguém se interessar.";
   if (m.includes("VAGA_RAPIDA_INVALIDA")) return "Confira os dados da vaga e tente de novo.";
   if (m.includes("RESGATE_INVALIDO")) return "Este link expirou ou já foi usado.";
   if (m.includes("RESGATE_EMAIL_DIFERENTE"))
@@ -151,13 +128,15 @@ export async function createQuickPost(
 ): Promise<QuickPostCreated> {
   const { data, error } = await quickPostClient.rpc("create_quick_post", {
     _title: f.title,
-    _description: f.description,
+    // a vaga rápida não tem detalhes nem preço: o título é o pedido inteiro
+    _description: "",
     _city: f.city,
-    _price: f.price,
+    _price: "",
     _profession_id: f.professionId,
     _service_id: f.serviceId,
     _email: f.email,
-    _phone: f.phone,
+    // só e-mail: o Beecos não tem WhatsApp Business para avisar
+    _phone: "",
     _utm: attribution ?? null,
     _hp: honeypot,
   });
@@ -169,7 +148,9 @@ export async function createQuickPost(
 
 /** "Tenho interesse" numa vaga rápida: registra e avisa o postador por e-mail. */
 export async function expressQuickPostInterest(postId: string): Promise<"ok" | "already"> {
-  const { data, error } = await quickPostClient.rpc("express_quick_post_interest", { _post: postId });
+  const { data, error } = await quickPostClient.rpc("express_quick_post_interest", {
+    _post: postId,
+  });
   if (error) throw error;
   return data === "already" ? "already" : "ok";
 }

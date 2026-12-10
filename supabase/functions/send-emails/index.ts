@@ -121,7 +121,8 @@ function build(r: Row): Mail | null {
           };
     case "quick_interest":
       // Aviso ao postador de uma vaga rápida (sem conta): o botão é o link de resgate, que
-      // cria a conta e cai direto no chat. O link vem do banco (campo "link", texto do sistema).
+      // cria a conta e cai direto no chat. O link vem do banco (campo "link", texto do sistema)
+      // ou é o link mágico gerado na hora do envio (URL completa do Supabase Auth).
       return {
         subject: `${d.quem} tem interesse na sua vaga`,
         pre: `${d.vaga} · Crie sua conta para conversar.`,
@@ -136,7 +137,11 @@ function build(r: Row): Mail | null {
         ],
         cta: [
           "Criar conta e conversar",
-          typeof d.link === "string" && d.link.startsWith("/resgatar?token=") ? d.link : "/vagas",
+          typeof d.link === "string" &&
+          (d.link.startsWith("/resgatar?token=") ||
+            (d.link.startsWith("https://") && d.link.includes("/auth/v1/verify")))
+            ? d.link
+            : "/vagas",
         ],
       };
     case "new_message": {
@@ -436,6 +441,30 @@ async function fromDatabase(req: Request, db: SupabaseClient): Promise<boolean> 
   return !!expected && sent === expected;
 }
 
+/**
+ * Link mágico de entrada para o resgate da vaga rápida: quem clica no e-mail já entra
+ * logado (a conta é criada na hora, sem senha) e cai direto no chat. O link de resgate
+ * original vai no redirect, então a sessão abre já na página de resgate. Se gerar falhar
+ * (ex.: redirect não liberado), devolve null e o e-mail sai com o link comum de resgate.
+ */
+async function magicClaimLink(
+  db: SupabaseClient,
+  email: string,
+  claimPath: string,
+): Promise<string | null> {
+  try {
+    const { data, error } = await db.auth.admin.generateLink({
+      type: "magiclink",
+      email,
+      options: { redirectTo: `${APP}${claimPath}` },
+    });
+    if (error || !data?.properties?.action_link) return null;
+    return data.properties.action_link;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -461,6 +490,18 @@ Deno.serve(async (req: Request) => {
           .update({ sent_at: new Date().toISOString(), last_error: "pulado: já pago" })
           .eq("id", r.id);
         continue;
+      }
+    }
+    // vaga rápida: o botão do e-mail vira um link mágico, para quem clica já entrar
+    // logado e cair direto no chat. Se gerar falhar, o link comum de resgate continua.
+    if (r.kind === "quick_interest") {
+      const claimPath =
+        typeof r.payload.link === "string" && r.payload.link.startsWith("/resgatar?token=")
+          ? (r.payload.link as string)
+          : null;
+      if (claimPath) {
+        const magic = await magicClaimLink(db, r.to_email, claimPath);
+        if (magic) r.payload = { ...r.payload, link: magic };
       }
     }
     const m = build(r);
