@@ -10,6 +10,7 @@ import { postCode } from "@/lib/post-code";
 import { useAuth } from "@/lib/auth";
 import { MapPin, Banknote, Crown } from "lucide-react";
 import { COVER_BG, coverVars, FILLED_COVER, resolveCover, resolveIcon } from "@/lib/post-look";
+import { areaClass, resolveArea } from "@/lib/area-colors";
 import { Avatar } from "@/components/profile-bits";
 import { UserSeal } from "@/components/Seal";
 import { KIND_LABEL, timeAgo, type PostKind } from "@/lib/data";
@@ -82,6 +83,9 @@ export function PostCard({
       : null;
   const photos = photoUrls ?? sortPhotos(post.post_photos).map((p) => photoUrl(p.path));
   const Icon = resolveIcon(post.cover_icon, post.professions?.name);
+  // cor por área: a capa usa a cor da área da profissão; sem área (ou preenchida),
+  // cai no pastel antigo. A cor escolhida por quem publica só vale sem área.
+  const area = filled ? null : resolveArea(post.professions?.slug ?? post.professions?.name);
   const cover = filled
     ? FILLED_COVER
     : resolveCover(post.cover_color, post.professions?.slug ?? post.professions?.name);
@@ -103,32 +107,103 @@ export function PostCard({
       >
         <div
           className={
-            "relative flex min-h-[76px] flex-wrap items-end gap-1.5 px-4 pb-3 pt-4 text-[#1B1D23] " +
-            (filled ? "" : COVER_BG)
+            "relative px-4 pb-3 pt-4 " +
+            (filled
+              ? "text-[#1B1D23]"
+              : area
+                ? areaClass(area.key) + " bg-[var(--area)] text-[var(--area-ink)]"
+                : "flex min-h-[76px] flex-wrap items-end gap-1.5 text-[#1B1D23] " + COVER_BG)
           }
-          style={filled ? { background: cover } : coverVars(cover)}
+          style={filled ? { background: cover } : area ? undefined : coverVars(cover)}
         >
-          <Icon
-            className="absolute right-3 top-2.5 h-12 w-12 opacity-90"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <span className={tag + " bg-[#1B1D23] text-[#F9C80E]"}>
-            {post.professions?.name ?? KIND_LABEL[kind]}
-          </span>
-          {post.professions && (
-            <span className={tag + " border border-[#1B1D23] bg-white/70"}>{KIND_LABEL[kind]}</span>
+          {area ? (
+            <>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={
+                    "flex shrink-0 items-center justify-center rounded-[10px] border-2 bg-[var(--area-ico-bg)] text-[var(--area-ico-ink)] " +
+                    (full ? "h-14 w-14" : area.bigIcon ? "h-12 w-12" : "h-10 w-10")
+                  }
+                >
+                  <Icon
+                    className={full ? "h-7 w-7" : area.bigIcon ? "h-6 w-6" : "h-5 w-5"}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="min-w-0">
+                  <span
+                    className={
+                      "block font-extrabold leading-tight " + (full ? "text-[19px]" : "text-[15px]")
+                    }
+                  >
+                    {area.label}
+                  </span>
+                  <span className="block truncate text-xs font-semibold leading-tight">
+                    {post.professions?.name ?? KIND_LABEL[kind]}
+                  </span>
+                </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {post.professions && (
+                  <span className={tag + " border border-current bg-white/70 text-[#1B1D23]"}>
+                    {KIND_LABEL[kind]}
+                  </span>
+                )}
+                {post.premium && (
+                  <span className={tag + " flex items-center gap-1 bg-white text-[#1B1D23]"}>
+                    <Crown className="h-3 w-3" aria-hidden="true" /> Premium
+                  </span>
+                )}
+                {isQuick && (
+                  <span className={tag + " bg-primary text-primary-foreground"}>Vaga rápida</span>
+                )}
+                {post.urgent && !filled && (
+                  <span className={tag + " bg-destructive text-destructive-foreground"}>
+                    Urgente
+                  </span>
+                )}
+              </div>
+              {area.stripe && (
+                <div
+                  className="absolute inset-x-0 bottom-0 h-[6px] bg-[var(--hazard)]"
+                  aria-hidden="true"
+                />
+              )}
+              {area.band && (
+                <div
+                  className="absolute inset-x-0 bottom-0 h-[5px] bg-[var(--area-band)]"
+                  aria-hidden="true"
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <Icon
+                className="absolute right-3 top-2.5 h-12 w-12 opacity-90"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span className={tag + " bg-[#1B1D23] text-[#F9C80E]"}>
+                {post.professions?.name ?? KIND_LABEL[kind]}
+              </span>
+              {post.professions && (
+                <span className={tag + " border border-[#1B1D23] bg-white/70"}>
+                  {KIND_LABEL[kind]}
+                </span>
+              )}
+              {post.premium && (
+                <span className={tag + " flex items-center gap-1 bg-white"}>
+                  <Crown className="h-3 w-3" aria-hidden="true" /> Premium
+                </span>
+              )}
+              {isQuick && <span className={tag + " bg-primary"}>Vaga rápida</span>}
+              {post.urgent && !filled && (
+                <span className={tag + " bg-destructive text-destructive-foreground"}>Urgente</span>
+              )}
+              {filled && <span className={tag + " bg-[#5a5d66] text-white"}>Preenchida</span>}
+            </>
           )}
-          {post.premium && (
-            <span className={tag + " flex items-center gap-1 bg-white"}>
-              <Crown className="h-3 w-3" aria-hidden="true" /> Premium
-            </span>
-          )}
-          {isQuick && <span className={tag + " bg-primary"}>Vaga rápida</span>}
-          {post.urgent && !filled && (
-            <span className={tag + " bg-destructive text-destructive-foreground"}>Urgente</span>
-          )}
-          {filled && <span className={tag + " bg-[#5a5d66] text-white"}>Preenchida</span>}
         </div>
         <div className="space-y-2.5 p-4">
           <div className="flex items-start gap-3">
@@ -243,7 +318,7 @@ export function PostCard({
           )}
           <div className="flex items-center justify-between gap-3 border-t-[1.5px] border-dashed border-foreground/40 pt-2.5 text-sm">
             <span className="min-w-0 text-muted-foreground">
-              {[vacancy, full ? timeAgo(post.created_at) : null].filter(Boolean).join(" · ")}
+              {[vacancy, timeAgo(post.created_at)].filter(Boolean).join(" · ")}
             </span>
             {expandable && (
               <button

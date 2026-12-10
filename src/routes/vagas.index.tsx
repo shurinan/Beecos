@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { parsePostCode } from "@/lib/post-code";
+import { AREAS, areaClass, resolveArea, type AreaKey } from "@/lib/area-colors";
 import type { PostKind } from "@/lib/data";
 import {
   DISTANCE_OPTIONS,
@@ -180,8 +181,15 @@ function Vagas() {
   const { data: workArea, isSuccess: areaLoaded } = useWorkArea(userId);
   // filtro de distância: só quem informou onde atua (CEP) tem distância das vagas
   const [maxKm, setMaxKm] = useState<number | null>(null);
+  // filtro por área: a cor da capa é a mesma do chip; seleção única
+  const [areaFilter, setAreaFilter] = useState<AreaKey | null>(null);
   const near = filterByDistance(shown ?? [], distances, workArea ? maxKm : null);
   const visible = shown ? near.list : shown;
+  const listed = areaFilter
+    ? visible?.filter(
+        (p) => resolveArea(p.professions?.slug ?? p.professions?.name)?.key === areaFilter,
+      )
+    : visible;
 
   function pickTopic(q: string) {
     setFilters((f) => ({ ...f, q }));
@@ -419,11 +427,61 @@ function Vagas() {
           </Link>
         )}
 
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Cor = área: a cor da capa é a mesma do filtro abaixo. Toque para filtrar.
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar vagas por área">
+            <button
+              type="button"
+              onClick={() => setAreaFilter(null)}
+              aria-pressed={areaFilter === null}
+              className={
+                "min-h-9 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                (areaFilter === null ? "bg-foreground text-background" : "bg-card")
+              }
+            >
+              Todas
+            </button>
+            {AREAS.map((area) => {
+              const on = areaFilter === area.key;
+              const AreaIcon = area.Icon;
+              return (
+                <button
+                  key={area.key}
+                  type="button"
+                  onClick={() => setAreaFilter(on ? null : area.key)}
+                  aria-pressed={on}
+                  className={
+                    areaClass(area.key) +
+                    " flex min-h-9 items-center gap-1.5 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                    (on ? "bg-foreground text-background" : "bg-card")
+                  }
+                >
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--area)]"
+                    aria-hidden="true"
+                  />
+                  <AreaIcon className="h-4 w-4" aria-hidden="true" />
+                  {area.label}
+                </button>
+              );
+            })}
+          </div>
+          {areaFilter && listed && (
+            <p className="text-sm text-muted-foreground" role="status">
+              {listed.length === 1
+                ? `1 vaga em ${AREAS.find((a) => a.key === areaFilter)?.label}`
+                : `${listed.length} vagas em ${AREAS.find((a) => a.key === areaFilter)?.label}`}
+            </p>
+          )}
+        </div>
+
         <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
           {isLoading && (
             <p className="text-center text-muted-foreground lg:col-span-2">Carregando…</p>
           )}
-          {visible?.length === 0 && (
+          {listed?.length === 0 && (
             <div className="rounded-lg border-2 border-dashed border-foreground/40 p-8 text-center text-muted-foreground lg:col-span-2">
               {maxKm !== null && (shown?.length ?? 0) > 0 ? (
                 <>
@@ -443,10 +501,10 @@ function Vagas() {
               )}
             </div>
           )}
-          {visible?.map((p, i) => (
+          {listed?.map((p, i) => (
             <div key={p.id} className="space-y-4">
               <PostCard post={p} slots={slots[p.id]} distance={distances.get(p.id)} />
-              {i === FEED_AD_AFTER - 1 && shouldShowFeedAd(visible.length) && (
+              {i === FEED_AD_AFTER - 1 && shouldShowFeedAd(listed.length) && (
                 <AdSlot placement="feed" />
               )}
             </div>
