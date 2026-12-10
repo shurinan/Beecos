@@ -225,12 +225,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         Pular para o conteúdo
       </a>
       <header className="sticky top-0 z-20 border-b-2 border-foreground bg-primary">
-        <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between px-3 sm:px-4 lg:max-w-[1120px]">
-          <div className="flex items-center">
+        <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between px-2 sm:px-4 lg:max-w-[1120px]">
+          <div className="flex min-w-0 items-center">
             <BackButton />
             <Link
               to="/"
-              className="flex items-center gap-2 font-display text-2xl text-primary-foreground"
+              className="flex shrink-0 items-center gap-1.5 font-display text-xl text-primary-foreground sm:gap-2 sm:text-2xl"
             >
               <img src="/logo.svg" alt="" width={28} height={28} className="size-7" />
               <span>
@@ -266,13 +266,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <NewPostHeaderButton />
             </nav>
           )}
-          <div className="flex items-center gap-0.5 sm:gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             {!userId && (
               <Link
                 to="/vaga-rapida"
-                className="flex items-center gap-1 rounded-md border-2 border-foreground bg-card px-2.5 py-1.5 text-sm font-bold text-foreground shadow-block"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-2 py-1 text-xs font-bold text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
               >
-                <Zap className="h-4 w-4" /> Vaga rápida
+                <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
               </Link>
             )}
             <ThemeToggle />
@@ -309,7 +309,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!userId && (
               <Link
                 to="/auth"
-                className="rounded-md bg-primary-foreground px-3 py-1.5 text-sm font-bold text-primary"
+                className="shrink-0 whitespace-nowrap rounded-md bg-primary-foreground px-3 py-1.5 text-sm font-bold text-primary"
               >
                 Entrar
               </Link>
