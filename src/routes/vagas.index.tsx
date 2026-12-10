@@ -187,7 +187,8 @@ function Vagas() {
   const visible = shown ? near.list : shown;
   const listed = areaFilter
     ? visible?.filter(
-        (p) => resolveArea(p.professions?.slug ?? p.professions?.name)?.key === areaFilter,
+        (p) =>
+          resolveArea(p.professions?.slug ?? p.professions?.name ?? p.title).key === areaFilter,
       )
     : visible;
 

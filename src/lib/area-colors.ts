@@ -1,4 +1,16 @@
-import { Bike, HardHat, HeartPulse, Scissors, Sparkles, Truck, Wrench, Zap } from "lucide-react";
+import {
+  Bike,
+  Briefcase,
+  DraftingCompass,
+  HardHat,
+  HeartPulse,
+  Scissors,
+  Shapes,
+  Sparkles,
+  Truck,
+  Wrench,
+  Zap,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 /**
@@ -14,7 +26,17 @@ import type { LucideIcon } from "lucide-react";
  */
 
 export type AreaKey =
-  "obras" | "eletrica" | "encanamento" | "limpeza" | "mudancas" | "saude" | "beleza" | "entregas";
+  | "obras"
+  | "eletrica"
+  | "encanamento"
+  | "limpeza"
+  | "mudancas"
+  | "saude"
+  | "beleza"
+  | "entregas"
+  | "projetos"
+  | "administracao"
+  | "outros";
 
 export type Area = {
   key: AreaKey;
@@ -37,6 +59,9 @@ export const AREAS: Area[] = [
   { key: "saude", label: "Saúde", Icon: HeartPulse, band: true, bigIcon: true },
   { key: "beleza", label: "Beleza", Icon: Scissors },
   { key: "entregas", label: "Entregas", Icon: Bike },
+  { key: "projetos", label: "Projetos", Icon: DraftingCompass },
+  { key: "administracao", label: "Administração", Icon: Briefcase },
+  { key: "outros", label: "Outros", Icon: Shapes },
 ];
 
 export const AREA_BY_KEY: Record<AreaKey, Area> = Object.fromEntries(
@@ -48,17 +73,19 @@ export const areaClass = (key: AreaKey) => `area-${key}`;
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Profissão → área, pelos mesmos padrões do post-look; sem correspondência, null.
+/** Profissão → área, pelos mesmos padrões do post-look.
  *  Profissão fora do catálogo cai na área mais próxima pelo ramo (ex.: veterinário
- *  é Saúde, desenhista CAD é Obras); sem ramo próximo, null (mantém o pastel).
- *  Regras de tecnologia e assistência técnica caem na Elétrica (reparo eletrônico);
- *  eventos/alimentação e automotivo (mecânico, borracheiro) não têm área próxima. */
+ *  é Saúde, desenhista CAD é Projetos); sem ramo próximo, cai em Outros — nenhuma
+ *  vaga fica sem cor. Regras de tecnologia e assistência técnica caem na Elétrica
+ *  (reparo eletrônico); eventos/alimentação e automotivo (mecânico, borracheiro)
+ *  não têm área própria e caem em Outros. */
 const AREA_RULES: [RegExp, AreaKey][] = [
   [/eletric|eletron|informatica|computador|celular|eletrodomestico|camera|alarme|dj/, "eletrica"],
   [/encanad|hidraul|bombeir|cano/, "encanamento"],
   [/limpez|limp|faxin|diarista|lavand|lavador|jardin|zelador|piscin/, "limpeza"],
+  [/desenhista|projetista|arquitet|engenheir|cad|topograf|maquete|desenho/, "projetos"],
   [
-    /\bobra|pedrei|pintor|reform|construc|gesso|azulej|telhad|marceneir|carpint|serralh|solda|ferreiro|vidrac|impermeabil|infiltra|ar-condicionado|climatiz|refriger|piso|revestimento|assoalho|taco|desenhista|projetista/,
+    /\bobra|pedrei|pintor|reform|construc|gesso|azulej|telhad|marceneir|carpint|serralh|solda|ferreiro|vidrac|impermeabil|infiltra|ar-condicionado|climatiz|refriger|piso|revestimento|assoalho|taco/,
     "obras",
   ],
   [/mudanc|frete|carret|transport|motorist|montador|montagem/, "mudancas"],
@@ -68,12 +95,16 @@ const AREA_RULES: [RegExp, AreaKey][] = [
     "saude",
   ],
   [/beleza|cabel|barbeir|manicur|maquia|estetic|depila|sobrancelh|cilios/, "beleza"],
+  [
+    /administr|contabil|contador|imposto|declaracao|fiscal|financeiro|secretari|recursos-humanos|\brh\b|folha|tesouraria/,
+    "administracao",
+  ],
 ];
 
-export function resolveArea(key: string | null | undefined): Area | null {
+export function resolveArea(key: string | null | undefined): Area {
   const n = norm(key ?? "");
   for (const [re, areaKey] of AREA_RULES) {
     if (re.test(n)) return AREA_BY_KEY[areaKey]!;
   }
-  return null;
+  return AREA_BY_KEY.outros;
 }

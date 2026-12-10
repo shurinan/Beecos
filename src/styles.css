@@ -268,6 +268,42 @@
   --area-ico-bg: #ffffff;
   --area-ico-ink: #166534;
 }
+.area-projetos {
+  --area: #7c3aed;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #7c3aed;
+}
+.dark .area-projetos {
+  --area: #6d28d9;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #6d28d9;
+}
+.area-administracao {
+  --area: #475569;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #475569;
+}
+.dark .area-administracao {
+  --area: #334155;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #334155;
+}
+.area-outros {
+  --area: #78716c;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #78716c;
+}
+.dark .area-outros {
+  --area: #57534e;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #57534e;
+}
 
 @layer base {
   * {
