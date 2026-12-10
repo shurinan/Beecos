@@ -83,9 +83,12 @@ export function PostCard({
       : null;
   const photos = photoUrls ?? sortPhotos(post.post_photos).map((p) => photoUrl(p.path));
   const Icon = resolveIcon(post.cover_icon, post.professions?.name);
-  // cor por área: a capa usa a cor da área da profissão; sem área (ou preenchida),
-  // cai no pastel antigo. A cor escolhida por quem publica só vale sem área.
-  const area = filled ? null : resolveArea(post.professions?.slug ?? post.professions?.name);
+  // cor por área: a capa usa a cor da área da profissão; sem profissão vinculada,
+  // usa o título (é onde o "disponível" sem catálogo escreve o serviço, ex.:
+  // "Médico Veterinário", "Desenhista CAD"). Sem área, cai em Outros.
+  const area = filled
+    ? null
+    : resolveArea(post.professions?.slug ?? post.professions?.name ?? post.title);
   const cover = filled
     ? FILLED_COVER
     : resolveCover(post.cover_color, post.professions?.slug ?? post.professions?.name);

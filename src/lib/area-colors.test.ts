@@ -1,4 +1,16 @@
-import { Bike, HardHat, HeartPulse, Scissors, Sparkles, Truck, Wrench, Zap } from "lucide-react";
+import {
+  Bike,
+  Briefcase,
+  DraftingCompass,
+  HardHat,
+  HeartPulse,
+  Scissors,
+  Shapes,
+  Sparkles,
+  Truck,
+  Wrench,
+  Zap,
+} from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { AREAS, AREA_BY_KEY, areaClass, resolveArea } from "./area-colors";
 
@@ -18,7 +30,6 @@ describe("resolveArea", () => {
   });
   it("joga a profissão fora do catálogo na área mais próxima pelo ramo", () => {
     expect(resolveArea("Veterinário")?.key).toBe("saude");
-    expect(resolveArea("Desenhista CAD")?.key).toBe("obras");
     expect(resolveArea("Serralheiro")?.key).toBe("obras");
     expect(resolveArea("Vidraceiro")?.key).toBe("obras");
     expect(resolveArea("Impermeabilizador")?.key).toBe("obras");
@@ -38,12 +49,29 @@ describe("resolveArea", () => {
     expect(resolveArea("Técnico de celular")?.key).toBe("eletrica");
     expect(resolveArea("Instalador de câmeras e alarmes")?.key).toBe("eletrica");
   });
-  it("retorna null quando não há área próxima", () => {
-    expect(resolveArea("Garçom")).toBeNull();
-    expect(resolveArea("Cozinheiro")).toBeNull();
-    expect(resolveArea("Mecânico")).toBeNull();
-    expect(resolveArea("Borracheiro")).toBeNull();
-    expect(resolveArea("Fotógrafo")).toBeNull();
+  it("usa o título quando não há profissão vinculada", () => {
+    expect(resolveArea("Médico Veterinário")?.key).toBe("saude");
+    expect(resolveArea("Desenhista CAD")?.key).toBe("projetos");
+    expect(resolveArea("DECLARAÇÃO IMPOSTO DE RENDA")?.key).toBe("administracao");
+  });
+  it("mapeia Projetos e Administração", () => {
+    expect(resolveArea("Arquiteto")?.key).toBe("projetos");
+    expect(resolveArea("Engenheiro civil")?.key).toBe("projetos");
+    expect(resolveArea("Projetista")?.key).toBe("projetos");
+    expect(resolveArea("Contador")?.key).toBe("administracao");
+    expect(resolveArea("Auxiliar administrativo")?.key).toBe("administracao");
+    expect(resolveArea("Analista de RH")?.key).toBe("administracao");
+    expect(resolveArea("Declaração de imposto de renda")?.key).toBe("administracao");
+  });
+  it("cai em Outros quando não há área próxima", () => {
+    expect(resolveArea("Garçom")?.key).toBe("outros");
+    expect(resolveArea("Cozinheiro")?.key).toBe("outros");
+    expect(resolveArea("Mecânico")?.key).toBe("outros");
+    expect(resolveArea("Borracheiro")?.key).toBe("outros");
+    expect(resolveArea("Fotógrafo")?.key).toBe("outros");
+    expect(resolveArea("Astronauta")?.key).toBe("outros");
+    expect(resolveArea(null)?.key).toBe("outros");
+    expect(resolveArea(undefined)?.key).toBe("outros");
   });
   it("não liga para acento nem maiúscula", () => {
     expect(resolveArea("ELÉTRICA")?.key).toBe("eletrica");
@@ -53,16 +81,16 @@ describe("resolveArea", () => {
     expect(resolveArea("Entregador")?.key).toBe("entregas");
     expect(resolveArea("Mudanças")?.key).toBe("mudancas");
   });
-  it("retorna null quando não conhece a profissão", () => {
-    expect(resolveArea("Astronauta")).toBeNull();
-    expect(resolveArea(null)).toBeNull();
-    expect(resolveArea(undefined)).toBeNull();
+  it("nunca retorna null: sem área conhecida, cai em Outros", () => {
+    expect(resolveArea("Astronauta")?.key).toBe("outros");
+    expect(resolveArea(null)?.key).toBe("outros");
+    expect(resolveArea(undefined)?.key).toBe("outros");
   });
 });
 
 describe("AREAS", () => {
-  it("são 8, com ícone e classe CSS próprios", () => {
-    expect(AREAS).toHaveLength(8);
+  it("são 11, com ícone e classe CSS próprios", () => {
+    expect(AREAS).toHaveLength(11);
     expect(AREAS.map((a) => a.key)).toEqual([
       "obras",
       "eletrica",
@@ -72,8 +100,14 @@ describe("AREAS", () => {
       "saude",
       "beleza",
       "entregas",
+      "projetos",
+      "administracao",
+      "outros",
     ]);
     expect(areaClass("obras")).toBe("area-obras");
+    expect(areaClass("projetos")).toBe("area-projetos");
+    expect(areaClass("administracao")).toBe("area-administracao");
+    expect(areaClass("outros")).toBe("area-outros");
   });
   it("cada área tem o ícone da simulação aprovada", () => {
     expect(AREA_BY_KEY.obras.Icon).toBe(HardHat);
@@ -84,6 +118,9 @@ describe("AREAS", () => {
     expect(AREA_BY_KEY.saude.Icon).toBe(HeartPulse);
     expect(AREA_BY_KEY.beleza.Icon).toBe(Scissors);
     expect(AREA_BY_KEY.entregas.Icon).toBe(Bike);
+    expect(AREA_BY_KEY.projetos.Icon).toBe(DraftingCompass);
+    expect(AREA_BY_KEY.administracao.Icon).toBe(Briefcase);
+    expect(AREA_BY_KEY.outros.Icon).toBe(Shapes);
   });
   it("Obras e Saúde são os casos especiais", () => {
     expect(AREA_BY_KEY.obras.stripe).toBe(true);
