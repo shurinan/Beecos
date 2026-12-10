@@ -157,6 +157,118 @@
   color: var(--primary-foreground);
 }
 
+/*
+ * Cor por área da vaga (simulação aprovada): a cor da capa do card é a
+ * identidade da área — codificação tripla (cor + ícone + nome escrito).
+ * Cada área tem o par claro/escuro no mesmo conjunto de tokens, para os
+ * dois temas unirem na mesma base. Contraste do texto sobre a capa
+ * validado em WCAG AA 4,5:1 nas 8 cores, nos dois temas:
+ * Obras 12,0/9,7 · Elétrica 6,6/5,2 · Encanamento 5,2/6,7 · Limpeza
+ * 10,0/5,5 · Mudanças 8,5/7,4 · Saúde 5,9/10,0 · Beleza 6,0/7,9 ·
+ * Entregas 5,0/7,1. O quadrado do ícone é invertido em relação à capa
+ * (preto com o símbolo na cor da área onde o texto é preto; branco com
+ * o símbolo na cor da área nas demais) — exceto Saúde, que usa o
+ * quadrado vermelho no claro e branco com a cruz vermelha no escuro.
+ */
+.area-obras {
+  --area: #ffc81f;
+  --area-ink: #0b0d12;
+  --area-ico-bg: #0b0d12;
+  --area-ico-ink: #ffc81f;
+}
+.dark .area-obras {
+  --area: #eab308;
+  --area-ink: #0b0d12;
+  --area-ico-bg: #0b0d12;
+  --area-ico-ink: #eab308;
+}
+.area-eletrica {
+  --area: #f97316;
+  --area-ink: #0b0d12;
+  --area-ico-bg: #0b0d12;
+  --area-ico-ink: #f97316;
+}
+.dark .area-eletrica {
+  --area: #c2410c;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #c2410c;
+}
+.area-encanamento {
+  --area: #2563eb;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #2563eb;
+}
+.dark .area-encanamento {
+  --area: #1d4ed8;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #1d4ed8;
+}
+.area-limpeza {
+  --area: #2dd4bf;
+  --area-ink: #0b0d12;
+  --area-ico-bg: #0b0d12;
+  --area-ico-ink: #2dd4bf;
+}
+.dark .area-limpeza {
+  --area: #0f766e;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #0f766e;
+}
+.area-mudancas {
+  --area: #6b4423;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #6b4423;
+}
+.dark .area-mudancas {
+  --area: #7c4a21;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #7c4a21;
+}
+.area-saude {
+  --area: #fef2f2;
+  --area-ink: #b91c1c;
+  --area-ico-bg: #dc2626;
+  --area-ico-ink: #ffffff;
+  --area-band: #dc2626;
+}
+.dark .area-saude {
+  --area: #7f1d1d;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #991b1b;
+  --area-band: #ef4444;
+}
+.area-beleza {
+  --area: #be185d;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #be185d;
+}
+.dark .area-beleza {
+  --area: #9d174d;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #9d174d;
+}
+.area-entregas {
+  --area: #15803d;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #15803d;
+}
+.dark .area-entregas {
+  --area: #166534;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #166534;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
