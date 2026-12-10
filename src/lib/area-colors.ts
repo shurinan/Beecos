@@ -48,16 +48,26 @@ export const areaClass = (key: AreaKey) => `area-${key}`;
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Profissão → área, pelos mesmos padrões do post-look; sem correspondência, null. */
+/** Profissão → área, pelos mesmos padrões do post-look; sem correspondência, null.
+ *  Profissão fora do catálogo cai na área mais próxima pelo ramo (ex.: veterinário
+ *  é Saúde, desenhista CAD é Obras); sem ramo próximo, null (mantém o pastel).
+ *  Regras de tecnologia e assistência técnica caem na Elétrica (reparo eletrônico);
+ *  eventos/alimentação e automotivo (mecânico, borracheiro) não têm área próxima. */
 const AREA_RULES: [RegExp, AreaKey][] = [
-  [/eletric|eletron/, "eletrica"],
+  [/eletric|eletron|informatica|computador|celular|eletrodomestico|camera|alarme|dj/, "eletrica"],
   [/encanad|hidraul|bombeir|cano/, "encanamento"],
-  [/limpez|faxin|diarista|lavand|jardin/, "limpeza"],
-  [/obra|pedrei|pintor|reform|construc|gesso|azulej|telhad|marceneir|carpint/, "obras"],
-  [/mudanc|frete|carret|transport|motorist/, "mudancas"],
+  [/limpez|limp|faxin|diarista|lavand|lavador|jardin|zelador|piscin/, "limpeza"],
+  [
+    /\bobra|pedrei|pintor|reform|construc|gesso|azulej|telhad|marceneir|carpint|serralh|solda|ferreiro|vidrac|impermeabil|infiltra|ar-condicionado|climatiz|refriger|piso|revestimento|assoalho|taco|desenhista|projetista/,
+    "obras",
+  ],
+  [/mudanc|frete|carret|transport|motorist|montador|montagem/, "mudancas"],
   [/entrega|motoboy|ciclist|courier/, "entregas"],
-  [/saude|enferm|optom|cuidador|fisio|medic|dentis|psicol|nutri/, "saude"],
-  [/beleza|cabel|barbeir|manicur|maquia|estetic|depila/, "beleza"],
+  [
+    /saude|enferm|optom|cuidador|fisio|medic|dentis|psicol|nutri|massag|massot|personal|educador|baba|veterin|pet/,
+    "saude",
+  ],
+  [/beleza|cabel|barbeir|manicur|maquia|estetic|depila|sobrancelh|cilios/, "beleza"],
 ];
 
 export function resolveArea(key: string | null | undefined): Area | null {

@@ -16,6 +16,35 @@ describe("resolveArea", () => {
     expect(resolveArea("Cabeleireira")?.key).toBe("beleza");
     expect(resolveArea("Manicure")?.key).toBe("beleza");
   });
+  it("joga a profissão fora do catálogo na área mais próxima pelo ramo", () => {
+    expect(resolveArea("Veterinário")?.key).toBe("saude");
+    expect(resolveArea("Desenhista CAD")?.key).toBe("obras");
+    expect(resolveArea("Serralheiro")?.key).toBe("obras");
+    expect(resolveArea("Vidraceiro")?.key).toBe("obras");
+    expect(resolveArea("Impermeabilizador")?.key).toBe("obras");
+    expect(resolveArea("Instalador de ar-condicionado")?.key).toBe("obras");
+    expect(resolveArea("Instalador de piso")?.key).toBe("obras");
+    expect(resolveArea("Limpador de estofados")?.key).toBe("limpeza");
+    expect(resolveArea("Zelador")?.key).toBe("limpeza");
+    expect(resolveArea("Piscineiro")?.key).toBe("limpeza");
+    expect(resolveArea("Lavador de carros")?.key).toBe("limpeza");
+    expect(resolveArea("Designer de sobrancelhas")?.key).toBe("beleza");
+    expect(resolveArea("Massoterapeuta")?.key).toBe("saude");
+    expect(resolveArea("Personal trainer")?.key).toBe("saude");
+    expect(resolveArea("Babá")?.key).toBe("saude");
+    expect(resolveArea("Passeador de pets")?.key).toBe("saude");
+    expect(resolveArea("Montador de móveis")?.key).toBe("mudancas");
+    expect(resolveArea("Técnico de informática")?.key).toBe("eletrica");
+    expect(resolveArea("Técnico de celular")?.key).toBe("eletrica");
+    expect(resolveArea("Instalador de câmeras e alarmes")?.key).toBe("eletrica");
+  });
+  it("retorna null quando não há área próxima", () => {
+    expect(resolveArea("Garçom")).toBeNull();
+    expect(resolveArea("Cozinheiro")).toBeNull();
+    expect(resolveArea("Mecânico")).toBeNull();
+    expect(resolveArea("Borracheiro")).toBeNull();
+    expect(resolveArea("Fotógrafo")).toBeNull();
+  });
   it("não liga para acento nem maiúscula", () => {
     expect(resolveArea("ELÉTRICA")?.key).toBe("eletrica");
     expect(resolveArea("Limpeza pós-obra")?.key).toBe("limpeza");
