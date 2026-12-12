@@ -1,5 +1,6 @@
 import { AdSlot } from "@/components/AdSlot";
 import { HomeBanner } from "@/components/HomeBanner";
+import { HomeJobs } from "@/components/HomeJobs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bike,
@@ -143,6 +144,9 @@ function Index() {
             </div>
             <div className="hazard-stripe h-2.5" />
           </section>
+          {/* vagas reais logo depois do bloco principal: quem procura
+              trabalho vê a prova sem precisar achar a opção "Vagas" */}
+          <HomeJobs />
         </div>
         <div className="space-y-8">
           <AdSlot placement="home" />
