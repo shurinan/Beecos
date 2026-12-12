@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { onConsentChange } from "@/lib/consent";
 import { loadGoogleAds, reportPageView } from "@/lib/google-ads";
 
-/** Liga a tag do Google Ads quando a publicidade é permitida e avisa as trocas de tela. */
+/** Liga as tags de anúncio (Google Ads e pixel da Meta) quando a publicidade é permitida e avisa as trocas de tela. */
 export function GoogleAdsTag() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const first = useRef(true);
