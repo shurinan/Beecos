@@ -134,7 +134,7 @@ function ResgatarPage() {
       <div className="block-card mx-auto max-w-md space-y-3 p-6 text-center">
         <h1 className="text-2xl">Link expirado ou já usado</h1>
         <p className="text-sm text-muted-foreground">
-          O link de resgate vale 7 dias e só pode ser usado uma vez. Se um prestador se interessou
+          O link de resgate vale 14 dias e só pode ser usado uma vez. Se um prestador se interessou
           de novo, você recebe um e-mail com um link novo.
         </p>
         <Button asChild size="lg" className="w-full">
