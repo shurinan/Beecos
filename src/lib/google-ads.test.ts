@@ -6,13 +6,23 @@ vi.mock("@/lib/ad-consent", () => ({
   updateGoogleAdConsent: vi.fn(),
 }));
 
-import { CONVERSIONS, GOOGLE_ADS_ID, isFreshAccount, reportConversion } from "./google-ads";
+import {
+  CONVERSIONS,
+  GOOGLE_ADS_ID,
+  META_PIXEL_ID,
+  isFreshAccount,
+  loadGoogleAds,
+  reportConversion,
+  reportPageView,
+} from "./google-ads";
 
 describe("Google Ads tag", () => {
   beforeEach(() => {
     document.head.innerHTML = "";
     window.dataLayer = [];
     window.gtag = vi.fn();
+    delete window.fbq;
+    delete window._fbq;
     CONVERSIONS.signup = null;
     CONVERSIONS.post = null;
   });
@@ -61,6 +71,67 @@ describe("sign-up conversion", () => {
     permits.mockResolvedValue(true);
     expect(await mod.reportConversion("signup")).toBe(true);
     expect(window.gtag).toHaveBeenCalledWith("event", "ads_conversion_Inscri_o_1", {});
+  });
+});
+
+describe("pixel da Meta", () => {
+  beforeEach(() => {
+    document.head.innerHTML = "";
+    window.dataLayer = [];
+    window.gtag = vi.fn();
+    delete window.fbq;
+    delete window._fbq;
+    CONVERSIONS.signup = null;
+    CONVERSIONS.post = null;
+  });
+  afterEach(() => vi.clearAllMocks());
+
+  function fbqQueue(): unknown[][] {
+    return (window.fbq as unknown as { queue: unknown[][] }).queue;
+  }
+
+  it("uses the pixel ID from the ad account", () => {
+    expect(META_PIXEL_ID).toBe("974774774448469");
+  });
+
+  it("does not load when advertising was refused", async () => {
+    permits.mockResolvedValue(false);
+    expect(await loadGoogleAds()).toBe(false);
+    expect(document.querySelector("script[data-meta-pixel]")).toBeNull();
+    expect(window.fbq).toBeUndefined();
+  });
+
+  it("loads once with init and the first PageView when allowed", async () => {
+    permits.mockResolvedValue(true);
+    expect(await loadGoogleAds()).toBe(true);
+    expect(await loadGoogleAds()).toBe(true);
+    expect(document.querySelectorAll("script[data-meta-pixel]")).toHaveLength(1);
+    expect(fbqQueue()).toContainEqual(["init", "974774774448469"]);
+    expect(fbqQueue().filter((call) => call[0] === "track" && call[1] === "PageView")).toHaveLength(
+      1,
+    );
+  });
+
+  it("sends PageView on route changes", async () => {
+    permits.mockResolvedValue(true);
+    await reportPageView("/vagas");
+    expect(fbqQueue().filter((call) => call[0] === "track" && call[1] === "PageView")).toHaveLength(
+      2,
+    );
+  });
+
+  it("sends CompleteRegistration on sign-up", async () => {
+    permits.mockResolvedValue(true);
+    expect(await reportConversion("signup")).toBe(true);
+    expect(fbqQueue()).toContainEqual(["track", "CompleteRegistration"]);
+  });
+
+  it("revokes pixel consent when advertising is refused after loading", async () => {
+    permits.mockResolvedValue(true);
+    await loadGoogleAds();
+    permits.mockResolvedValue(false);
+    expect(await loadGoogleAds()).toBe(false);
+    expect(fbqQueue()).toContainEqual(["consent", "revoke"]);
   });
 });
 
