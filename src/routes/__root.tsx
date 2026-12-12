@@ -80,6 +80,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+/**
+ * As fontes entram sem travar a primeira tela: a folha de estilos é criada depois do início da
+ * página (com display=swap, o texto aparece na hora com a fonte do aparelho e troca ao chegar).
+ */
+const FONTS_SCRIPT = `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hind:wght@400;500;600;700&display=swap";document.head.appendChild(l)})()`;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
   head: () => ({
@@ -117,7 +123,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "Beecos" },
     ],
     // 1º: padrões de consentimento antes de qualquer tag; 2º: tema antes de desenhar a página
-    scripts: [{ children: CONSENT_DEFAULTS_SCRIPT }, { children: THEME_INIT_SCRIPT }],
+    scripts: [
+      { children: CONSENT_DEFAULTS_SCRIPT },
+      { children: THEME_INIT_SCRIPT },
+      { children: FONTS_SCRIPT },
+    ],
     links: [
       {
         rel: "stylesheet",
@@ -129,10 +139,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hind:wght@400;500;600;700&display=swap",
-      },
     ],
   }),
   shellComponent: RootShell,

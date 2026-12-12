@@ -1,33 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-
-/**
- * Banner da home. As fotos ficam em public/banners/banner-N.jpg (1200x600, proporção 2:1).
- * Para trocar, substitua o arquivo mantendo o nome e a proporção.
- */
-const SLIDES = [
-  {
-    image: "/banners/banner-1.jpg",
-    alt: "Pedreiro, pintor e eletricista sorrindo dentro de uma obra",
-    kicker: "Quem constrói",
-    title: "Gente de confiança para a sua obra",
-    text: "Pedreiros, pintores, eletricistas e ajudantes perto de você.",
-  },
-  {
-    image: "/banners/banner-2.jpg",
-    alt: "Encanador consertando o sifão de uma pia de cozinha",
-    kicker: "Serviço feito",
-    title: "Encanador, eletricista, montador: é só chamar",
-    text: "Fale direto pelo chat, sem intermediário.",
-  },
-  {
-    image: "/banners/banner-3.jpg",
-    alt: "Cuidadora e senhora sorrindo uma para a outra, de braços dados",
-    kicker: "Dentro de casa",
-    title: "Cuidadores e diaristas que você conhece pelo nome",
-    text: "Veja perfil, fotos e avaliações antes de chamar.",
-  },
-] as const;
+import { BANNER_SIZES, SLIDES, webpBase } from "@/lib/home-banner";
 
 export function HomeBanner() {
   const [i, setI] = useState(0);
@@ -51,14 +24,23 @@ export function HomeBanner() {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <img
-        key={slide.image}
-        src={slide.image}
-        alt={slide.alt}
-        width={1200}
-        height={600}
-        className="block aspect-[2/1] w-full object-cover"
-      />
+      <picture key={slide.image}>
+        <source
+          type="image/webp"
+          srcSet={`${webpBase(slide.image)}-640.webp 640w, ${webpBase(slide.image)}.webp 1200w`}
+          sizes={BANNER_SIZES}
+        />
+        <img
+          src={slide.image}
+          alt={slide.alt}
+          width={1200}
+          height={600}
+          // a primeira foto é a maior da tela: pede já, antes das demais
+          fetchPriority={i === 0 ? "high" : "auto"}
+          decoding="async"
+          className="block aspect-[2/1] w-full object-cover"
+        />
+      </picture>
       <div className="flex items-center justify-between gap-3 border-t-2 border-foreground bg-card p-3 sm:p-4">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -75,7 +57,7 @@ export function HomeBanner() {
           Ver profissionais
         </Link>
       </div>
-      <div className="absolute right-3 top-3 flex gap-1.5">
+      <div className="absolute right-[5px] top-[5px] flex">
         {SLIDES.map((s, n) => (
           <button
             key={s.image}
@@ -83,8 +65,12 @@ export function HomeBanner() {
             aria-label={`Destaque ${n + 1}`}
             aria-current={n === i}
             onClick={() => setI(n)}
-            className={`size-2.5 rounded-full border-2 border-foreground ${n === i ? "bg-foreground" : "bg-white/80"}`}
-          />
+            className="grid size-6 place-items-center"
+          >
+            <span
+              className={`size-2.5 rounded-full border-2 border-foreground ${n === i ? "bg-foreground" : "bg-white/80"}`}
+            />
+          </button>
         ))}
       </div>
     </section>

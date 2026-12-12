@@ -1,5 +1,6 @@
 import { AdSlot } from "@/components/AdSlot";
 import { HomeBanner } from "@/components/HomeBanner";
+import { BANNER_SIZES, FIRST_BANNER, webpBase } from "@/lib/home-banner";
 import { HomeProfessionals } from "@/components/HomeProfessionals";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -27,6 +28,17 @@ import { FREE_PHOTOS_PER_POST, PREMIUM_PHOTOS_PER_POST, PREMIUM_PRICE } from "@/
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
+    // a foto principal da home começa a baixar junto com a página (maior item da primeira tela)
+    links: [
+      {
+        rel: "preload",
+        as: "image",
+        type: "image/webp",
+        imageSrcSet: `${webpBase(FIRST_BANNER)}-640.webp 640w, ${webpBase(FIRST_BANNER)}.webp 1200w`,
+        imageSizes: BANNER_SIZES,
+        fetchPriority: "high",
+      } as Record<string, string>,
+    ],
     meta: [
       { title: "Beecos: serviços e profissionais perto de você" },
       {
