@@ -178,10 +178,10 @@ function PlanPage() {
       <p className="text-center text-sm">
         <Link
           to="/vagas"
-          search={{ q: undefined, tipo: undefined }}
+          search={{ q: undefined, tipo: "trabalhadores" }}
           className="font-bold underline"
         >
-          Ver as vagas
+          Ver profissionais
         </Link>
       </p>
     </div>

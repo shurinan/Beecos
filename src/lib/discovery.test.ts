@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_FILTERS,
   activeFilterCount,
+  feedKindFromTipo,
   filterByDistance,
   parseMoneyInput,
   searchArgs,
@@ -22,10 +23,19 @@ describe("parseMoneyInput", () => {
   });
 });
 
+describe("feedKindFromTipo", () => {
+  it("opens on professionals unless the link explicitly asks for jobs", () => {
+    expect(feedKindFromTipo(undefined)).toBe("available");
+    expect(feedKindFromTipo("trabalhadores")).toBe("available");
+    expect(feedKindFromTipo("vagas")).toBe("job");
+    expect(feedKindFromTipo("outro")).toBe("available");
+  });
+});
+
 describe("searchArgs", () => {
   it("sends only what was filled in", () => {
     expect(searchArgs(EMPTY_FILTERS)).toEqual({
-      _kind: "job",
+      _kind: "available",
       _city: "",
       _q: "",
       _only_premium: false,

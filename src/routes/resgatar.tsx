@@ -114,8 +114,8 @@ function ResgatarPage() {
           Este link não tem o código da vaga. Confira o link que chegou por e-mail.
         </p>
         <Button asChild size="lg" className="w-full">
-          <Link to="/vagas" search={{ q: undefined, tipo: undefined }}>
-            Ver as vagas
+          <Link to="/vagas" search={{ q: undefined, tipo: "trabalhadores" }}>
+            Ver profissionais
           </Link>
         </Button>
       </div>
@@ -135,8 +135,8 @@ function ResgatarPage() {
           de novo, você recebe um e-mail com um link novo.
         </p>
         <Button asChild size="lg" className="w-full">
-          <Link to="/vagas" search={{ q: undefined, tipo: undefined }}>
-            Ver as vagas
+          <Link to="/vagas" search={{ q: undefined, tipo: "trabalhadores" }}>
+            Ver profissionais
           </Link>
         </Button>
       </div>

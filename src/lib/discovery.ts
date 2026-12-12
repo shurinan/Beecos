@@ -14,8 +14,13 @@ export type FeedFilters = {
   onlyPremium: boolean;
 };
 
+/** A página de vagas abre em Profissionais; só `tipo=vagas` abre nas vagas. */
+export function feedKindFromTipo(tipo: unknown): PostKind {
+  return tipo === "vagas" ? "job" : "available";
+}
+
 export const EMPTY_FILTERS: FeedFilters = {
-  kind: "job",
+  kind: "available",
   q: "",
   city: "",
   minPrice: "",

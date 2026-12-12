@@ -83,10 +83,10 @@ function SharedPost() {
     return (
       <div className="block-card mx-auto mt-4 max-w-md space-y-3 p-6 text-center">
         <h1 className="text-2xl">Esta publicação não existe mais</h1>
-        <p className="text-sm text-muted-foreground">Veja as outras vagas perto de você.</p>
+        <p className="text-sm text-muted-foreground">Veja os profissionais perto de você.</p>
         <Button asChild>
-          <Link to="/vagas" search={{ q: undefined, tipo: "vagas" }}>
-            Ver vagas
+          <Link to="/vagas" search={{ q: undefined, tipo: "trabalhadores" }}>
+            Ver profissionais
           </Link>
         </Button>
       </div>
@@ -111,8 +111,14 @@ function SharedPost() {
             {post.kind === "job" ? "Esta vaga já foi encerrada." : "Este anúncio já foi encerrado."}
           </p>
           <Button asChild variant="outline">
-            <Link to="/vagas" search={{ q: undefined, tipo: "vagas" }}>
-              Ver outras vagas
+            <Link
+              to="/vagas"
+              search={{
+                q: undefined,
+                tipo: post.kind === "available" ? "trabalhadores" : "vagas",
+              }}
+            >
+              {post.kind === "available" ? "Ver outros profissionais" : "Ver outras vagas"}
             </Link>
           </Button>
         </div>
