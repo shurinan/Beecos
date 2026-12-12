@@ -28,6 +28,9 @@ describe("PlanUsageCard", () => {
     expect(screen.getByText("1/2")).toBeInTheDocument();
     expect(screen.getByText("4/5")).toBeInTheDocument();
     expect(screen.getByText("Resta 1 vaga e 1 conversa grátis neste mês.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Excluir uma vaga ou conversa não devolve o limite do mês."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: /Conversas novas/ })).toHaveAttribute(
       "aria-valuenow",
       "4",

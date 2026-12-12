@@ -10,6 +10,7 @@ import {
   ANNUAL_PER_MONTH,
   ANNUAL_PRICE,
   ANNUAL_SAVING,
+  DELETE_DOES_NOT_REFUND_QUOTA,
   FREE_CHATS_PER_MONTH,
   FREE_JOBS_PER_MONTH,
   FREE_PHOTOS_PER_POST,
@@ -185,7 +186,8 @@ function PlanPage() {
           </ul>
           <p className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold">
             No Grátis: {FREE_JOBS_PER_MONTH} vagas e {FREE_CHATS_PER_MONTH} conversas novas por mês,
-            até {FREE_PHOTOS_PER_POST} fotos por anúncio. Os limites zeram dia 1º.
+            até {FREE_PHOTOS_PER_POST} fotos por anúncio. Os limites zeram dia 1º.{" "}
+            {DELETE_DOES_NOT_REFUND_QUOTA}
           </p>
         </div>
       </section>

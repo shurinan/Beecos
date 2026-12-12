@@ -1,7 +1,23 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
+// Contrato da migration 0069, ainda não aplicada: a contagem permanente das
+// conversas novas. Schema gerado fica intacto, como manda a regra do repo.
+type PlansDatabase = Database & {
+  public: Database["public"] & {
+    Functions: Database["public"]["Functions"] & {
+      my_chats_this_month: { Args: Record<PropertyKey, never>; Returns: number };
+    };
+  };
+};
+const plansClient = supabase as SupabaseClient<PlansDatabase>;
 
 export const FREE_JOBS_PER_MONTH = 2;
 export const FREE_CHATS_PER_MONTH = 5;
+/** Regra dos limites mensais, dita do mesmo jeito em todas as telas. */
+export const DELETE_DOES_NOT_REFUND_QUOTA =
+  "Excluir uma vaga ou conversa não devolve o limite do mês.";
 export const FREE_PHOTOS_PER_POST = 3;
 export const PREMIUM_PHOTOS_PER_POST = 10;
 /** Valor do Premium mensal. Mudou aqui, muda em todas as telas (o servidor cobra o valor dele). */
@@ -65,6 +81,23 @@ export function limitMessage(err: unknown): string | null {
   return null;
 }
 
+/**
+ * Conversas novas iniciadas no mês, pela conta do banco (migration 0069):
+ * registro de criação, então excluir ou arquivar a conversa não devolve a cota.
+ * Enquanto a 0069 não entra no banco, cai para contar as conversas existentes,
+ * que é a conta antiga — o limite em si continua sendo imposto pelo banco.
+ */
+async function chatsThisMonth(userId: string, since: string): Promise<number> {
+  const { data, error } = await plansClient.rpc("my_chats_this_month");
+  if (!error && typeof data === "number") return data;
+  const { count } = await supabase
+    .from("conversations")
+    .select("id", { count: "exact", head: true })
+    .eq("user_a", userId)
+    .gte("created_at", since);
+  return count ?? 0;
+}
+
 export async function getPlanUsage(userId: string): Promise<PlanUsage> {
   const monthStart = new Date();
   monthStart.setDate(1);
@@ -78,11 +111,7 @@ export async function getPlanUsage(userId: string): Promise<PlanUsage> {
       .maybeSingle(),
     // conta do banco: vagas apagadas continuam valendo no limite do mês
     supabase.rpc("my_jobs_this_month"),
-    supabase
-      .from("conversations")
-      .select("id", { count: "exact", head: true })
-      .eq("user_a", userId)
-      .gte("created_at", since),
+    chatsThisMonth(userId, since),
   ]);
   // Se a leitura do plano falhar, não dá para saber se a pessoa é Premium. Em vez de tratá-la como
   // Grátis (anúncio, convite para assinar), a consulta falha e as telas esperam, como já fazem.
@@ -99,6 +128,6 @@ export async function getPlanUsage(userId: string): Promise<PlanUsage> {
     referral: s?.plan_term === "referral" || s?.plan_term === "courtesy",
     firstPaidAt: s?.first_paid_at ?? null,
     jobs: typeof jobs.data === "number" ? jobs.data : 0,
-    chats: chats.count ?? 0,
+    chats,
   };
 }

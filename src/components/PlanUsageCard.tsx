@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Crown } from "lucide-react";
 import {
+  DELETE_DOES_NOT_REFUND_QUOTA,
   FREE_CHATS_PER_MONTH,
   FREE_JOBS_PER_MONTH,
   PREMIUM_PRICE,
@@ -92,6 +93,7 @@ export function PlanUsageCard({ usage }: { usage: PlanUsage | undefined }) {
           {warning}
         </p>
       )}
+      <p className="text-xs text-muted-foreground">{DELETE_DOES_NOT_REFUND_QUOTA}</p>
       <p className="text-sm text-muted-foreground">
         Com o Premium ({PREMIUM_PRICE}), vagas e conversas são sem limite e você aparece primeiro
         nas buscas.{" "}

@@ -23,6 +23,9 @@ describe("PremiumLimitHost", () => {
 
     expect(screen.getByText("Suas conversas grátis acabaram")).toBeInTheDocument();
     expect(screen.getByText(/Você usou suas 5 conversas grátis de/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Excluir uma vaga ou conversa não devolve o limite do mês/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Assinar Premium/)).toBeInTheDocument();
     expect(screen.getByText("Ver planos")).toBeInTheDocument();
     expect(screen.getByText(/Traga 5 prestadores e ganhe 1 mês de Premium/)).toBeInTheDocument();

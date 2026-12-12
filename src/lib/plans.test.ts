@@ -31,6 +31,7 @@ describe("getPlanUsage", () => {
       data: { plan: "premium", active_until: "2999-01-01T00:00:00Z", plan_term: "monthly" },
     };
     results["rpc:my_jobs_this_month"] = { data: 1 };
+    results["rpc:my_chats_this_month"] = { data: 2 };
     results["conversations"] = { count: 2 };
     const u = await getPlanUsage("u1");
     expect(u.premium).toBe(true);
@@ -41,13 +42,35 @@ describe("getPlanUsage", () => {
   it("sem assinatura é Grátis", async () => {
     results["subscriptions"] = { data: null };
     results["rpc:my_jobs_this_month"] = { data: 0 };
+    results["rpc:my_chats_this_month"] = { data: 0 };
     results["conversations"] = { count: 0 };
     expect((await getPlanUsage("u1")).premium).toBe(false);
+  });
+
+  it("excluir vaga ou conversa não devolve a cota do mês", async () => {
+    results["subscriptions"] = { data: null };
+    // Registros de criação do banco: 2 vagas e 5 conversas já contam no mês,
+    // mesmo que nenhuma conversa exista mais na tabela (excluídas de verdade).
+    results["rpc:my_jobs_this_month"] = { data: 2 };
+    results["rpc:my_chats_this_month"] = { data: 5 };
+    results["conversations"] = { count: 0 };
+    const u = await getPlanUsage("u1");
+    expect(u.jobs).toBe(2);
+    expect(u.chats).toBe(5);
+  });
+
+  it("antes da migration 0069, conta as conversas existentes", async () => {
+    results["subscriptions"] = { data: null };
+    results["rpc:my_jobs_this_month"] = { data: 0 };
+    results["rpc:my_chats_this_month"] = { data: null, error: new Error("função não existe") };
+    results["conversations"] = { count: 3 };
+    expect((await getPlanUsage("u1")).chats).toBe(3);
   });
 
   it("se a leitura do plano falhar, não finge que é Grátis", async () => {
     results["subscriptions"] = { data: null, error: new Error("sem conexão") };
     results["rpc:my_jobs_this_month"] = { data: 0 };
+    results["rpc:my_chats_this_month"] = { data: 0 };
     results["conversations"] = { count: 0 };
     await expect(getPlanUsage("u1")).rejects.toThrow("sem conexão");
   });

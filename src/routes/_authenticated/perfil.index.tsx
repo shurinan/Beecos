@@ -278,7 +278,10 @@ function Painel() {
     const post = data?.posts.find((x) => x.id === id);
     const ok = await confirmAction({
       title: `Tem certeza que deseja excluir “${post?.title ?? "esta publicação"}”?`,
-      description: "A publicação, as fotos e os interessados somem. Não dá para desfazer.",
+      description:
+        post?.kind === "job"
+          ? "A publicação, as fotos e os interessados somem. Não dá para desfazer. Excluir não devolve a vaga grátis do mês."
+          : "A publicação, as fotos e os interessados somem. Não dá para desfazer.",
       confirmLabel: "Excluir",
     });
     if (!ok) return;

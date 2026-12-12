@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  DELETE_DOES_NOT_REFUND_QUOTA,
   FREE_CHATS_PER_MONTH,
   FREE_JOBS_PER_MONTH,
   PREMIUM_PRICE,
@@ -99,8 +100,9 @@ export function PremiumLimitHost() {
               .
             </p>
             <p className="text-xs text-muted-foreground">
-              Receber conversa e continuar uma conversa que já existe não consome a cota do plano
-              Grátis. Anúncio de disponibilidade também não entra no limite de vagas.
+              {DELETE_DOES_NOT_REFUND_QUOTA} Receber conversa e continuar uma conversa que já existe
+              não consome a cota do plano Grátis. Anúncio de disponibilidade também não entra no
+              limite de vagas.
             </p>
           </>
         )}
