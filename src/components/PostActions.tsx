@@ -4,7 +4,7 @@ import { openPostEditor } from "@/lib/post-editor";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { showInterestError } from "@/lib/interest";
+import { openConversationWithPlanNotice, showInterestError } from "@/lib/interest";
 import { expressQuickPostInterest, myQuickPostInterest, quickPostRpcError } from "@/lib/quick-post";
 import { Button } from "@/components/ui/button";
 import { ReportButton } from "@/components/ReportButton";
@@ -12,10 +12,9 @@ import { ShareButton } from "@/components/ShareButton";
 import type { PostWithAuthor } from "@/components/PostCard";
 import { useAuth } from "@/lib/auth";
 import { rememberDestination } from "@/lib/after-login";
-import { openConversation } from "@/lib/data";
 import { postParams, profileParam } from "@/lib/urls";
 import { CheckoutButton } from "@/components/CheckoutButton";
-import { getPlanUsage, URGENT_PRICE } from "@/lib/plans";
+import { URGENT_PRICE, getPlanUsage } from "@/lib/plans";
 
 /** Os botões da vaga (tenho interesse, ver interessados, denunciar), na página e no popup. */
 export function PostActions({
@@ -52,7 +51,7 @@ export function PostActions({
   const { data: usage } = useQuery({
     queryKey: ["plan", userId],
     queryFn: () => getPlanUsage(userId!),
-    enabled: !!userId && mine && post.kind === "job" && !post.urgent,
+    enabled: !!userId,
   });
   const canBuyUrgent = mine && post.kind === "job" && !post.urgent && !!usage && !usage.premium;
 
@@ -79,7 +78,8 @@ export function PostActions({
       return;
     }
     try {
-      await openConversation(userId, post.user_id, post.id);
+      await openConversationWithPlanNotice(userId, post.user_id, post.id);
+      void qc.invalidateQueries({ queryKey: ["plan", userId] });
       onNavigate?.();
       navigate({
         to: "/conversas/$slug",
@@ -87,6 +87,7 @@ export function PostActions({
       });
     } catch (e) {
       showInterestError(e);
+      void qc.invalidateQueries({ queryKey: ["plan", userId] });
       void qc.invalidateQueries({ queryKey: ["my-waiting", post.id, userId] });
     }
   }

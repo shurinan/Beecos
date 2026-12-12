@@ -477,6 +477,20 @@
       "when": 1796736980121,
       "tag": "0067_fix_create_quick_post_ambiguous_id",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1799347200000,
+      "tag": "0068_fotos_gratis_e_premium",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1799433600000,
+      "tag": "0069_limite_conversas_permanente",
+      "breakpoints": true
     }
   ]
 }

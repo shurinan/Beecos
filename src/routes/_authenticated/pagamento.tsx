@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Check, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { getPlanUsage } from "@/lib/plans";
+import { clearPremiumReturn, peekPremiumReturn } from "@/lib/premium-limit";
 
 type Tipo = "premium" | "anual" | "urgente";
 
@@ -25,6 +26,7 @@ function Pagamento() {
   const { tipo } = Route.useSearch();
   const urgent = tipo === "urgente";
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setGaveUp(true), GIVE_UP_MS);
@@ -52,6 +54,7 @@ function Pagamento() {
     enabled: pay?.status === "paid",
   });
   const paid = pay?.status === "paid";
+  const returnTo = !urgent ? peekPremiumReturn() : null;
   useEffect(() => {
     if (paid) void qc.invalidateQueries();
   }, [paid, qc]);
@@ -120,11 +123,24 @@ function Pagamento() {
         )}
       </dl>
       <div className="space-y-2">
-        <Button asChild size="lg" className="h-14 w-full text-lg">
-          <Link to="/publicar" search={{ tipo: "contratar" }}>
-            Publicar uma vaga
-          </Link>
-        </Button>
+        {returnTo ? (
+          <Button
+            size="lg"
+            className="h-14 w-full text-lg"
+            onClick={() => {
+              clearPremiumReturn();
+              void navigate({ href: returnTo });
+            }}
+          >
+            Voltar para onde eu estava
+          </Button>
+        ) : (
+          <Button asChild size="lg" className="h-14 w-full text-lg">
+            <Link to="/publicar" search={{ tipo: "contratar" }}>
+              Publicar uma vaga
+            </Link>
+          </Button>
+        )}
         <Button asChild variant="outline" className="w-full">
           <Link to="/perfil">Ver meu perfil</Link>
         </Button>

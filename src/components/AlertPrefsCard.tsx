@@ -134,7 +134,11 @@ export function AlertPrefsCard({
       <SoundToggle />
       <div className="space-y-1 border-t border-dashed border-foreground/30 pt-3 text-sm text-muted-foreground">
         <p>
-          Quer ser avisado de vagas mais longe? Aumente o raio em “Onde você atua” (plano Premium).
+          No Premium, os avisos chegam de vagas até 50 km, em vez de 20 km. Ajuste em “Onde você
+          atua”.{" "}
+          <Link to="/plano" className="font-bold text-foreground underline">
+            Ver o plano
+          </Link>
         </p>
       </div>
     </section>

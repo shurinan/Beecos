@@ -1,7 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 
-/** Fotos da vaga (Premium). */
-export const MAX_PHOTOS = 5;
+import { FREE_PHOTOS_PER_POST, PREMIUM_PHOTOS_PER_POST } from "@/lib/plans";
+
+/** Teto de fotos de quem é Premium; o plano Grátis tem o seu, menor. */
+export const MAX_PHOTOS = PREMIUM_PHOTOS_PER_POST;
+
+export function maxPhotos(premium: boolean): number {
+  return premium ? PREMIUM_PHOTOS_PER_POST : FREE_PHOTOS_PER_POST;
+}
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_INPUT_BYTES = 15 * 1024 * 1024; // o que a pessoa escolhe; depois reduzimos
 const MAX_SIDE = 1600;
@@ -23,9 +29,9 @@ export function photoError(file: { type: string; size: number }): string | null 
   return null;
 }
 
-/** Quantas fotos novas ainda cabem. */
-export function photosLeft(kept: number, added: number): number {
-  return Math.max(0, MAX_PHOTOS - kept - added);
+/** Quantas fotos novas ainda cabem no limite do plano da pessoa. */
+export function photosLeft(kept: number, added: number, premium = false): number {
+  return Math.max(0, maxPhotos(premium) - kept - added);
 }
 
 /** Reduz para no máximo 1600 px no lado maior, em JPEG: a vaga carrega rápido e o arquivo fica leve. */

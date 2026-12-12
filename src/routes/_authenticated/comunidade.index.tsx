@@ -15,9 +15,8 @@ import {
   useCommunityOverview,
   useMyCommunities,
 } from "@/lib/community";
-import { openConversation } from "@/lib/data";
 import { usePostDistances } from "@/lib/geo";
-import { showInterestError } from "@/lib/interest";
+import { openConversationWithPlanNotice, showInterestError } from "@/lib/interest";
 import { usePostStats } from "@/lib/services-hooks";
 import { profileParam } from "@/lib/urls";
 import { confirmAction } from "@/lib/confirm";
@@ -89,7 +88,7 @@ function Community() {
   async function apply(postUser: string, postId: string, slug: string | null | undefined) {
     setApplying(postId);
     try {
-      await openConversation(userId!, postUser, postId);
+      await openConversationWithPlanNotice(userId!, postUser, postId);
       navigate({
         to: "/conversas/$slug",
         params: { slug: profileParam({ id: postUser, slug }) },

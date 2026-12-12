@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { NewPostFab, NewPostHeaderButton } from "@/components/NewPostButton";
 import { PostEditorHost } from "@/components/PostEditorHost";
+import { PremiumLimitHost } from "@/components/PremiumLimitHost";
 import { useHideOnScroll } from "@/lib/hide-on-scroll";
 import { syncPush } from "@/lib/push";
 import {
@@ -326,6 +327,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {userId && <InviteClaimer userId={userId} />}
       {userId && <SignupConversion userId={userId} />}
       {userId && <PostEditorHost userId={userId} />}
+      {userId && <PremiumLimitHost />}
       {userId && <WelcomeTour userId={userId} />}
       <main
         id="conteudo"
@@ -340,14 +342,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p
           className={`mt-8 text-center text-xs text-muted-foreground ${inChat ? "max-lg:hidden" : ""}`}
         >
-          {userId && (
-            <>
-              <Link to="/plano" className="underline">
-                Planos
-              </Link>{" "}
-              ·{" "}
-            </>
-          )}
+          <Link to="/plano" className="underline">
+            Planos
+          </Link>{" "}
+          ·{" "}
           <Link to="/servicos" className="underline">
             Serviços
           </Link>{" "}

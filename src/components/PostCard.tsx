@@ -13,6 +13,7 @@ import { COVER_BG, coverVars, FILLED_COVER, resolveCover, resolveIcon } from "@/
 import { areaClass, resolveArea } from "@/lib/area-colors";
 import { Avatar } from "@/components/profile-bits";
 import { UserSeal } from "@/components/Seal";
+import { useBadge } from "@/lib/badges";
 import { KIND_LABEL, timeAgo, type PostKind } from "@/lib/data";
 import { levelLabel, topSkill, type SkillBase } from "@/lib/skills";
 import { catalogLabel } from "@/lib/catalog";
@@ -21,6 +22,7 @@ import { isFilled, vacanciesLabel } from "@/lib/services";
 import type { PostSlots } from "@/lib/services-hooks";
 import { postParams, profileParam } from "@/lib/urls";
 import { rememberDestination } from "@/lib/after-login";
+import { FREE_PHOTOS_PER_POST } from "@/lib/plans";
 import { openPostEditor } from "@/lib/post-editor";
 import { publicCity } from "@/lib/location";
 
@@ -42,7 +44,7 @@ export type PostWithAuthor = {
   urgent?: boolean;
   negotiable?: boolean;
   highlight?: boolean;
-  /** Fotos (Premium), vindas do embed post_photos. */
+  /** Fotos do serviço, vindas do embed post_photos. */
   post_photos?: PostPhoto[] | null;
   professions?: { name: string; slug?: string | null } | null;
   services?: { name: string } | null;
@@ -82,6 +84,10 @@ export function PostCard({
       ? vacanciesLabel(slots ?? (post.vacancies ? { vacancies: post.vacancies, taken: 0 } : null))
       : null;
   const photos = photoUrls ?? sortPhotos(post.post_photos).map((p) => photoUrl(p.path));
+  // No detalhe, a lista nem sempre traz o plano do autor: o selo confirma.
+  // O convite só aparece para autor comprovadamente Grátis (nunca para Premium).
+  const authorBadge = useBadge(full ? post.user_id : null);
+  const authorPremium = post.premium ?? authorBadge.info?.premium;
   const Icon = resolveIcon(post.cover_icon, post.professions?.name);
   // cor por área: a capa usa a cor da área da profissão; sem profissão vinculada,
   // usa o título (é onde o "disponível" sem catálogo escreve o serviço, ex.:
@@ -238,7 +244,13 @@ export function PostCard({
               </button>
             )}
           </div>
-          {full && photos.length > 0 && <PhotoGallery urls={photos} title={post.title} />}
+          {full && (photos.length > 0 || mine) && (
+            <PhotoGallery
+              urls={photos}
+              title={post.title}
+              premiumInvite={authorPremium === false && photos.length <= FREE_PHOTOS_PER_POST}
+            />
+          )}
           {post.professions && post.services && (
             <p className="text-sm font-semibold text-muted-foreground">
               {catalogLabel(post.professions, post.services)}

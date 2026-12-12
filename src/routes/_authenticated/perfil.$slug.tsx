@@ -26,12 +26,12 @@ import { ClosedOffers } from "@/components/ClosedOffers";
 import { UserSeal } from "@/components/Seal";
 import { Avatar, SelfDeclared, SkillCard, StarInput, Stars } from "@/components/profile-bits";
 import { useAuth } from "@/lib/auth";
-import { isUuid, openConversation, timeAgo } from "@/lib/data";
+import { isUuid, timeAgo } from "@/lib/data";
 import { profileParam } from "@/lib/urls";
 import { ReportButton } from "@/components/ReportButton";
 import { usePremiumIds } from "@/lib/discovery";
 import { useCatalog } from "@/lib/catalog";
-import { showInterestError } from "@/lib/interest";
+import { openConversationWithPlanNotice, showInterestError } from "@/lib/interest";
 import { PHONE_KIND_LABEL, formatMethods, type ContactPhone } from "@/lib/contact";
 import { telUrl, whatsappUrl } from "@/lib/services";
 import { usePostStats } from "@/lib/services-hooks";
@@ -200,7 +200,7 @@ function ProfilePage({ id }: { id: string }) {
   async function chat() {
     if (!userId) return navigate({ to: "/auth" });
     try {
-      await openConversation(userId, id, post ?? null);
+      await openConversationWithPlanNotice(userId, id, post ?? null);
       navigate({ to: "/conversas/$slug", params: { slug: profileParam(pr) } });
     } catch (e) {
       showInterestError(e);

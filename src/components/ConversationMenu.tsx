@@ -205,7 +205,7 @@ export function ConversationMenu({
             </AlertDialogTitle>
             <AlertDialogDescription>
               Ela some só para você. Se a outra pessoa escrever de novo, a conversa volta com as
-              mensagens novas.
+              mensagens novas. Excluir não devolve a conversa grátis do mês.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -13,6 +13,9 @@ import {
   useMyJobs,
 } from "@/lib/my-jobs";
 import { postParams, profileParam } from "@/lib/urls";
+import { useQuery } from "@tanstack/react-query";
+import { getPlanUsage } from "@/lib/plans";
+import { PlanUsageCard } from "@/components/PlanUsageCard";
 
 type Aba = "contratei" | "trabalhar";
 
@@ -171,6 +174,10 @@ function MinhasVagas() {
   const navigate = useNavigate();
   const { data: catalog } = useCatalog();
   const { data, isLoading, isError, refetch } = useMyJobs(userId);
+  const { data: usage } = useQuery({
+    queryKey: ["plan", userId],
+    queryFn: () => getPlanUsage(userId),
+  });
   const prof = (id: string | null) => (id ? catalog?.professions.get(id)?.name : undefined);
   const publish = (tipo: "contratar" | "trabalhar") =>
     void navigate({ to: "/publicar", search: { tipo } });
@@ -210,6 +217,8 @@ function MinhasVagas() {
           );
         })}
       </div>
+
+      <PlanUsageCard usage={usage} />
 
       {isLoading && <p className="py-8 text-center text-muted-foreground">Carregando…</p>}
       {isError && (

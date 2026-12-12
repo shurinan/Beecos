@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PlanoRouteImport } from './routes/plano'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ResgatarRouteImport } from './routes/resgatar'
@@ -27,7 +28,6 @@ import { Route as AuthenticatedMeusArtigosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedMinhasVagasRouteImport } from './routes/_authenticated/minhas-vagas'
 import { Route as AuthenticatedModeracaoRouteImport } from './routes/_authenticated/moderacao'
 import { Route as AuthenticatedPagamentoRouteImport } from './routes/_authenticated/pagamento'
-import { Route as AuthenticatedPlanoRouteImport } from './routes/_authenticated/plano'
 import { Route as AuthenticatedPublicarRouteImport } from './routes/_authenticated/publicar'
 import { Route as AuthenticatedRevisarArtigosRouteImport } from './routes/_authenticated/revisar-artigos'
 import { Route as AuthenticatedSugestoesRouteImport } from './routes/_authenticated/sugestoes'
@@ -72,6 +72,11 @@ const AjudaRoute = AjudaRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanoRoute = PlanoRouteImport.update({
+  id: '/plano',
+  path: '/plano',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -144,11 +149,6 @@ const AuthenticatedModeracaoRoute = AuthenticatedModeracaoRouteImport.update({
 const AuthenticatedPagamentoRoute = AuthenticatedPagamentoRouteImport.update({
   id: '/pagamento',
   path: '/pagamento',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPlanoRoute = AuthenticatedPlanoRouteImport.update({
-  id: '/plano',
-  path: '/plano',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPublicarRoute = AuthenticatedPublicarRouteImport.update({
@@ -298,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/plano': typeof PlanoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/resgatar': typeof ResgatarRoute
@@ -312,7 +313,6 @@ export interface FileRoutesByFullPath {
   '/minhas-vagas': typeof AuthenticatedMinhasVagasRoute
   '/moderacao': typeof AuthenticatedModeracaoRoute
   '/pagamento': typeof AuthenticatedPagamentoRoute
-  '/plano': typeof AuthenticatedPlanoRoute
   '/publicar': typeof AuthenticatedPublicarRoute
   '/revisar-artigos': typeof AuthenticatedRevisarArtigosRoute
   '/sugestoes': typeof AuthenticatedSugestoesRoute
@@ -344,6 +344,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/plano': typeof PlanoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/resgatar': typeof ResgatarRoute
@@ -357,7 +358,6 @@ export interface FileRoutesByTo {
   '/minhas-vagas': typeof AuthenticatedMinhasVagasRoute
   '/moderacao': typeof AuthenticatedModeracaoRoute
   '/pagamento': typeof AuthenticatedPagamentoRoute
-  '/plano': typeof AuthenticatedPlanoRoute
   '/publicar': typeof AuthenticatedPublicarRoute
   '/revisar-artigos': typeof AuthenticatedRevisarArtigosRoute
   '/sugestoes': typeof AuthenticatedSugestoesRoute
@@ -391,6 +391,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/plano': typeof PlanoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/resgatar': typeof ResgatarRoute
@@ -405,7 +406,6 @@ export interface FileRoutesById {
   '/_authenticated/minhas-vagas': typeof AuthenticatedMinhasVagasRoute
   '/_authenticated/moderacao': typeof AuthenticatedModeracaoRoute
   '/_authenticated/pagamento': typeof AuthenticatedPagamentoRoute
-  '/_authenticated/plano': typeof AuthenticatedPlanoRoute
   '/_authenticated/publicar': typeof AuthenticatedPublicarRoute
   '/_authenticated/revisar-artigos': typeof AuthenticatedRevisarArtigosRoute
   '/_authenticated/sugestoes': typeof AuthenticatedSugestoesRoute
@@ -439,6 +439,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajuda'
     | '/auth'
+    | '/plano'
     | '/privacidade'
     | '/redefinir-senha'
     | '/resgatar'
@@ -453,7 +454,6 @@ export interface FileRouteTypes {
     | '/minhas-vagas'
     | '/moderacao'
     | '/pagamento'
-    | '/plano'
     | '/publicar'
     | '/revisar-artigos'
     | '/sugestoes'
@@ -485,6 +485,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajuda'
     | '/auth'
+    | '/plano'
     | '/privacidade'
     | '/redefinir-senha'
     | '/resgatar'
@@ -498,7 +499,6 @@ export interface FileRouteTypes {
     | '/minhas-vagas'
     | '/moderacao'
     | '/pagamento'
-    | '/plano'
     | '/publicar'
     | '/revisar-artigos'
     | '/sugestoes'
@@ -531,6 +531,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/ajuda'
     | '/auth'
+    | '/plano'
     | '/privacidade'
     | '/redefinir-senha'
     | '/resgatar'
@@ -545,7 +546,6 @@ export interface FileRouteTypes {
     | '/_authenticated/minhas-vagas'
     | '/_authenticated/moderacao'
     | '/_authenticated/pagamento'
-    | '/_authenticated/plano'
     | '/_authenticated/publicar'
     | '/_authenticated/revisar-artigos'
     | '/_authenticated/sugestoes'
@@ -579,6 +579,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AjudaRoute: typeof AjudaRoute
   AuthRoute: typeof AuthRoute
+  PlanoRoute: typeof PlanoRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ResgatarRoute: typeof ResgatarRoute
@@ -624,6 +625,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plano': {
+      id: '/plano'
+      path: '/plano'
+      fullPath: '/plano'
+      preLoaderRoute: typeof PlanoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -722,13 +730,6 @@ declare module '@tanstack/react-router' {
       path: '/pagamento'
       fullPath: '/pagamento'
       preLoaderRoute: typeof AuthenticatedPagamentoRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/plano': {
-      id: '/_authenticated/plano'
-      path: '/plano'
-      fullPath: '/plano'
-      preLoaderRoute: typeof AuthenticatedPlanoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/publicar': {
@@ -941,7 +942,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMinhasVagasRoute: typeof AuthenticatedMinhasVagasRoute
   AuthenticatedModeracaoRoute: typeof AuthenticatedModeracaoRoute
   AuthenticatedPagamentoRoute: typeof AuthenticatedPagamentoRoute
-  AuthenticatedPlanoRoute: typeof AuthenticatedPlanoRoute
   AuthenticatedPublicarRoute: typeof AuthenticatedPublicarRoute
   AuthenticatedRevisarArtigosRoute: typeof AuthenticatedRevisarArtigosRoute
   AuthenticatedSugestoesRoute: typeof AuthenticatedSugestoesRoute
@@ -968,7 +968,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMinhasVagasRoute: AuthenticatedMinhasVagasRoute,
   AuthenticatedModeracaoRoute: AuthenticatedModeracaoRoute,
   AuthenticatedPagamentoRoute: AuthenticatedPagamentoRoute,
-  AuthenticatedPlanoRoute: AuthenticatedPlanoRoute,
   AuthenticatedPublicarRoute: AuthenticatedPublicarRoute,
   AuthenticatedRevisarArtigosRoute: AuthenticatedRevisarArtigosRoute,
   AuthenticatedSugestoesRoute: AuthenticatedSugestoesRoute,
@@ -995,6 +994,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AjudaRoute: AjudaRoute,
   AuthRoute: AuthRoute,
+  PlanoRoute: PlanoRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ResgatarRoute: ResgatarRoute,
