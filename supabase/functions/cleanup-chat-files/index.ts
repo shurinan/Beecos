@@ -11,7 +11,11 @@ const BATCH = 200;
 async function fromDatabase(req: Request, db: SupabaseClient): Promise<boolean> {
   const sent = req.headers.get("x-internal-secret");
   if (!sent) return false;
-  const { data } = await db.from("app_keys").select("value").eq("name", "internal_secret").maybeSingle();
+  const { data } = await db
+    .from("app_keys")
+    .select("value")
+    .eq("name", "internal_secret")
+    .maybeSingle();
   const expected = (data as { value?: string } | null)?.value;
   return !!expected && sent === expected;
 }

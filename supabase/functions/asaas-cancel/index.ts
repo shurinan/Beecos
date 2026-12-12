@@ -10,14 +10,23 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
 
 async function asaas(path: string, method: string, body?: unknown) {
   const base =
-    Deno.env.get("ASAAS_ENV") === "production" ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3";
+    Deno.env.get("ASAAS_ENV") === "production"
+      ? "https://api.asaas.com/v3"
+      : "https://api-sandbox.asaas.com/v3";
   const res = await fetch(base + path, {
     method,
-    headers: { "Content-Type": "application/json", "User-Agent": "Beecos", access_token: Deno.env.get("ASAAS_API_KEY") ?? "" },
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": "Beecos",
+      access_token: Deno.env.get("ASAAS_API_KEY") ?? "",
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -56,13 +65,27 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
     if (!pay?.paid_at || Date.now() - new Date(pay.paid_at).getTime() > REFUND_DAYS * 86400_000)
-      return json({ error: "O plano anual não renova sozinho, então não há o que cancelar. A devolução vale só até 7 dias depois do pagamento." }, 409);
-    const r = await asaas(`/payments/${pay.asaas_payment_id}/refund`, "POST", { description: "Desistência em até 7 dias" });
+      return json(
+        {
+          error:
+            "O plano anual não renova sozinho, então não há o que cancelar. A devolução vale só até 7 dias depois do pagamento.",
+        },
+        409,
+      );
+    const r = await asaas(`/payments/${pay.asaas_payment_id}/refund`, "POST", {
+      description: "Desistência em até 7 dias",
+    });
     if (!r.ok) {
       console.error("asaas refund", r.status, JSON.stringify(r.data));
-      return json({ error: "Não foi possível devolver agora. Fale com contato@beecos.com.br." }, 502);
+      return json(
+        { error: "Não foi possível devolver agora. Fale com contato@beecos.com.br." },
+        502,
+      );
     }
-    await db.from("subscriptions").update({ active_until: new Date().toISOString() }).eq("user_id", user.id);
+    await db
+      .from("subscriptions")
+      .update({ active_until: new Date().toISOString() })
+      .eq("user_id", user.id);
     return json({ ok: true, refunded: true });
   }
 
@@ -74,12 +97,16 @@ Deno.serve(async (req) => {
       return json({ error: "Não foi possível cancelar agora. Tente de novo em instantes." }, 502);
     }
   }
-  await db.from("subscriptions").update({ cancel_requested_at: sub.cancel_requested_at ?? new Date().toISOString() }).eq("user_id", user.id);
+  await db
+    .from("subscriptions")
+    .update({ cancel_requested_at: sub.cancel_requested_at ?? new Date().toISOString() })
+    .eq("user_id", user.id);
 
   // arrependimento: primeira cobrança paga há até 7 dias → devolve
   let refunded = false;
   const within =
-    sub.first_paid_at && Date.now() - new Date(sub.first_paid_at).getTime() <= REFUND_DAYS * 86400_000;
+    sub.first_paid_at &&
+    Date.now() - new Date(sub.first_paid_at).getTime() <= REFUND_DAYS * 86400_000;
   if (within && sub.asaas_subscription_id) {
     const { data: pay } = await db
       .from("payments")
@@ -97,10 +124,19 @@ Deno.serve(async (req) => {
       });
       if (r.ok) {
         refunded = true;
-        await db.from("subscriptions").update({ active_until: new Date().toISOString() }).eq("user_id", user.id);
+        await db
+          .from("subscriptions")
+          .update({ active_until: new Date().toISOString() })
+          .eq("user_id", user.id);
       } else {
         console.error("asaas refund", r.status, JSON.stringify(r.data));
-        return json({ error: "A assinatura foi cancelada, mas a devolução falhou. Fale com contato@beecos.com.br." }, 502);
+        return json(
+          {
+            error:
+              "A assinatura foi cancelada, mas a devolução falhou. Fale com contato@beecos.com.br.",
+          },
+          502,
+        );
       }
     }
   }

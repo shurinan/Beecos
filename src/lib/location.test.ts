@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  cityName,
-  citySlug,
-  maskCityOrCep,
-  publicCity,
-  validateCityOrCep,
-} from "./location";
+import { cityName, citySlug, maskCityOrCep, publicCity, validateCityOrCep } from "./location";
 
 describe("validateCityOrCep", () => {
   it("accepts a city", () => {

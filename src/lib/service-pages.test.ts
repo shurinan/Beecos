@@ -54,7 +54,9 @@ describe("service pages", () => {
     expect(meta.canonical).toBe("https://beecos.com.br/servicos/eletricista/itaquaquecetuba");
 
     const full = buildServicePage(prof, [row("a", "Itaquaquecetuba - SP")], "itaquaquecetuba", NOW);
-    expect(servicePageMeta(full, { profissao: "eletricista", cidade: "itaquaquecetuba" }).robots).toBeNull();
+    expect(
+      servicePageMeta(full, { profissao: "eletricista", cidade: "itaquaquecetuba" }).robots,
+    ).toBeNull();
   });
 
   it("counts only open posts of the page for total", () => {
@@ -115,7 +117,9 @@ describe("service pages", () => {
     expect(long.description).toBe(
       `Veja 5 anúncios abertos de freteiro e motorista de mudança em Sorocaba. ${PITCH}`,
     );
-    expect(meta("Freteiro e motorista de mudança", 5).title).toBe("Freteiro e motorista de mudança");
+    expect(meta("Freteiro e motorista de mudança", 5).title).toBe(
+      "Freteiro e motorista de mudança",
+    );
     expect(serviceTitle("Servente e ajudante de obra", "Sorocaba")).toBe(
       "Servente e ajudante de obra em Sorocaba",
     );
@@ -123,7 +127,11 @@ describe("service pages", () => {
     expect(serviceTitle("Eletricista", "Itaquaquecetuba")).toBe(
       "Eletricista em Itaquaquecetuba: profissionais e vagas",
     );
-    for (const name of ["Freteiro e motorista de mudança", "Servente e ajudante de obra", "Cuidador(a) de idosos"]) {
+    for (const name of [
+      "Freteiro e motorista de mudança",
+      "Servente e ajudante de obra",
+      "Cuidador(a) de idosos",
+    ]) {
       for (const city of [undefined, "Itaquaquecetuba", "São José dos Campos"]) {
         expect([...serviceTitle(name, city)].length).toBeLessThanOrEqual(60);
       }
@@ -133,10 +141,14 @@ describe("service pages", () => {
   it("names with (a) keep their format, without extra spaces", () => {
     const m = meta("Cuidador(a)  de idosos ", 1, "sorocaba");
     expect(m.title).toBe("Cuidador(a) de idosos em Sorocaba: profissionais e vagas");
-    expect(m.description).toBe(`Veja 1 anúncio aberto de cuidador(a) de idosos em Sorocaba. ${PITCH}`);
+    expect(m.description).toBe(
+      `Veja 1 anúncio aberto de cuidador(a) de idosos em Sorocaba. ${PITCH}`,
+    );
     const p = meta("Cuidador(a) de idosos", 0);
     expect(p.title).toBe("Cuidador(a) de idosos: profissionais e vagas perto de você");
-    expect(p.description).toBe(`Encontre cuidador(a) de idosos perto de você ou ache vagas. ${PITCH}`);
+    expect(p.description).toBe(
+      `Encontre cuidador(a) de idosos perto de você ou ache vagas. ${PITCH}`,
+    );
   });
 
   it("og tags use the same title and description; unknown profession unchanged", () => {

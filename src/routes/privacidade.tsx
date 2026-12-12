@@ -109,8 +109,7 @@ function Privacy() {
           >
             business.safety.google/privacy
           </a>
-          . Ao pagar, o Asaas pede o seu
-          CPF: ele fica com o Asaas e o Beecos não o guarda.
+          . Ao pagar, o Asaas pede o seu CPF: ele fica com o Asaas e o Beecos não o guarda.
         </li>
         <li>
           <b>Autoridades,</b> quando a lei exigir.
@@ -129,11 +128,11 @@ function Privacy() {
       </p>
       <p>
         Usamos também cookies de publicidade do Google para medir os anúncios do Beecos. Na Europa,
-        no Reino Unido, na Suíça e no Canadá, eles só funcionam se você aceitar no aviso de
-        cookies. Nos demais lugares, como o Brasil, ficam ligados até você recusar. Você pode mudar
-        a escolha quando quiser pelo link “Cookies” no rodapé, e a mudança vale na hora. Se o seu
-        navegador enviar o sinal “Global Privacy Control”, a publicidade fica desligada. Também dá
-        para ajustar os anúncios do Google em{" "}
+        no Reino Unido, na Suíça e no Canadá, eles só funcionam se você aceitar no aviso de cookies.
+        Nos demais lugares, como o Brasil, ficam ligados até você recusar. Você pode mudar a escolha
+        quando quiser pelo link “Cookies” no rodapé, e a mudança vale na hora. Se o seu navegador
+        enviar o sinal “Global Privacy Control”, a publicidade fica desligada. Também dá para
+        ajustar os anúncios do Google em{" "}
         <a
           className="underline"
           href="https://myadcenter.google.com/"
