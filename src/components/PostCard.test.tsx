@@ -1,0 +1,152 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  userId: "visitante" as string | null,
+  openPostEditor: vi.fn(() => true),
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    children,
+    onClick,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    to?: string;
+    params?: unknown;
+    search?: unknown;
+  }) => {
+    const { to, params: _params, search: _search, ...anchorProps } = props;
+    return (
+      <a
+        href={to ?? "#"}
+        {...anchorProps}
+        onClick={(event) => {
+          event.preventDefault();
+          onClick?.(event);
+        }}
+      >
+        {children}
+      </a>
+    );
+  },
+}));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ userId: mocks.userId }) }));
+vi.mock("@/lib/badges", () => ({ useBadge: () => ({ info: null, tier: null }) }));
+vi.mock("@/lib/post-editor", () => ({ openPostEditor: mocks.openPostEditor }));
+vi.mock("@/lib/data", () => ({
+  KIND_LABEL: { job: "Quero contratar", available: "Quero trabalhar" },
+  timeAgo: () => "agora",
+}));
+vi.mock("@/lib/post-photos", () => ({
+  photoUrl: (path: string) => `https://example.test/${path}`,
+  sortPhotos: (photos: unknown[] | null | undefined) => photos ?? [],
+}));
+vi.mock("@/components/PhotoGallery", () => ({ PhotoGallery: () => null }));
+vi.mock("@/components/PostActions", () => ({
+  PostActions: () => <div>Ações do detalhe</div>,
+}));
+vi.mock("@/components/profile-bits", () => ({ Avatar: () => <span>Foto</span> }));
+vi.mock("@/components/Seal", () => ({ UserSeal: () => null }));
+
+import { CommunityPostCard } from "./CommunityPostCard";
+import { PostCard, type PostWithAuthor } from "./PostCard";
+
+const post: PostWithAuthor = {
+  id: "post-1",
+  slug: "eletricista-disponivel-a3f9c1",
+  kind: "available",
+  title: "Eletricista para reparos",
+  description: "Troca de disjuntores e tomadas.",
+  city: "Mogi das Cruzes",
+  price: "A combinar",
+  created_at: new Date().toISOString(),
+  user_id: "autor",
+  professions: { name: "Eletricista", slug: "eletricista" },
+  services: null,
+  profiles: { full_name: "Maria Silva", slug: "maria-silva", profile_skills: [] },
+  post_photos: [{ id: "foto-1", path: "autor/foto.jpg", sort: 0 }],
+};
+
+beforeEach(() => {
+  mocks.userId = "visitante";
+  mocks.openPostEditor.mockClear();
+  mocks.openPostEditor.mockReturnValue(true);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("PostCard clicável", () => {
+  it("abre o detalhe ao clicar no corpo do card", () => {
+    render(<PostCard post={post} />);
+    fireEvent.click(screen.getByText("Troca de disjuntores e tomadas."));
+    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+  });
+
+  it("abre o detalhe com Enter e Espaço quando o card está focado", () => {
+    render(<PostCard post={post} />);
+    const card = screen.getByRole("button", {
+      name: "Ver profissional: Eletricista para reparos",
+    });
+    card.focus();
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+
+    cleanup();
+    render(<PostCard post={post} />);
+    const cardAgain = screen.getByRole("button", {
+      name: "Ver profissional: Eletricista para reparos",
+    });
+    cardAgain.focus();
+    fireEvent.keyDown(cardAgain, { key: " " });
+    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+  });
+
+  it("não abre o detalhe ao clicar no link interno do perfil", () => {
+    render(<PostCard post={post} />);
+    fireEvent.click(screen.getByText("Maria Silva"));
+    expect(screen.queryByText("Ações do detalhe")).toBeNull();
+  });
+
+  it("não abre o detalhe quando há texto selecionado", () => {
+    vi.spyOn(window, "getSelection").mockReturnValue({
+      toString: () => "disjuntores",
+    } as Selection);
+    render(<PostCard post={post} />);
+    fireEvent.click(screen.getByText("Troca de disjuntores e tomadas."));
+    expect(screen.queryByText("Ações do detalhe")).toBeNull();
+  });
+
+  it("no próprio card, clicar no corpo abre o editor como o botão Editar", () => {
+    mocks.userId = "autor";
+    render(<PostCard post={post} />);
+    fireEvent.click(screen.getByText("Troca de disjuntores e tomadas."));
+    expect(mocks.openPostEditor).toHaveBeenCalledWith("post-1");
+    expect(screen.queryByText("Ações do detalhe")).toBeNull();
+  });
+});
+
+describe("CommunityPostCard clicável", () => {
+  it("abre pelo corpo e preserva o botão Tenho interesse", () => {
+    const onApply = vi.fn();
+    render(
+      <CommunityPostCard
+        post={{ ...post, kind: "job", title: "Preciso de eletricista" }}
+        slots={undefined}
+        distance={undefined}
+        mine={false}
+        onApply={onApply}
+        busy={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Tenho interesse" }));
+    expect(onApply).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Ações do detalhe")).toBeNull();
+
+    fireEvent.click(screen.getByText("Preciso de eletricista"));
+    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+  });
+});
