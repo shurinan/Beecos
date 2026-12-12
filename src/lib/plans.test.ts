@@ -23,7 +23,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { getPlanUsage } from "@/lib/plans";
+import { currentMonthName, getPlanUsage, planLimitKind, usagePercent } from "@/lib/plans";
 
 describe("getPlanUsage", () => {
   it("reconhece Premium ativo", async () => {
@@ -50,5 +50,20 @@ describe("getPlanUsage", () => {
     results["rpc:my_jobs_this_month"] = { data: 0 };
     results["conversations"] = { count: 0 };
     await expect(getPlanUsage("u1")).rejects.toThrow("sem conexão");
+  });
+});
+
+describe("limites do plano Grátis", () => {
+  it("reconhece o limite recusado pelo banco", () => {
+    expect(planLimitKind({ message: "LIMITE_VAGAS" })).toBe("jobs");
+    expect(planLimitKind({ message: "LIMITE_CHATS" })).toBe("chats");
+    expect(planLimitKind({ message: "outro erro" })).toBeNull();
+  });
+
+  it("nomeia o mês e limita a porcentagem da cota", () => {
+    expect(currentMonthName(new Date(2026, 11, 12))).toBe("dezembro");
+    expect(usagePercent(1, 2)).toBe(50);
+    expect(usagePercent(9, 5)).toBe(100);
+    expect(usagePercent(-1, 5)).toBe(0);
   });
 });

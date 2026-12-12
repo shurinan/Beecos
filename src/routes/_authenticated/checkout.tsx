@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { hasBillingProfile, startCheckout, type Charge, type PayMethod } from "@/lib/billing";
 import { PayPanel } from "@/components/PayPanel";
+import { peekPremiumReturn } from "@/lib/premium-limit";
 import { formatCpf, isValidCpf } from "@/lib/cpf";
 import {
   ANNUAL_PER_MONTH,
@@ -37,7 +38,7 @@ const PREMIUM_BENEFITS = [
   "Vagas e conversas sem limite",
   "Aparece primeiro nas buscas, com selo Premium",
   "Avisos de vagas até 50 km de você",
-  "Fotos na vaga, destaque e selo Urgente incluídos",
+  "Até 10 fotos por anúncio, destaque e selo Urgente incluídos",
   "Fila de espera e troca de quem negocia",
 ];
 
@@ -132,7 +133,11 @@ function Checkout() {
     >
       <button
         type="button"
-        onClick={() => void navigate({ to: urgent ? "/perfil" : "/plano" })}
+        onClick={() => {
+          const back = !urgent ? peekPremiumReturn() : null;
+          if (back) void navigate({ href: back });
+          else void navigate({ to: urgent ? "/perfil" : "/plano" });
+        }}
         className="flex min-h-11 items-center gap-1 font-bold"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Voltar

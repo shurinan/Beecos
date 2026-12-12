@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { Camera, Crown, Lock, X } from "lucide-react";
-import { MAX_PHOTOS, photoError, photosLeft, photoUrl } from "@/lib/post-photos";
+import { maxPhotos, photoError, photosLeft, photoUrl } from "@/lib/post-photos";
 import { Link } from "@tanstack/react-router";
 import { PostCard } from "@/components/PostCard";
-import { URGENT_PRICE } from "@/lib/plans";
+import {
+  FREE_PHOTOS_PER_POST,
+  PREMIUM_PHOTOS_PER_POST,
+  PREMIUM_PRICE,
+  URGENT_PRICE,
+} from "@/lib/plans";
 import { COVER_BG, COVER_COLORS, coverVars, LOOK_ICONS, resolveCover } from "@/lib/post-look";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,7 +36,7 @@ export function PostFormFields({
   /** Vagas já ocupadas: o número de vagas não pode ficar abaixo disso. */
   minVacancies?: number;
   lookup?: typeof lookupCep;
-  /** Quem é Premium pode destacar a vaga na lista. */
+  /** Premium destaca a vaga na lista e mostra mais fotos. */
   premium?: boolean;
 }) {
   const job = draft.kind === "job";
@@ -61,7 +66,8 @@ export function PostFormFields({
   const addedUrls = useMemo(() => photos.added.map((f) => URL.createObjectURL(f)), [photos.added]);
   useEffect(() => () => addedUrls.forEach((u) => URL.revokeObjectURL(u)), [addedUrls]);
   const keptUrls = photos.kept.map((p) => photoUrl(p.path));
-  const left = photosLeft(photos.kept.length, photos.added.length);
+  const photoLimit = maxPhotos(premium);
+  const left = photosLeft(photos.kept.length, photos.added.length, premium);
   function pickPhotos(list: FileList | null) {
     const files = Array.from(list ?? []);
     const ok: File[] = [];
@@ -70,7 +76,12 @@ export function PostFormFields({
       if (problem) toast.error(problem);
       else ok.push(f);
     }
-    if (ok.length > left) toast.error(`Cabem até ${MAX_PHOTOS} fotos por vaga.`);
+    if (ok.length > left)
+      toast.error(
+        premium
+          ? `Cabem até ${photoLimit} fotos por anúncio.`
+          : `No plano Grátis cabem ${photoLimit} fotos. No Premium, até ${PREMIUM_PHOTOS_PER_POST}.`,
+      );
     const take = ok.slice(0, left);
     if (take.length)
       onChange({ ...draft, photos: { ...photos, added: [...photos.added, ...take] } });
@@ -194,7 +205,7 @@ export function PostFormFields({
               services: service ? { name: service.name } : null,
               profiles: null,
             }}
-            photoUrls={premium ? [...keptUrls, ...addedUrls] : []}
+            photoUrls={[...keptUrls, ...addedUrls]}
           />
         </div>
         <fieldset>
@@ -288,7 +299,7 @@ export function PostFormFields({
           )}
           <LookToggle
             label="Destaque na lista"
-            hint="Premium"
+            hint={premium ? "Sua vaga aparece destacada na lista" : "Apareça destacado na lista"}
             icon={
               premium ? (
                 <Crown className="h-4 w-4" aria-hidden="true" />
@@ -302,8 +313,9 @@ export function PostFormFields({
           />
           {!premium && (
             <p className="text-xs text-muted-foreground">
-              Destaque é do Premium. O selo Urgente custa {URGENT_PRICE} por vaga (no Premium vem
-              incluído): publique e toque em “Colocar selo Urgente”.{" "}
+              No Premium, seu anúncio fica destacado na lista e o selo Urgente vem incluído. Sem
+              Premium, o Urgente custa {URGENT_PRICE} por vaga: publique e toque em “Colocar selo
+              Urgente”.{" "}
               <Link to="/plano" className="font-bold underline">
                 Conhecer o Premium
               </Link>
@@ -312,82 +324,109 @@ export function PostFormFields({
         </fieldset>
         <fieldset className="space-y-2">
           <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-bold">
-            {premium ? (
-              <Crown className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Lock className="h-4 w-4" aria-hidden="true" />
-            )}
-            Fotos{" "}
-            <span className="font-normal text-muted-foreground">· Premium · até {MAX_PHOTOS}</span>
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            Fotos do serviço{" "}
+            <span className="font-normal text-muted-foreground">
+              · {premium ? "Premium" : "Grátis"} · até {photoLimit}
+            </span>
           </legend>
-          {premium ? (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {photos.kept.map((p, i) => (
-                  <Thumb
-                    key={p.id}
-                    url={keptUrls[i]!}
-                    label={`Tirar a foto ${i + 1}`}
-                    onRemove={() =>
-                      onChange({
-                        ...draft,
-                        photos: {
-                          ...photos,
-                          kept: photos.kept.filter((x) => x.id !== p.id),
-                          removed: [...photos.removed, p],
-                        },
-                      })
-                    }
-                  />
-                ))}
-                {photos.added.map((f, i) => (
-                  <Thumb
-                    key={addedUrls[i]}
-                    url={addedUrls[i]!}
-                    label={`Tirar a foto nova ${i + 1}`}
-                    onRemove={() =>
-                      onChange({
-                        ...draft,
-                        photos: { ...photos, added: photos.added.filter((x) => x !== f) },
-                      })
-                    }
-                  />
-                ))}
-                {left > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => photoInput.current?.click()}
-                    className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-foreground/50 text-xs font-bold hover:bg-foreground/[0.05]"
-                  >
-                    <Camera className="h-5 w-5" aria-hidden="true" />
-                    Adicionar
-                  </button>
-                )}
-              </div>
-              <input
-                ref={photoInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                className="sr-only"
-                aria-label="Escolher fotos"
-                onChange={(e) => {
-                  pickPhotos(e.target.files);
-                  e.target.value = "";
-                }}
+          <div className="flex flex-wrap gap-2">
+            {photos.kept.map((p, i) => (
+              <Thumb
+                key={p.id}
+                url={keptUrls[i]!}
+                label={`Tirar a foto ${i + 1}`}
+                onRemove={() =>
+                  onChange({
+                    ...draft,
+                    photos: {
+                      ...photos,
+                      kept: photos.kept.filter((x) => x.id !== p.id),
+                      removed: [...photos.removed, p],
+                    },
+                  })
+                }
               />
-              <p className="text-xs text-muted-foreground">
-                Mostre o serviço ou o local. Não deixe aparecer endereço, rosto ou documento.
-              </p>
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Fotos na vaga são do plano Premium.{" "}
-              <Link to="/plano" className="font-bold underline">
-                Conhecer o Premium
+            ))}
+            {photos.added.map((f, i) => (
+              <Thumb
+                key={addedUrls[i]}
+                url={addedUrls[i]!}
+                label={`Tirar a foto nova ${i + 1}`}
+                onRemove={() =>
+                  onChange({
+                    ...draft,
+                    photos: { ...photos, added: photos.added.filter((x) => x !== f) },
+                  })
+                }
+              />
+            ))}
+            {left > 0 && (
+              <button
+                type="button"
+                onClick={() => photoInput.current?.click()}
+                className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-foreground/50 text-xs font-bold hover:bg-foreground/[0.05]"
+              >
+                <Camera className="h-5 w-5" aria-hidden="true" />
+                Adicionar
+              </button>
+            )}
+            {!premium &&
+              Array.from(
+                {
+                  length: Math.max(
+                    0,
+                    FREE_PHOTOS_PER_POST -
+                      photos.kept.length -
+                      photos.added.length -
+                      (left > 0 ? 1 : 0),
+                  ),
+                },
+                (_, i) => (
+                  <span
+                    key={`photo-placeholder-${i}`}
+                    aria-hidden="true"
+                    className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-foreground/25 bg-muted/50 text-[11px] font-semibold text-muted-foreground"
+                  >
+                    <Camera className="h-5 w-5" />
+                    Foto
+                  </span>
+                ),
+              )}
+            {!premium && (
+              <Link
+                to="/plano"
+                aria-label={`Seja Premium e mostre até ${PREMIUM_PHOTOS_PER_POST} fotos do seu trabalho`}
+                className="flex h-20 w-20 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-foreground bg-primary p-1.5 text-center text-primary-foreground transition-transform active:scale-[0.98]"
+              >
+                <Crown className="h-5 w-5" aria-hidden="true" />
+                <span className="text-[11px] font-extrabold leading-tight">
+                  Seja Premium e mostre mais
+                </span>
+                <span className="text-[10px] font-semibold leading-tight">
+                  até {PREMIUM_PHOTOS_PER_POST} fotos · {PREMIUM_PRICE}
+                </span>
               </Link>
-            </p>
-          )}
+            )}
+          </div>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            className="sr-only"
+            aria-label="Escolher fotos"
+            onChange={(e) => {
+              pickPhotos(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            {premium
+              ? `Mostre o serviço ou o local, com até ${PREMIUM_PHOTOS_PER_POST} fotos.`
+              : `No plano Grátis são ${FREE_PHOTOS_PER_POST} fotos; o próximo espaço mostra o convite Premium. No Premium, até ${PREMIUM_PHOTOS_PER_POST}.`}{" "}
+            Não deixe aparecer endereço, rosto ou documento.
+          </p>
         </fieldset>
       </section>
     </>

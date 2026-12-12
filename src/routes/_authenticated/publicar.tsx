@@ -1,10 +1,10 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { reportConversion } from "@/lib/google-ads";
 import { publicCity } from "@/lib/location";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Briefcase, HardHat } from "lucide-react";
+import { Briefcase, Crown, HardHat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { PostFormFields } from "@/components/PostFormFields";
@@ -12,7 +12,16 @@ import { EMPTY_DRAFT, draftColumns, draftError, type PostDraft } from "@/lib/pos
 import { useCatalog } from "@/lib/catalog";
 import { GeoError, formatCep, isValidCep, lookupCep, useWorkArea } from "@/lib/geo";
 import { BLOCKED_TEXT_MESSAGE, isBlockedTextError } from "@/lib/chat";
-import { getPlanUsage, limitMessage } from "@/lib/plans";
+import {
+  FREE_JOBS_PER_MONTH,
+  PREMIUM_PRICE,
+  currentMonthName,
+  getPlanUsage,
+  limitMessage,
+  planLimitKind,
+} from "@/lib/plans";
+import { openPremiumLimit } from "@/lib/premium-limit";
+import { CheckoutButton } from "@/components/CheckoutButton";
 import { postParams } from "@/lib/urls";
 import { syncPhotos } from "@/lib/post-photos";
 import { KIND_ACTION } from "@/lib/data";
@@ -59,6 +68,16 @@ const OPTIONS = [
   },
 ];
 
+// Rascunho guardado na memória da aba: ir assinar o Premium (ou ver os planos)
+// e voltar não apaga o que a pessoa já preencheu, fotos incluídas.
+let savedPublishDraft: {
+  userId: string;
+  draft: PostDraft;
+  channelId: string;
+  days: Deadline;
+  daysTouched: boolean;
+} | null = null;
+
 /** Tela só para publicar: a pessoa escolhe se quer contratar ou trabalhar e preenche. */
 function Publicar() {
   const { userId } = Route.useRouteContext();
@@ -87,9 +106,10 @@ function Publicar() {
   const { data: allMyChannels } = useMyChannels(userId);
   // canal de quem perdeu o Premium fica inativo e não recebe vagas
   const myChannels = usage?.premium ? allMyChannels : [];
-  const [channelId, setChannelId] = useState<string>(canal ?? "");
-  const [days, setDays] = useState<Deadline>(30);
-  const [daysTouched, setDaysTouched] = useState(false);
+  const saved = savedPublishDraft?.userId === userId ? savedPublishDraft : null;
+  const [channelId, setChannelId] = useState<string>(canal ?? saved?.channelId ?? "");
+  const [days, setDays] = useState<Deadline>(saved?.days ?? 30);
+  const [daysTouched, setDaysTouched] = useState(saved?.daysTouched ?? false);
   const chosenChannel = myChannels?.find((c) => c.id === channelId);
   // o prazo padrão do canal vale até a pessoa escolher outro
   const effectiveDays: Deadline = (
@@ -97,10 +117,15 @@ function Publicar() {
       ? (DEADLINES.find((d) => d.days === chosenChannel.default_days)?.days ?? 30)
       : days
   ) as Deadline;
-  const [draft, setDraft] = useState<PostDraft>({ ...EMPTY_DRAFT, kind });
+  const [draft, setDraft] = useState<PostDraft>(
+    saved ? { ...saved.draft, kind } : { ...EMPTY_DRAFT, kind },
+  );
   const [busy, setBusy] = useState(false);
 
   useEffect(() => setDraft((d) => ({ ...d, kind })), [kind]);
+  useEffect(() => {
+    savedPublishDraft = { userId, draft, channelId, days, daysTouched };
+  }, [userId, draft, channelId, days, daysTouched]);
   // começa com a cidade do perfil e o CEP de onde a pessoa atua (dá para trocar)
   useEffect(() => {
     if (myCity) setDraft((d) => ({ ...d, city: d.city || myCity }));
@@ -109,8 +134,15 @@ function Publicar() {
     if (workArea) setDraft((d) => ({ ...d, cep: d.cep || formatCep(workArea.postal_code) }));
   }, [workArea]);
 
+  const jobsLimitReached =
+    kind === "job" && !!usage && !usage.premium && usage.jobs >= FREE_JOBS_PER_MONTH;
+
   async function publish(e: React.FormEvent) {
     e.preventDefault();
+    if (jobsLimitReached) {
+      openPremiumLimit("jobs");
+      return;
+    }
     const problem = draftError(draft);
     if (problem) return void toast.error(problem);
     setBusy(true);
@@ -141,6 +173,7 @@ function Publicar() {
       .single();
     if (error || !created) {
       setBusy(false);
+      if (planLimitKind(error) === "jobs" && openPremiumLimit("jobs")) return;
       return void toast.error(
         error && isBlockedTextError(error)
           ? BLOCKED_TEXT_MESSAGE
@@ -170,8 +203,14 @@ function Publicar() {
           `Publicado, mas ${failed} foto(s) não foram enviadas. Edite a vaga para tentar de novo.`,
         );
     }
+    savedPublishDraft = null;
     setBusy(false);
     toast.success("Publicado!");
+    if (kind === "job" && usage && !usage.premium && usage.jobs === FREE_JOBS_PER_MONTH - 1) {
+      toast.info(
+        `Essa foi sua última vaga grátis de ${currentMonthName()}. As vagas voltam dia 1º; no Premium, sem limite.`,
+      );
+    }
     void reportConversion("post");
     void qc.invalidateQueries();
     navigate({
@@ -207,6 +246,30 @@ function Publicar() {
           );
         })}
       </div>
+      {jobsLimitReached && (
+        <section
+          role="alert"
+          className="space-y-3 rounded-xl border-2 border-foreground bg-accent p-4"
+        >
+          <p className="flex items-start gap-2 font-bold">
+            <Crown className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            Você já usou suas {FREE_JOBS_PER_MONTH} vagas grátis de {currentMonthName()}.
+          </p>
+          <p className="text-sm">
+            Elas voltam dia 1º. Seu rascunho fica aqui nesta tela. Com o Premium, publica vagas sem
+            limite e aparece primeiro nas buscas — {PREMIUM_PRICE}, cancele quando quiser. Anúncio
+            de disponibilidade continua sem limite no plano Grátis.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <CheckoutButton kind="premium" className="w-full">
+              Assinar Premium
+            </CheckoutButton>
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/plano">Ver planos</Link>
+            </Button>
+          </div>
+        </section>
+      )}
       <div className="block-card space-y-3 p-5">
         <PostFormFields
           draft={draft}

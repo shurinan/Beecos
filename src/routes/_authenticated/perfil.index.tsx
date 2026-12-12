@@ -54,14 +54,10 @@ import { formatCep, useWorkArea } from "@/lib/geo";
 import { EditProfileDialog, type ProfileFields } from "@/components/ProfileDialogs";
 import { BLOCKED_TEXT_MESSAGE, isBlockedTextError } from "@/lib/chat";
 import { addressLines, type ContactAddress } from "@/lib/contact";
-import {
-  FREE_CHATS_PER_MONTH,
-  FREE_JOBS_PER_MONTH,
-  PREMIUM_PRICE,
-  getPlanUsage,
-} from "@/lib/plans";
+import { PREMIUM_PRICE, getPlanUsage } from "@/lib/plans";
 import { confirmAction } from "@/lib/confirm";
 import { ReferralCard } from "@/components/ReferralCard";
+import { PlanUsageCard } from "@/components/PlanUsageCard";
 
 export const Route = createFileRoute("/_authenticated/perfil/")({
   staticData: { sitemap: false },
@@ -377,6 +373,7 @@ function Painel() {
 
         {section === "perfil" && (
           <>
+            <PlanUsageCard usage={usage} />
             <VerificationCard userId={userId} />
             <section className="block-card p-5">
               <div className="flex items-start gap-4">
@@ -580,16 +577,7 @@ function Painel() {
                 </div>
               ) : (
                 <>
-                  <p className="text-sm">
-                    Vagas este mês:{" "}
-                    <b>
-                      {usage?.jobs ?? 0}/{FREE_JOBS_PER_MONTH}
-                    </b>{" "}
-                    · Novas conversas:{" "}
-                    <b>
-                      {usage?.chats ?? 0}/{FREE_CHATS_PER_MONTH}
-                    </b>
-                  </p>
+                  <PlanUsageCard usage={usage} />
                   <div className="rounded-lg border-2 border-foreground bg-accent p-3">
                     <p className="font-display">Premium — {PREMIUM_PRICE}</p>
                     <p className="text-sm">Publique vagas sem limite e converse com quem quiser.</p>

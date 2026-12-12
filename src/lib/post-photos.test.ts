@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { photoError, photosLeft, sortPhotos } from "./post-photos";
+import { maxPhotos, photoError, photosLeft, sortPhotos } from "./post-photos";
 
 describe("fotos da vaga", () => {
   it("aceita só imagem e não aceita arquivo enorme", () => {
@@ -7,9 +7,13 @@ describe("fotos da vaga", () => {
     expect(photoError({ type: "application/pdf", size: 1000 })).toMatch(/JPG/);
     expect(photoError({ type: "image/png", size: 20 * 1024 * 1024 })).toMatch(/grande/);
   });
-  it("cabem no máximo 5", () => {
-    expect(photosLeft(2, 1)).toBe(2);
-    expect(photosLeft(4, 3)).toBe(0);
+  it("grátis cabem 3 e Premium cabem 10", () => {
+    expect(maxPhotos(false)).toBe(3);
+    expect(maxPhotos(true)).toBe(10);
+    expect(photosLeft(2, 0)).toBe(1);
+    expect(photosLeft(3, 0)).toBe(0);
+    expect(photosLeft(8, 1, true)).toBe(1);
+    expect(photosLeft(10, 1, true)).toBe(0);
   });
   it("ordena pela posição", () => {
     expect(

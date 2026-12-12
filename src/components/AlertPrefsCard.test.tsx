@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a href="/plano">{children}</a>,
+}));
+
 import { AlertPrefsCard } from "@/components/AlertPrefsCard";
 import { DEFAULT_PREFS } from "@/lib/alerts";
 

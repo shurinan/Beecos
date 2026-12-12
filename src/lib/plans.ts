@@ -2,6 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const FREE_JOBS_PER_MONTH = 2;
 export const FREE_CHATS_PER_MONTH = 5;
+export const FREE_PHOTOS_PER_POST = 3;
+export const PREMIUM_PHOTOS_PER_POST = 10;
 /** Valor do Premium mensal. Mudou aqui, muda em todas as telas (o servidor cobra o valor dele). */
 export const PREMIUM_MONTHLY = "R$ 14,90";
 export const PREMIUM_PRICE = `${PREMIUM_MONTHLY}/mês`;
@@ -13,11 +15,44 @@ export const ANNUAL_SAVING = "17%";
 /** Selo Urgente para quem não é Premium (pagamento avulso). */
 export const URGENT_PRICE = "R$ 2";
 
+export type PlanLimitKind = "jobs" | "chats";
+
+export type PlanUsage = {
+  premium: boolean;
+  activeUntil: string | null;
+  cancelRequestedAt: string | null;
+  annual: boolean;
+  referral: boolean;
+  firstPaidAt: string | null;
+  jobs: number;
+  chats: number;
+};
+
+/** Qual limite do plano Grátis o banco recusou, se foi um deles. */
+export function planLimitKind(err: unknown): PlanLimitKind | null {
+  const msg = (err as { message?: string } | null)?.message ?? "";
+  if (msg.includes("LIMITE_VAGAS")) return "jobs";
+  if (msg.includes("LIMITE_CHATS")) return "chats";
+  return null;
+}
+
+/** Nome do mês atual em pt-BR, para a tela de limite ("suas conversas grátis de dezembro"). */
+export function currentMonthName(date = new Date()): string {
+  return new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(date);
+}
+
+/** Porcentagem de uma cota mensal já usada, sempre entre 0 e 100. */
+export function usagePercent(used: number, limit: number): number {
+  if (limit <= 0) return 100;
+  return Math.min(100, Math.max(0, Math.round((used / limit) * 100)));
+}
+
 export function limitMessage(err: unknown): string | null {
   const msg = (err as { message?: string } | null)?.message ?? "";
-  if (msg.includes("LIMITE_VAGAS"))
+  const kind = planLimitKind(err);
+  if (kind === "jobs")
     return `Você já publicou ${FREE_JOBS_PER_MONTH} vagas este mês. Seja Premium para publicar sem limite.`;
-  if (msg.includes("LIMITE_CHATS"))
+  if (kind === "chats")
     return `Você já iniciou ${FREE_CHATS_PER_MONTH} conversas este mês. Seja Premium para conversar sem limite.`;
   if (msg.includes("FILA_ESPERA"))
     return "Você está na fila de espera. Avisamos quando chegar a sua vez.";
@@ -30,7 +65,7 @@ export function limitMessage(err: unknown): string | null {
   return null;
 }
 
-export async function getPlanUsage(userId: string) {
+export async function getPlanUsage(userId: string): Promise<PlanUsage> {
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);

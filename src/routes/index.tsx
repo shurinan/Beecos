@@ -5,6 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bike,
   Briefcase,
+  Crown,
   Droplets,
   HardHat,
   HeartPulse,
@@ -21,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { TOPICS } from "@/lib/discovery";
+import { FREE_PHOTOS_PER_POST, PREMIUM_PHOTOS_PER_POST, PREMIUM_PRICE } from "@/lib/plans";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -147,6 +149,25 @@ function Index() {
           {/* profissionais reais logo depois do bloco principal: quem quer
               contratar vê quem está disponível sem achar a aba "Profissionais" */}
           <HomeProfessionals />
+          <section className="block-card overflow-hidden" aria-label="Planos do Beecos">
+            <div className="flex items-start gap-3 bg-accent p-4 sm:p-5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary text-primary-foreground">
+                <Crown className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wide">Grátis ou Premium</p>
+                <h2 className="text-xl leading-tight">Mostre seu trabalho e apareça primeiro</h2>
+                <p className="text-sm text-muted-foreground">
+                  No Grátis, até {FREE_PHOTOS_PER_POST} fotos por anúncio. No Premium, até{" "}
+                  {PREMIUM_PHOTOS_PER_POST}, vagas e conversas sem limite e primeiro nas buscas —{" "}
+                  {PREMIUM_PRICE}.
+                </p>
+                <Link to="/plano" className="inline-block pt-1 text-sm font-bold underline">
+                  Comparar os planos →
+                </Link>
+              </div>
+            </div>
+          </section>
         </div>
         <div className="space-y-8">
           <AdSlot placement="home" />

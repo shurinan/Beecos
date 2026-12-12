@@ -28,9 +28,9 @@ import {
   type Deadline,
 } from "@/lib/channels";
 import { FEED_ORDERS, FEED_ORDER_LABEL, type FeedOrder } from "@/lib/community";
-import { initials, openConversation } from "@/lib/data";
+import { initials } from "@/lib/data";
 import { usePostDistances } from "@/lib/geo";
-import { showInterestError } from "@/lib/interest";
+import { openConversationWithPlanNotice, showInterestError } from "@/lib/interest";
 import { usePostStats } from "@/lib/services-hooks";
 import { profileParam } from "@/lib/urls";
 import { confirmAction } from "@/lib/confirm";
@@ -150,7 +150,7 @@ function ChannelPage() {
   async function apply(postUser: string, postId: string, pslug: string | null | undefined) {
     setApplying(postId);
     try {
-      await openConversation(userId!, postUser, postId);
+      await openConversationWithPlanNotice(userId!, postUser, postId);
       navigate({
         to: "/conversas/$slug",
         params: { slug: profileParam({ id: postUser, slug: pslug }) },
