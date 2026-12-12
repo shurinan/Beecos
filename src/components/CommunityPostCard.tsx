@@ -3,6 +3,7 @@ import { Banknote, Camera, Clock, MapPin } from "lucide-react";
 import { photoUrl, sortPhotos } from "@/lib/post-photos";
 import { useState } from "react";
 import { PostDialog, type PostWithAuthor } from "@/components/PostCard";
+import { clickableCardHandlers } from "@/lib/clickable-card";
 import { Button } from "@/components/ui/button";
 import { timeAgo } from "@/lib/data";
 import { formatKm, type PostDistance } from "@/lib/geo";
@@ -34,8 +35,24 @@ export function CommunityPostCard({
     ? postParams({ slug: post.slug, professions: post.professions ?? null })
     : null;
   const author = post.profiles?.slug ? `@${post.profiles.slug}` : post.profiles?.full_name;
+  const activateCard = () => {
+    if (!params) return;
+    if (mine && openPostEditor(post.id)) return;
+    setOpen(true);
+  };
   return (
-    <article className="block-card space-y-3 p-4">
+    <article
+      {...(params ? clickableCardHandlers(activateCard) : {})}
+      role={params ? "button" : undefined}
+      tabIndex={params ? 0 : undefined}
+      aria-label={params ? `${mine ? "Editar" : "Ver"} vaga: ${post.title}` : undefined}
+      className={
+        "block-card space-y-3 p-4" +
+        (params
+          ? " cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-x-0.5 active:translate-y-0.5"
+          : "")
+      }
+    >
       <div className="flex items-center justify-between gap-2">
         <span
           className={
@@ -109,7 +126,7 @@ export function CommunityPostCard({
             type="button"
             variant="outline"
             aria-label={mine ? `Editar ${post.title}` : `Saiba mais: ${post.title}`}
-            onClick={() => (mine && openPostEditor(post.id)) || setOpen(true)}
+            onClick={activateCard}
           >
             {mine ? "Editar" : "Saiba mais"}
           </Button>

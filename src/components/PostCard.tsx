@@ -25,6 +25,7 @@ import { rememberDestination } from "@/lib/after-login";
 import { FREE_PHOTOS_PER_POST } from "@/lib/plans";
 import { openPostEditor } from "@/lib/post-editor";
 import { publicCity } from "@/lib/location";
+import { clickableCardHandlers } from "@/lib/clickable-card";
 
 export type PostWithAuthor = {
   id: string;
@@ -104,14 +105,30 @@ export function PostCard({
     : null;
   const expandable = !full && !!params;
   const [open, setOpen] = useState(false);
+  const activateCard = () => {
+    if (!expandable) return;
+    if (mine && openPostEditor(post.id)) return;
+    setOpen(true);
+  };
   const tag = "rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide";
   return (
     <>
       <article
+        {...(expandable ? clickableCardHandlers(activateCard) : {})}
+        role={expandable ? "button" : undefined}
+        tabIndex={expandable ? 0 : undefined}
+        aria-label={
+          expandable
+            ? `${mine ? "Editar" : "Ver"} ${kind === "job" ? "vaga" : "profissional"}: ${post.title}`
+            : undefined
+        }
         className={
           "block-card overflow-hidden " +
           (filled ? "opacity-75 " : "") +
-          (highlighted ? "bg-primary/10" : "")
+          (highlighted ? "bg-primary/10 " : "") +
+          (expandable
+            ? "cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-x-0.5 active:translate-y-0.5"
+            : "")
         }
       >
         <div
@@ -336,11 +353,7 @@ export function PostCard({
               {[vacancy, timeAgo(post.created_at)].filter(Boolean).join(" · ")}
             </span>
             {expandable && (
-              <button
-                type="button"
-                onClick={() => (mine && openPostEditor(post.id)) || setOpen(true)}
-                className="shrink-0 font-bold underline"
-              >
+              <button type="button" onClick={activateCard} className="shrink-0 font-bold underline">
                 {mine ? "Editar" : kind === "job" ? "Ver vaga" : "Ver"}
               </button>
             )}
