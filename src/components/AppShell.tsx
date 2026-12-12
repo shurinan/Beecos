@@ -342,31 +342,35 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p
           className={`mt-8 text-center text-xs text-muted-foreground ${inChat ? "max-lg:hidden" : ""}`}
         >
-          <Link to="/plano" className="underline">
+          <Link to="/plano" className="inline-block py-1 underline">
             Planos
           </Link>{" "}
           ·{" "}
-          <Link to="/servicos" className="underline">
+          <Link to="/servicos" className="inline-block py-1 underline">
             Serviços
           </Link>{" "}
           ·{" "}
-          <Link to="/blog" search={{ assunto: undefined }} className="underline">
+          <Link to="/blog" search={{ assunto: undefined }} className="inline-block py-1 underline">
             Blog
           </Link>{" "}
           ·{" "}
-          <Link to="/ajuda" className="underline">
+          <Link to="/ajuda" className="inline-block py-1 underline">
             Ajuda
           </Link>{" "}
           ·{" "}
-          <Link to="/termos" className="underline">
+          <Link to="/termos" className="inline-block py-1 underline">
             Termos
           </Link>{" "}
           ·{" "}
-          <Link to="/privacidade" className="underline">
+          <Link to="/privacidade" className="inline-block py-1 underline">
             Privacidade
           </Link>{" "}
           ·{" "}
-          <button type="button" onClick={openCookieSettings} className="underline">
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="inline-block py-1 underline"
+          >
             Cookies
           </button>
           <span className="mx-auto mt-2 block max-w-md">
