@@ -56,16 +56,16 @@ const TOPIC_ICON = {
 
 const FIND = [
   {
+    icon: Users,
+    title: "Profissionais",
+    text: "Profissionais disponíveis perto de você, prontos para trabalhar.",
+    link: { to: "/vagas", search: { q: undefined, tipo: "trabalhadores" } },
+  },
+  {
     icon: Briefcase,
     title: "Vagas",
     text: "Gente precisando de ajuda hoje, perto de você.",
     link: { to: "/vagas", search: { q: undefined, tipo: "vagas" } },
-  },
-  {
-    icon: Users,
-    title: "Trabalhadores",
-    text: "Profissionais disponíveis, com habilidades e nível.",
-    link: { to: "/vagas", search: { q: undefined, tipo: "trabalhadores" } },
   },
   {
     icon: MessageCircle,
