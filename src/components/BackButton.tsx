@@ -15,12 +15,12 @@ export function parentPath(pathname: string): string {
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] === "vagas") {
     if (parts.length === 4) return `/vagas/${parts[1]}/${parts[2]}`; // interessados -> a vaga
-    if (parts.length === 3) return "/vagas"; // a vaga -> a lista
+    if (parts.length === 3) return "/vagas?tipo=trabalhadores"; // a vaga -> a lista
     return "/";
   }
   if (parts[0] === "perfil") {
     if (parts[1] === "contato") return "/perfil";
-    return parts.length === 2 ? "/vagas" : "/";
+    return parts.length === 2 ? "/vagas?tipo=trabalhadores" : "/";
   }
   return "/";
 }

@@ -28,9 +28,9 @@ describe("parentPath", () => {
     expect(parentPath("/vagas/eletricista/chuveiro-1/interessados")).toBe(
       "/vagas/eletricista/chuveiro-1",
     );
-    expect(parentPath("/vagas/eletricista/chuveiro-1")).toBe("/vagas");
+    expect(parentPath("/vagas/eletricista/chuveiro-1")).toBe("/vagas?tipo=trabalhadores");
     expect(parentPath("/perfil/contato")).toBe("/perfil");
-    expect(parentPath("/perfil/bruno")).toBe("/vagas");
+    expect(parentPath("/perfil/bruno")).toBe("/vagas?tipo=trabalhadores");
   });
   it("falls back to the start only for the top-level pages", () => {
     for (const p of ["/vagas", "/perfil", "/conversas", "/avisos", "/comunidade"])

@@ -163,7 +163,7 @@ const DESKTOP_LINKS = [
     to: "/vagas",
     label: "Vagas",
     tour: "d-vagas",
-    props: { to: "/vagas", search: { q: undefined, tipo: undefined } },
+    props: { to: "/vagas", search: { q: undefined, tipo: "trabalhadores" } },
   },
   {
     to: "/comunidade",
@@ -394,7 +394,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
             <Link
               to="/vagas"
-              search={{ q: undefined, tipo: undefined }}
+              search={{ q: undefined, tipo: "trabalhadores" }}
               data-tour="m-vagas"
               className={item}
               activeProps={active}

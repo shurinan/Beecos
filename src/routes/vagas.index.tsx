@@ -39,6 +39,7 @@ import {
   filterByDistance,
   TOPICS,
   activeFilterCount,
+  feedKindFromTipo,
   searchArgs,
   useDebounced,
   type FeedFilters,
@@ -103,20 +104,25 @@ const STEPS = [
 
 function Vagas() {
   const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  // A aba vem do endereço: sem tipo (ou tipo=trabalhadores) abre em
+  // Profissionais. Assim, tocar em "Vagas" no menu sempre volta para
+  // Profissionais, mesmo se a pessoa já estiver nesta página na aba Vagas.
+  const kind = feedKindFromTipo(search.tipo);
   const [filters, setFilters] = useState<FeedFilters>(() => ({
     ...EMPTY_FILTERS,
     q: search.q ?? "",
-    // abre em Profissionais; os links de "ver vagas" mandam tipo=vagas
-    kind: search.tipo === "vagas" ? "job" : "available",
+    kind,
   }));
+  const activeFilters = useMemo(() => ({ ...filters, kind }), [filters, kind]);
   const [open, setOpen] = useState(false);
   const { userId, ready } = useAuth();
   const set = <K extends keyof FeedFilters>(k: K, v: FeedFilters[K]) =>
     setFilters((f) => ({ ...f, [k]: v }));
 
-  const typed = useDebounced(filters);
+  const typed = useDebounced(activeFilters);
   const args = searchArgs(typed);
-  const activeCount = activeFilterCount(filters);
+  const activeCount = activeFilterCount(activeFilters);
 
   const { data: posts, isLoading } = useQuery({
     queryKey: ["feed", args, !!userId],
@@ -250,12 +256,18 @@ function Vagas() {
           {(["available", "job"] as PostKind[]).map((k) => (
             <button
               key={k}
-              onClick={() => set("kind", k)}
+              onClick={() =>
+                void navigate({
+                  search: (prev) => ({
+                    ...prev,
+                    tipo: k === "job" ? "vagas" : "trabalhadores",
+                  }),
+                  replace: true,
+                })
+              }
               className={
                 "min-h-11 py-2.5 text-sm font-bold " +
-                (filters.kind === k
-                  ? "bg-foreground text-background"
-                  : "bg-background text-foreground")
+                (kind === k ? "bg-foreground text-background" : "bg-background text-foreground")
               }
             >
               <span className="block">{k === "job" ? "Vagas" : "Profissionais"}</span>
@@ -268,17 +280,17 @@ function Vagas() {
 
         <Link
           to="/publicar"
-          search={{ tipo: filters.kind === "job" ? "contratar" : "trabalhar" }}
+          search={{ tipo: kind === "job" ? "contratar" : "trabalhar" }}
           className="flex items-center justify-between gap-3 rounded-lg border-2 border-dashed border-foreground/50 px-3 py-2 text-sm font-semibold hover:bg-foreground/[0.05]"
         >
-          {filters.kind === "job"
+          {kind === "job"
             ? "Precisa de alguém? Publique uma vaga"
             : "Quer trabalhar? Publique que você está disponível"}
           <span className="flex items-center gap-1 font-bold">
             <Plus className="h-4 w-4" aria-hidden="true" /> Publicar
           </span>
         </Link>
-        {!userId && filters.kind === "job" && (
+        {!userId && kind === "job" && (
           <Link to="/vaga-rapida" className="block text-center text-sm font-bold underline">
             Sem conta? Publique uma vaga rápida, sem cadastro →
           </Link>
@@ -375,7 +387,7 @@ function Vagas() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setFilters((f) => ({ ...EMPTY_FILTERS, kind: f.kind }))}
+                onClick={() => setFilters({ ...EMPTY_FILTERS, kind })}
               >
                 <X /> Limpar busca e filtros
               </Button>
