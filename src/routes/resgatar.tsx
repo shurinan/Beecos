@@ -23,6 +23,9 @@ export const Route = createFileRoute("/resgatar")({
   head: () => ({
     meta: [
       { title: "Assumir minha vaga — Beecos" },
+      // o endereço carrega o link secreto da vaga: fora do Google e sem repassar o endereço a outros sites
+      { name: "robots", content: "noindex,nofollow" },
+      { name: "referrer", content: "no-referrer" },
       {
         name: "description",
         content: "Crie sua conta e converse com quem se interessou pela sua vaga.",

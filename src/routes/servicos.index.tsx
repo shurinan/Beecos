@@ -14,7 +14,13 @@ type Guide = {
 const GUIDES: Guide[] = [
   {
     id: "obras-e-reformas",
-    professions: ["pedreiro", "pintor", "azulejista-e-ladrilheiro", "gesseiro-e-drywall", "servente-e-ajudante-de-obra"],
+    professions: [
+      "pedreiro",
+      "pintor",
+      "azulejista-e-ladrilheiro",
+      "gesseiro-e-drywall",
+      "servente-e-ajudante-de-obra",
+    ],
     title: "Obras e reformas",
     text: "Pedreiro, pintor, azulejista, gesseiro e ajudante. ",
     tips: [

@@ -44,6 +44,7 @@ const LINKISH =
 export function safeUserText(s: unknown, max: number): string {
   const clean = String(s ?? "")
     // deno-lint-ignore no-control-regex
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
     .replace(LINKISH, "[link removido]")
     .replace(/\s+/g, " ")
@@ -64,8 +65,8 @@ const PEOPLE_TEXT: Record<string, number> = {
   outro: 80,
   produto: 80,
 };
-function payloadOf(r: Row): Record<string, any> {
-  const d = { ...(r.payload as Record<string, any>) };
+function payloadOf(r: Row): Record<string, unknown> {
+  const d = { ...(r.payload as Record<string, unknown>) };
   for (const [k, max] of Object.entries(PEOPLE_TEXT)) {
     if (typeof d[k] === "string") d[k] = safeUserText(d[k], max);
   }
@@ -164,12 +165,10 @@ function build(r: Row): Mail | null {
     }
     case "unread_digest": {
       const n = Number(d.n ?? 0);
-      const itens = ((d.itens as { de: string; texto: string }[]) ?? []).map(
-        (i) => {
-          const de = safeUserText(i.de, 60) || "Alguém";
-          return [ini(de), `${de} · “${safeUserText(i.texto, 140)}”`] as [string, string];
-        },
-      );
+      const itens = ((d.itens as { de: string; texto: string }[]) ?? []).map((i) => {
+        const de = safeUserText(i.de, 60) || "Alguém";
+        return [ini(de), `${de} · “${safeUserText(i.texto, 140)}”`] as [string, string];
+      });
       return {
         subject: `Você tem ${n} ${plural(n, "mensagem não lida", "mensagens não lidas")}`,
         pre: itens[0]?.[1] ?? "Tem gente esperando sua resposta.",
@@ -436,7 +435,11 @@ async function send(to: string, m: Mail, r: Row): Promise<{ id?: string; error?:
 async function fromDatabase(req: Request, db: SupabaseClient): Promise<boolean> {
   const sent = req.headers.get("x-internal-secret");
   if (!sent) return false;
-  const { data } = await db.from("app_keys").select("value").eq("name", "internal_secret").maybeSingle();
+  const { data } = await db
+    .from("app_keys")
+    .select("value")
+    .eq("name", "internal_secret")
+    .maybeSingle();
   const expected = (data as { value?: string } | null)?.value;
   return !!expected && sent === expected;
 }

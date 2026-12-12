@@ -13,7 +13,9 @@ export function openCookieSettings() {
 }
 
 function hasPrivacySignal(): boolean {
-  return (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+  return (
+    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+  );
 }
 
 /**
@@ -103,7 +105,12 @@ export function CookieBanner() {
               Aceitar tudo
             </Button>
           </div>
-          <Button variant="ghost" size="sm" className="mt-2 w-full" onClick={() => setSettings(true)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 w-full"
+            onClick={() => setSettings(true)}
+          >
             Configurar cookies
           </Button>
         </>

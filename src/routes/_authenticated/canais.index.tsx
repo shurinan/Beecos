@@ -95,7 +95,7 @@ function Channels() {
   const [prof, setProf] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const channels = data?.channels ?? [];
+  const channels = useMemo(() => data?.channels ?? [], [data?.channels]);
   const numbers = data?.numbers;
   const profNames = (c: Channel) =>
     c.channel_professions

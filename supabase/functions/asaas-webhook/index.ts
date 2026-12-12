@@ -31,7 +31,11 @@ Deno.serve(async (req) => {
   if (!url || !key) return new Response("configuração ausente", { status: 500 });
   const db = createClient(url, key, { auth: { persistSession: false } });
 
-  let evt: { event?: string; payment?: Record<string, unknown>; subscription?: Record<string, unknown> };
+  let evt: {
+    event?: string;
+    payment?: Record<string, unknown>;
+    subscription?: Record<string, unknown>;
+  };
   try {
     evt = await req.json();
   } catch {

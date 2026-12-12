@@ -15,6 +15,7 @@ const LINKISH =
 export function safeUserText(s: unknown, max: number): string {
   const clean = String(s ?? "")
     // deno-lint-ignore no-control-regex
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
     .replace(LINKISH, "[link removido]")
     .replace(/\s+/g, " ")
@@ -28,7 +29,11 @@ const SUBJECT = "mailto:contato@beecos.com.br";
 async function fromDatabase(req: Request, db: SupabaseClient): Promise<boolean> {
   const sent = req.headers.get("x-internal-secret");
   if (!sent) return false;
-  const { data } = await db.from("app_keys").select("value").eq("name", "internal_secret").maybeSingle();
+  const { data } = await db
+    .from("app_keys")
+    .select("value")
+    .eq("name", "internal_secret")
+    .maybeSingle();
   const expected = (data as { value?: string } | null)?.value;
   return !!expected && sent === expected;
 }
@@ -84,7 +89,8 @@ Deno.serve(async (req: Request) => {
       .select("endpoint, p256dh, auth")
       .eq("user_id", j.user_id);
     // só caminhos do próprio app; o texto escrito por usuários passa pela limpeza
-    const path = typeof j.url === "string" && j.url.startsWith("/") && !j.url.startsWith("//") ? j.url : "/";
+    const path =
+      typeof j.url === "string" && j.url.startsWith("/") && !j.url.startsWith("//") ? j.url : "/";
     const payload = JSON.stringify({
       title: safeUserText(j.title, 120) || "Beecos",
       body: safeUserText(j.body, 200),

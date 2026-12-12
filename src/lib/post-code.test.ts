@@ -11,9 +11,9 @@ describe("código da vaga", () => {
     expect(parsePostCode("A3F9C1")).toBe("a3f9c1");
     expect(parsePostCode(" #a3f9c1 ")).toBe("a3f9c1");
     expect(parsePostCode("chuveiro-queimou-a3f9c1")).toBe("a3f9c1");
-    expect(
-      parsePostCode("https://beecos.com.br/vagas/eletricista/chuveiro-queimou-a3f9c1"),
-    ).toBe("a3f9c1");
+    expect(parsePostCode("https://beecos.com.br/vagas/eletricista/chuveiro-queimou-a3f9c1")).toBe(
+      "a3f9c1",
+    );
   });
   it("não confunde palavras comuns com código", () => {
     expect(parsePostCode("pedreiro")).toBeNull();
