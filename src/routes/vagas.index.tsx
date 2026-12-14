@@ -198,58 +198,112 @@ function Vagas() {
       )
     : visible;
 
-  function pickTopic(q: string) {
-    setFilters((f) => ({ ...f, q }));
-    document.getElementById("feed")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  function scrollToResults() {
+    // espera a página entrar no modo resultado antes de rolar
+    requestAnimationFrame(() => {
+      document.getElementById("resultados")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
-  const hasSearch = filters.q.trim() !== "" || activeCount > 0;
+  function pickTopic(q: string) {
+    setFilters((f) => ({ ...f, q }));
+    if (q) scrollToResults();
+  }
+
+  function clearAll() {
+    setFilters({ ...EMPTY_FILTERS, kind });
+    setAreaFilter(null);
+    setMaxKm(null);
+    setOpen(false);
+  }
+
+  // Modo resultado: com busca ou filtro aplicado, os cards sobem para logo
+  // abaixo da barra de busca e os blocos de exploração (assuntos,
+  // comunidades, faixa de publicar) recolhem para depois dos resultados.
+  const hasSearch =
+    filters.q.trim() !== "" || activeCount > 0 || areaFilter !== null || maxKm !== null;
+  const resultMode = hasSearch;
+  const term = filters.q.trim();
+  const noun = kind === "job" ? ["vaga", "vagas"] : ["profissional", "profissionais"];
+  const countLabel = isLoading
+    ? "Buscando…"
+    : listed
+      ? `${listed.length} ${listed.length === 1 ? noun[0] : noun[1]}${
+          listed.length === 1 ? " encontrado" : " encontrados"
+        }${term ? ` para "${term}"` : ""}`
+      : "";
+
+  const explorar = (
+    <section className="space-y-3">
+      <h2 className="text-xl">Procure por assunto</h2>
+      <div className="flex flex-wrap gap-2">
+        {TOPICS.map((t) => {
+          const Icon = TOPIC_ICON[t.icon];
+          const on = filters.q.trim().toLowerCase() === t.q;
+          return (
+            <button
+              key={t.label}
+              type="button"
+              onClick={() => pickTopic(on ? "" : t.q)}
+              aria-pressed={on}
+              className={
+                "flex min-h-10 items-center gap-1.5 rounded-full border-2 border-foreground px-3 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95 " +
+                (on ? "bg-foreground text-background" : "bg-card")
+              }
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <Link
+        to="/comunidade"
+        search={{ grupo: undefined }}
+        className="block-card flex items-start gap-3 bg-accent p-4"
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
+          <Users className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 font-display">
+            Comunidades por profissão
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Grupos de pedreiros, eletricistas, diaristas e outros, com as vagas de cada área.
+          </p>
+        </div>
+      </Link>
+    </section>
+  );
+
+  const publicar = (
+    <div className="space-y-2">
+      <Link
+        to="/publicar"
+        search={{ tipo: kind === "job" ? "contratar" : "trabalhar" }}
+        className="flex items-center justify-between gap-3 rounded-lg border-2 border-dashed border-foreground/50 px-3 py-2 text-sm font-semibold hover:bg-foreground/[0.05]"
+      >
+        {kind === "job"
+          ? "Precisa de alguém? Publique uma vaga"
+          : "Quer trabalhar? Publique que você está disponível"}
+        <span className="flex items-center gap-1 font-bold">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Publicar
+        </span>
+      </Link>
+      {!userId && kind === "job" && (
+        <Link to="/vaga-rapida" className="block text-center text-sm font-bold underline">
+          Sem conta? Publique uma vaga rápida, sem cadastro →
+        </Link>
+      )}
+    </div>
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <h1 className="text-3xl">Vagas e trabalhadores</h1>
 
-      <section className="space-y-3">
-        <h2 className="text-xl">Procure por assunto</h2>
-        <div className="flex flex-wrap gap-2">
-          {TOPICS.map((t) => {
-            const Icon = TOPIC_ICON[t.icon];
-            const on = filters.q.trim().toLowerCase() === t.q;
-            return (
-              <button
-                key={t.label}
-                type="button"
-                onClick={() => pickTopic(on ? "" : t.q)}
-                aria-pressed={on}
-                className={
-                  "flex min-h-10 items-center gap-1.5 rounded-full border-2 border-foreground px-3 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95 " +
-                  (on ? "bg-foreground text-background" : "bg-card")
-                }
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" /> {t.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <Link
-          to="/comunidade"
-          search={{ grupo: undefined }}
-          className="block-card flex items-start gap-3 bg-accent p-4"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
-            <Users className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-display">
-              Comunidades por profissão
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Grupos de pedreiros, eletricistas, diaristas e outros, com as vagas de cada área.
-            </p>
-          </div>
-        </Link>
-      </section>
+      {!resultMode && explorar}
 
       <section id="feed" className="scroll-mt-20 space-y-4">
         <div className="grid grid-cols-2 overflow-hidden rounded-lg border-2 border-foreground">
@@ -266,37 +320,30 @@ function Vagas() {
                 })
               }
               className={
-                "min-h-11 py-2.5 text-sm font-bold " +
+                (resultMode ? "min-h-9 py-1.5 " : "min-h-11 py-2.5 ") +
+                "text-sm font-bold " +
                 (kind === k ? "bg-foreground text-background" : "bg-background text-foreground")
               }
             >
               <span className="block">{k === "job" ? "Vagas" : "Profissionais"}</span>
-              <span className="block text-xs font-normal opacity-80">
-                {k === "job" ? "quem precisa de serviço" : "disponíveis para contratar"}
-              </span>
+              {!resultMode && (
+                <span className="block text-xs font-normal opacity-80">
+                  {k === "job" ? "quem precisa de serviço" : "disponíveis para contratar"}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
-        <Link
-          to="/publicar"
-          search={{ tipo: kind === "job" ? "contratar" : "trabalhar" }}
-          className="flex items-center justify-between gap-3 rounded-lg border-2 border-dashed border-foreground/50 px-3 py-2 text-sm font-semibold hover:bg-foreground/[0.05]"
-        >
-          {kind === "job"
-            ? "Precisa de alguém? Publique uma vaga"
-            : "Quer trabalhar? Publique que você está disponível"}
-          <span className="flex items-center gap-1 font-bold">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Publicar
-          </span>
-        </Link>
-        {!userId && kind === "job" && (
-          <Link to="/vaga-rapida" className="block text-center text-sm font-bold underline">
-            Sem conta? Publique uma vaga rápida, sem cadastro →
-          </Link>
-        )}
+        {!resultMode && publicar}
 
-        <div className="flex gap-2">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            scrollToResults();
+          }}
+        >
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -321,7 +368,22 @@ function Vagas() {
               </span>
             )}
           </Button>
-        </div>
+        </form>
+
+        {resultMode && (
+          <div className="flex items-center justify-between gap-3" role="status">
+            <p className="min-w-0 text-sm font-bold">{countLabel}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={clearAll}
+            >
+              <X /> Limpar
+            </Button>
+          </div>
+        )}
 
         {open && (
           <div className="block-card space-y-3 p-4">
@@ -383,12 +445,7 @@ function Vagas() {
               Anúncios sem preço combinado ("a combinar") não aparecem quando você filtra por preço.
             </p>
             {hasSearch && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setFilters({ ...EMPTY_FILTERS, kind })}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={clearAll}>
                 <X /> Limpar busca e filtros
               </Button>
             )}
@@ -400,7 +457,15 @@ function Vagas() {
             <p className="text-sm font-bold" id="distancia">
               Até quantos km de você?
             </p>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="distancia">
+            <div
+              className={
+                resultMode
+                  ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  : "flex flex-wrap gap-2"
+              }
+              role="radiogroup"
+              aria-labelledby="distancia"
+            >
               {[null, ...DISTANCE_OPTIONS].map((km) => {
                 const on = maxKm === km;
                 return (
@@ -411,7 +476,7 @@ function Vagas() {
                     aria-checked={on}
                     onClick={() => setMaxKm(km)}
                     className={
-                      "min-h-9 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                      "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
                       (on ? "bg-foreground text-background" : "bg-card")
                     }
                   >
@@ -430,7 +495,7 @@ function Vagas() {
           </div>
         )}
 
-        {userId && areaLoaded && !workArea && (
+        {userId && areaLoaded && !workArea && !resultMode && (
           <Link
             to="/perfil"
             className="block-card flex items-center justify-between gap-3 p-3 text-sm font-semibold"
@@ -441,16 +506,26 @@ function Vagas() {
         )}
 
         <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            Cor = área: a cor da capa é a mesma do filtro abaixo. Toque para filtrar.
-          </p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar vagas por área">
+          {!resultMode && (
+            <p className="text-sm text-muted-foreground">
+              Cor = área: a cor da capa é a mesma do filtro abaixo. Toque para filtrar.
+            </p>
+          )}
+          <div
+            className={
+              resultMode
+                ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                : "flex flex-wrap gap-2"
+            }
+            role="group"
+            aria-label="Filtrar vagas por área"
+          >
             <button
               type="button"
               onClick={() => setAreaFilter(null)}
               aria-pressed={areaFilter === null}
               className={
-                "min-h-9 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
                 (areaFilter === null ? "bg-foreground text-background" : "bg-card")
               }
             >
@@ -467,7 +542,7 @@ function Vagas() {
                   aria-pressed={on}
                   className={
                     areaClass(area.key) +
-                    " flex min-h-9 items-center gap-1.5 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                    " flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
                     (on ? "bg-foreground text-background" : "bg-card")
                   }
                 >
@@ -481,16 +556,12 @@ function Vagas() {
               );
             })}
           </div>
-          {areaFilter && listed && (
-            <p className="text-sm text-muted-foreground" role="status">
-              {listed.length === 1
-                ? `1 vaga em ${AREAS.find((a) => a.key === areaFilter)?.label}`
-                : `${listed.length} vagas em ${AREAS.find((a) => a.key === areaFilter)?.label}`}
-            </p>
-          )}
         </div>
 
-        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+        <div
+          id="resultados"
+          className="scroll-mt-20 space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0"
+        >
           {isLoading && (
             <p className="text-center text-muted-foreground lg:col-span-2">Carregando…</p>
           )}
@@ -524,6 +595,13 @@ function Vagas() {
           ))}
         </div>
       </section>
+
+      {resultMode && (
+        <>
+          {publicar}
+          {explorar}
+        </>
+      )}
     </div>
   );
 }
