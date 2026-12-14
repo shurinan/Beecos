@@ -2,6 +2,7 @@ import {
   Bike,
   Briefcase,
   DraftingCompass,
+  GraduationCap,
   HardHat,
   HeartPulse,
   Scissors,
@@ -36,6 +37,7 @@ export type AreaKey =
   | "entregas"
   | "projetos"
   | "administracao"
+  | "educacao"
   | "outros";
 
 export type Area = {
@@ -61,6 +63,7 @@ export const AREAS: Area[] = [
   { key: "entregas", label: "Entregas", Icon: Bike },
   { key: "projetos", label: "Projetos", Icon: DraftingCompass },
   { key: "administracao", label: "Administração", Icon: Briefcase },
+  { key: "educacao", label: "Educação", Icon: GraduationCap },
   { key: "outros", label: "Outros", Icon: Shapes },
 ];
 
@@ -83,13 +86,17 @@ const AREA_RULES: [RegExp, AreaKey][] = [
   [/eletric|eletron|informatica|computador|celular|eletrodomestico|camera|alarme|dj/, "eletrica"],
   [/encanad|hidraul|bombeir|cano/, "encanamento"],
   [/limpez|limp|faxin|diarista|lavand|lavador|jardin|zelador|piscin/, "limpeza"],
-  [/desenhista|projetista|arquitet|engenheir|cad|topograf|maquete|desenho/, "projetos"],
+  [/desenhista|projetista|arquitet|engenheir|\bcad\b|topograf|maquete|desenho/, "projetos"],
   [
     /\bobra|pedrei|pintor|reform|construc|gesso|azulej|telhad|marceneir|carpint|serralh|solda|ferreiro|vidrac|impermeabil|infiltra|ar-condicionado|climatiz|refriger|piso|revestimento|assoalho|taco/,
     "obras",
   ],
   [/mudanc|frete|carret|transport|motorist|montador|montagem/, "mudancas"],
   [/entrega|motoboy|ciclist|courier/, "entregas"],
+  [
+    /professor|professora|aula particular|aulas particulares|reforco escolar|reforço escolar|tutoria|educacao|educação/,
+    "educacao",
+  ],
   [
     /saude|enferm|optom|cuidador|fisio|medic|dentis|psicol|nutri|massag|massot|personal|educador|baba|veterin|pet/,
     "saude",
