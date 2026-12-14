@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { postPreview, postShareText, postShareUrl } from "./share";
+import {
+  postPreview,
+  postShareText,
+  postShareUrl,
+  providerInviteShareText,
+  providerInviteShareUrl,
+} from "./share";
 
 const job = {
   kind: "job",
@@ -28,6 +34,14 @@ describe("share", () => {
       /^Ofereço Declaração imposto de renda em Itaquaquecetuba - SP \(R\$ 95\)\. Veja meu anúncio/,
     );
     expect(postShareText(job, false)).toMatch(/^Olha essa vaga no Beecos/);
+  });
+  it("invites a provider straight to publishing availability, with origin marked", () => {
+    expect(providerInviteShareUrl("whatsapp", "home")).toBe(
+      "https://beecos.com.br/publicar?tipo=trabalhar&utm_source=share&utm_medium=whatsapp&utm_campaign=convite_prestador&utm_content=home",
+    );
+    expect(providerInviteShareText("copy", "minhas-vagas")).toBe(
+      "Você faz bico ou presta serviço? Divulga no Beecos: cadastro grátis, você anuncia o que faz e recebe pedidos de clientes perto de você, sem comprar moedas para liberar contato: https://beecos.com.br/publicar?tipo=trabalhar&utm_source=share&utm_medium=copy&utm_campaign=convite_prestador&utm_content=minhas-vagas",
+    );
   });
   it("builds the link preview", () => {
     expect(postPreview({ ...job, description: "Chuveiro  queimou" })).toEqual({

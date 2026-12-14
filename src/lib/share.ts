@@ -11,6 +11,28 @@ export function postShareUrl(slug: string) {
 
 type SharePost = { kind: string; title: string; city?: string | null; price?: string | null };
 
+/**
+ * Convite para um conhecido prestador divulgar o serviço dele: o link cai direto em publicar
+ * disponibilidade (/publicar?tipo=trabalhar). Sem conta, a pessoa cria o cadastro primeiro
+ * (intenção prestador, pelo destino lembrado) e volta para anunciar. A origem vai marcada
+ * (utm) para medir quantos cadastros vieram de convite; o cadastro preserva a atribuição.
+ */
+export function providerInviteShareUrl(medium: "whatsapp" | "copy" | "native", content: string) {
+  const params = new URLSearchParams({
+    tipo: "trabalhar",
+    utm_source: "share",
+    utm_medium: medium,
+    utm_campaign: "convite_prestador",
+    utm_content: content,
+  });
+  return `${SITE_URL}/publicar?${params}`;
+}
+
+/** A mensagem pronta que acompanha o convite ao prestador. */
+export function providerInviteShareText(medium: "whatsapp" | "copy" | "native", content: string) {
+  return `Você faz bico ou presta serviço? Divulga no Beecos: cadastro grátis, você anuncia o que faz e recebe pedidos de clientes perto de você, sem comprar moedas para liberar contato: ${providerInviteShareUrl(medium, content)}`;
+}
+
 /** A mensagem que vai junto com o link. Quem publicou fala em primeira pessoa. */
 export function postShareText(p: SharePost & { slug: string }, mine: boolean) {
   const city = publicCity(p.city);

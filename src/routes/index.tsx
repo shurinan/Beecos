@@ -2,6 +2,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { HomeBanner } from "@/components/HomeBanner";
 import { BANNER_SIZES, FIRST_BANNER, webpBase } from "@/lib/home-banner";
 import { HomeProfessionals } from "@/components/HomeProfessionals";
+import { ShareProviderInvite } from "@/components/ShareQuickPost";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bike,
@@ -124,8 +125,8 @@ function Index() {
               </p>
               <div className="mt-4 grid gap-2">
                 {!userId && (
-                  <div className="hazard-stripe rounded-lg border-2 border-foreground p-1.5">
-                    <Button asChild size="lg" className="w-full">
+                  <div className="hazard-stripe rounded-lg border border-foreground p-1">
+                    <Button asChild size="lg" className="w-full border">
                       <Link to="/vaga-rapida">
                         <Zap /> Sem conta? Publique uma vaga rápida
                       </Link>
@@ -137,7 +138,7 @@ function Index() {
                     asChild
                     size="lg"
                     variant={userId ? "default" : "outline"}
-                    className="w-full"
+                    className={userId ? "w-full border" : "w-full"}
                   >
                     <Link to="/publicar" search={{ tipo: "contratar" }}>
                       <Plus /> Quero contratar
@@ -155,6 +156,9 @@ function Index() {
                   Sem cadastro · sua vaga aparece na hora
                 </p>
               )}
+              <div className="mt-3">
+                <ShareProviderInvite content="home" variant="button" />
+              </div>
             </div>
             <div className="hazard-stripe h-2.5" />
           </section>

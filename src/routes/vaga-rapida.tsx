@@ -33,6 +33,12 @@ export const Route = createFileRoute("/vaga-rapida")({
         name: "description",
         content: "Publique uma vaga sem criar conta. Só o que precisa, a cidade e um contato.",
       },
+      { property: "og:title", content: "Vaga rápida — publique grátis, sem cadastro" },
+      {
+        property: "og:description",
+        content:
+          "Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail.",
+      },
     ],
   }),
   component: QuickPostPage,
