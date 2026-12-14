@@ -29,11 +29,16 @@ import {
   quickPostRpcError,
   type QuickPostCreated,
   type QuickPostForm,
+  type QuickPostKind,
 } from "@/lib/quick-post";
 import { postParams } from "@/lib/urls";
 
 export const Route = createFileRoute("/vaga-rapida")({
   staticData: { sitemap: false },
+  // ?tipo=prestador é a versão de quem divulga o serviço (convite "Conhece quem
+  // faz bico?"); sem tipo, é a vaga rápida de cliente de sempre
+  validateSearch: (q: Record<string, unknown>): { tipo?: "prestador" } =>
+    q["tipo"] === "prestador" ? { tipo: "prestador" } : {},
   head: () => ({
     meta: [
       { title: "Vaga rápida — Beecos" },
@@ -63,6 +68,9 @@ const EMPTY_FORM: QuickPostForm = {
 
 /** Publicar uma vaga sem conta: só o que precisa, a cidade e um contato. */
 function QuickPostPage() {
+  const { tipo } = Route.useSearch();
+  const prestador = tipo === "prestador";
+  const kind: QuickPostKind = prestador ? "available" : "job";
   const { userId, ready } = useAuth();
   const navigate = useNavigate();
   const { data: catalog } = useCatalog();
@@ -81,11 +89,11 @@ function QuickPostPage() {
 
   async function publish(e: React.FormEvent) {
     e.preventDefault();
-    const problem = quickPostError(form);
+    const problem = quickPostError(form, kind);
     if (problem) return void toast.error(problem);
     setBusy(true);
     try {
-      const row = await createQuickPost(form, peekAttribution(), honeypot);
+      const row = await createQuickPost(form, peekAttribution(), honeypot, kind);
       // o endereço da vaga precisa da profissão: lê a vaga recém-criada (leitura pública)
       const { data } = await supabase
         .from("posts")
@@ -99,7 +107,7 @@ function QuickPostPage() {
       );
       setCreated(row);
       setInviteOpen(true);
-      toast.success("Sua vaga está no ar!");
+      toast.success(prestador ? "Seu anúncio está no ar!" : "Sua vaga está no ar!");
     } catch (err) {
       toast.error(quickPostRpcError(err) ?? "Não foi possível publicar. Tente de novo.");
     } finally {
@@ -114,8 +122,12 @@ function QuickPostPage() {
   useEffect(() => {
     if (!ready || !userId || created) return;
     saveAttributionFromSearch(window.location.search);
-    void navigate({ to: "/publicar", search: { tipo: "contratar" }, replace: true });
-  }, [ready, userId, created, navigate]);
+    void navigate({
+      to: "/publicar",
+      search: { tipo: prestador ? "trabalhar" : "contratar" },
+      replace: true,
+    });
+  }, [ready, userId, created, navigate, prestador]);
 
   if (!ready || (userId && !created)) {
     return <p className="text-center text-muted-foreground">Carregando…</p>;
@@ -126,14 +138,17 @@ function QuickPostPage() {
     return (
       <div className="mx-auto max-w-md space-y-4">
         <div className="block-card space-y-3 p-6 text-center">
-          <h1 className="text-2xl">Sua vaga está no ar!</h1>
+          <h1 className="text-2xl">
+            {prestador ? "Seu anúncio está no ar!" : "Sua vaga está no ar!"}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Ela fica no ar por {QUICK_POST_DAYS} dias. Quando um prestador se interessar, você
-            recebe um e-mail com o link para criar sua conta e conversar.
+            {prestador
+              ? `Ele fica no ar por ${QUICK_POST_DAYS} dias. Quando um cliente se interessar, você recebe um e-mail com o link para criar sua conta e conversar.`
+              : `Ela fica no ar por ${QUICK_POST_DAYS} dias. Quando um prestador se interessar, você recebe um e-mail com o link para criar sua conta e conversar.`}
           </p>
           {postLink && (
             <Button asChild size="lg" className="w-full">
-              <Link to={postLink}>Ver minha vaga</Link>
+              <Link to={postLink}>{prestador ? "Ver meu anúncio" : "Ver minha vaga"}</Link>
             </Button>
           )}
         </div>
@@ -142,11 +157,15 @@ function QuickPostPage() {
             <Link2 className="h-5 w-5" aria-hidden="true" /> Guarde este link
           </h2>
           <p className="text-sm text-muted-foreground">
-            Ele é a sua chave para assumir a vaga e conversar com quem se interessar (vale{" "}
-            {CLAIM_DAYS} dias; cada e-mail de interesse traz um link novo).
+            Ele é a sua chave para assumir {prestador ? "o anúncio" : "a vaga"} e conversar com quem
+            se interessar (vale {CLAIM_DAYS} dias; cada e-mail de interesse traz um link novo).
           </p>
           <div className="flex gap-2">
-            <Input readOnly value={claimUrl} aria-label="Link para assumir a vaga" />
+            <Input
+              readOnly
+              value={claimUrl}
+              aria-label={prestador ? "Link para assumir o anúncio" : "Link para assumir a vaga"}
+            />
             <Button
               type="button"
               variant="outline"
@@ -177,22 +196,27 @@ function QuickPostPage() {
                 inteiro?
               </DialogTitle>
               <DialogDescription>
-                Sua vaga já está no ar sem conta. Criando a conta grátis com o mesmo e-mail, ela
-                passa a ser sua e você acompanha tudo de perto.
+                {prestador
+                  ? "Seu anúncio já está no ar sem conta. Criando a conta grátis com o mesmo e-mail, ele passa a ser seu e você acompanha tudo de perto."
+                  : "Sua vaga já está no ar sem conta. Criando a conta grátis com o mesmo e-mail, ela passa a ser sua e você acompanha tudo de perto."}
               </DialogDescription>
             </DialogHeader>
             <ul className="space-y-2 text-sm">
               <li className="flex items-center gap-2">
-                <Users className="h-4 w-4 shrink-0" aria-hidden="true" /> Acompanhar quem se
-                interessar pela sua vaga
+                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />{" "}
+                {prestador
+                  ? "Acompanhar quem se interessar pelo seu serviço"
+                  : "Acompanhar quem se interessar pela sua vaga"}
               </li>
               <li className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Conversar no
-                chat e combinar valor e horário
+                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Conversar no chat
+                e combinar valor e horário
               </li>
               <li className="flex items-center gap-2">
-                <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Publicar mais
-                vagas e também divulgar o seu serviço
+                <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{" "}
+                {prestador
+                  ? "Divulgar mais serviços e também publicar vagas"
+                  : "Publicar mais vagas e também divulgar o seu serviço"}
               </li>
             </ul>
             <div className="space-y-2">
@@ -205,7 +229,10 @@ function QuickPostPage() {
                   rememberDestination(quickClaimUrl(created.token));
                   navigate({
                     to: "/auth",
-                    search: { papel: "cliente", email: form.email.trim() },
+                    search: {
+                      papel: prestador ? "prestador" : "cliente",
+                      email: form.email.trim(),
+                    },
                   });
                 }}
               >
@@ -217,7 +244,7 @@ function QuickPostPage() {
                 className="w-full"
                 onClick={() => setInviteOpen(false)}
               >
-                Agora não, só a vaga rápida
+                {prestador ? "Agora não, só o anúncio rápido" : "Agora não, só a vaga rápida"}
               </Button>
             </div>
           </DialogContent>
@@ -230,11 +257,13 @@ function QuickPostPage() {
     <form onSubmit={publish} className="mx-auto max-w-md space-y-4" noValidate>
       <div className="space-y-1">
         <h1 className="flex items-center gap-2 text-3xl">
-          <Zap className="h-7 w-7" aria-hidden="true" /> Vaga rápida
+          <Zap className="h-7 w-7" aria-hidden="true" />{" "}
+          {prestador ? "Divulgue seu serviço" : "Vaga rápida"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Publique sem criar conta. O cadastro só acontece se um prestador se interessar e você
-          quiser conversar. A vaga fica no ar por {QUICK_POST_DAYS} dias.
+          {prestador
+            ? `Anuncie sem criar conta, sem comprar moedas para liberar contato. O cadastro só acontece se um cliente se interessar e você quiser conversar. O anúncio fica no ar por ${QUICK_POST_DAYS} dias.`
+            : `Publique sem criar conta. O cadastro só acontece se um prestador se interessar e você quiser conversar. A vaga fica no ar por ${QUICK_POST_DAYS} dias.`}
         </p>
       </div>
       <div className="block-card space-y-3 p-5">
@@ -254,22 +283,28 @@ function QuickPostPage() {
             }))
           }
           multipleServices={false}
-          professionLabel="Que profissional você procura?"
+          professionLabel={prestador ? "Qual serviço você faz?" : "Que profissional você procura?"}
           servicesLabel="Qual serviço?"
         />
         <div className="space-y-1">
-          <Label htmlFor="qr-title">O que você precisa?</Label>
+          <Label htmlFor="qr-title">
+            {prestador ? "O que você oferece?" : "O que você precisa?"}
+          </Label>
           <Input
             id="qr-title"
             required
-            placeholder="Ex: Preciso de um eletricista para trocar o disjuntor"
+            placeholder={
+              prestador
+                ? "Ex: Faço instalação e manutenção elétrica residencial"
+                : "Ex: Preciso de um eletricista para trocar o disjuntor"
+            }
             value={form.title}
             maxLength={MAX_QUICK_TITLE}
             onChange={(e) => set("title", e.target.value)}
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="qr-city">Onde?</Label>
+          <Label htmlFor="qr-city">{prestador ? "Onde você atende?" : "Onde?"}</Label>
           <Input
             id="qr-city"
             required
@@ -294,8 +329,9 @@ function QuickPostPage() {
             onChange={(e) => set("email", e.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            O contato nunca aparece na vaga. Quando um prestador se interessar, o aviso chega neste
-            e-mail com o link para conversar.
+            {prestador
+              ? "O contato nunca aparece no anúncio. Quando um cliente se interessar, o aviso chega neste e-mail com o link para conversar."
+              : "O contato nunca aparece na vaga. Quando um prestador se interessar, o aviso chega neste e-mail com o link para conversar."}
           </p>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -322,7 +358,7 @@ function QuickPostPage() {
         />
       </div>
       <Button type="submit" className="w-full" size="lg" loading={busy}>
-        Publicar vaga
+        {prestador ? "Publicar meu anúncio" : "Publicar vaga"}
       </Button>
     </form>
   );

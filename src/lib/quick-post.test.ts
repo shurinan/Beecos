@@ -24,6 +24,7 @@ describe("quick post validators", () => {
   });
   it("requires a title and a city", () => {
     expect(quickPostError({ ...BASE, title: "  " })).toMatch(/precisa/);
+    expect(quickPostError({ ...BASE, title: "  " }, "available")).toMatch(/oferece/);
     expect(quickPostError({ ...BASE, city: "" })).toMatch(/cidade/);
   });
   it("requires a profession or Outro", () => {

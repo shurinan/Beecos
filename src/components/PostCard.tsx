@@ -182,7 +182,9 @@ export function PostCard({
                   </span>
                 )}
                 {isQuick && (
-                  <span className={tag + " bg-primary text-primary-foreground"}>Vaga rápida</span>
+                  <span className={tag + " bg-primary text-primary-foreground"}>
+                    {kind === "available" ? "Anúncio rápido" : "Vaga rápida"}
+                  </span>
                 )}
                 {post.urgent && !filled && (
                   <span className={tag + " bg-destructive text-destructive-foreground"}>
@@ -223,7 +225,11 @@ export function PostCard({
                   <Crown className="h-3 w-3" aria-hidden="true" /> Premium
                 </span>
               )}
-              {isQuick && <span className={tag + " bg-primary"}>Vaga rápida</span>}
+              {isQuick && (
+                <span className={tag + " bg-primary"}>
+                  {kind === "available" ? "Anúncio rápido" : "Vaga rápida"}
+                </span>
+              )}
               {post.urgent && !filled && (
                 <span className={tag + " bg-destructive text-destructive-foreground"}>Urgente</span>
               )}
@@ -310,7 +316,8 @@ export function PostCard({
             <span className="min-w-0 text-sm font-semibold leading-tight">
               Anunciante
               <span className="block text-xs font-normal text-muted-foreground">
-                Vaga rápida · o contato aparece só no chat
+                {post.kind === "available" ? "Anúncio rápido" : "Vaga rápida"} · o contato aparece
+                só no chat
               </span>
             </span>
           ) : userId ? (

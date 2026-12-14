@@ -120,20 +120,28 @@ function build(r: Row): Mail | null {
             ],
             cta: ["Abrir conversa", "/conversas"],
           };
-    case "quick_interest":
+    case "quick_interest": {
       // Aviso ao postador de uma vaga rápida (sem conta): o botão é o link de resgate, que
       // cria a conta e cai direto no chat. O link vem do banco (campo "link", texto do sistema)
       // ou é o link mágico gerado na hora do envio (URL completa do Supabase Auth).
+      // tipo "available" é o anúncio rápido do prestador: quem se interessou é cliente.
+      const prestador = d.tipo === "available";
       return {
-        subject: `${d.quem} tem interesse na sua vaga`,
+        subject: prestador
+          ? `${d.quem} quer contratar você`
+          : `${d.quem} tem interesse na sua vaga`,
         pre: `${d.vaga} · Crie sua conta para conversar.`,
-        h: `${d.quem} tem interesse na sua vaga`,
+        h: prestador ? `${d.quem} quer contratar você` : `${d.quem} tem interesse na sua vaga`,
         p: [
-          `${d.quem} quer fazer o serviço. Crie sua conta para conversar e combinar valor e horário.`,
-          "A sua vaga continua no ar por 14 dias.",
+          prestador
+            ? `${d.quem} viu o seu anúncio e quer conversar. Crie sua conta para combinar valor e horário.`
+            : `${d.quem} quer fazer o serviço. Crie sua conta para conversar e combinar valor e horário.`,
+          prestador
+            ? "O seu anúncio continua no ar por 14 dias."
+            : "A sua vaga continua no ar por 14 dias.",
         ],
         box: [
-          ["Vaga", String(d.vaga ?? "")],
+          [prestador ? "Anúncio" : "Vaga", String(d.vaga ?? "")],
           ...(d.valor ? [["Valor", String(d.valor)] as [string, string]] : []),
         ],
         cta: [
@@ -145,6 +153,7 @@ function build(r: Row): Mail | null {
             : "/vagas",
         ],
       };
+    }
     case "new_message": {
       const n = Number(d.n ?? 1);
       const de = safeUserText(d.de ?? "Alguém", 60) || "Alguém";

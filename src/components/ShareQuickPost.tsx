@@ -12,8 +12,9 @@ import {
 import { inviteShareText, inviteShareUrl } from "@/lib/share";
 
 /**
- * "Conhece quem faz bico? Chama pro Beecos": convida um conhecido a publicar uma vaga.
- * O link cai direto na vaga rápida: formulário curto, sem conta, só e-mail — o cadastro
+ * "Conhece quem faz bico? Chama pro Beecos": convida quem faz bico a divulgar o serviço.
+ * O link cai direto na versão prestador da vaga rápida: formulário curto, sem conta,
+ * só e-mail, que cria o anúncio de disponibilidade — o cadastro
  * só vem depois, se a pessoa quiser acompanhar os interessados. No celular abre o
  * compartilhar do aparelho; no computador, WhatsApp e copiar link. `content` diz de onde
  * saiu o convite (home, minhas-vagas…) e vai no utm_content para medir.
@@ -60,8 +61,8 @@ export function ShareProviderInvite({
             <Users className="h-5 w-5" aria-hidden="true" /> Conhece quem faz bico?
           </h2>
           <p className="text-sm text-muted-foreground">
-            Manda o convite: a pessoa publica a vaga grátis sem cadastro, só com o e-mail, e
-            recebe o aviso quando um profissional se interessar.
+            Manda o convite: a pessoa divulga o serviço grátis sem cadastro, só com o e-mail, e
+            recebe o aviso quando um cliente se interessar.
           </p>
           <Button
             type="button"
@@ -89,8 +90,8 @@ export function ShareProviderInvite({
           <DialogHeader className="text-left">
             <DialogTitle>Conhece quem faz bico? Chama pro Beecos</DialogTitle>
             <DialogDescription>
-              O link cai direto no formulário da vaga rápida: sem cadastro, só o e-mail. Quando
-              um profissional se interessar, a pessoa recebe o aviso e conversa.
+              O link cai direto no formulário de divulgar o serviço: sem cadastro, só o e-mail.
+              Quando um cliente se interessar, a pessoa recebe o aviso e conversa.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

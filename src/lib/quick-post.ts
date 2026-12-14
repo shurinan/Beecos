@@ -20,6 +20,7 @@ type QuickPostDatabase = Database & {
           _phone: string;
           _utm: Attribution | null;
           _hp?: string;
+          _kind?: QuickPostKind;
         };
         Returns: QuickPostCreated[];
       };
@@ -46,6 +47,9 @@ const quickPostClient = supabase as SupabaseClient<QuickPostDatabase>;
 
 /**
  * Vaga rápida: publicar sem conta, com o cadastro só no momento do interesse.
+ * Dois lados, mesmo desenho: cliente publica vaga ('job', /vaga-rapida) e prestador
+ * divulga o serviço ('available', /vaga-rapida?tipo=prestador, pelo convite
+ * "Conhece quem faz bico?"). Migration 0073.
  * A criação, o interesse e o resgate passam por funções SECURITY DEFINER no banco
  * (migration 0066): o visitante não escreve direto em posts, e o contato do convidado
  * nunca sai do banco (fica em quick_post_guests, sem leitura pelo app).
@@ -70,7 +74,10 @@ export function isValidQuickEmail(v: string): boolean {
   return e.length > 0 && e.length <= 100 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 }
 
-/** O formulário da vaga rápida: só o que precisa, a cidade e o e-mail. */
+/** Lado da vaga rápida: 'job' contrata, 'available' divulga o serviço. */
+export type QuickPostKind = "job" | "available";
+
+/** O formulário da vaga rápida: só o que precisa/oferece, a cidade e o e-mail. */
 export type QuickPostForm = {
   title: string;
   city: string;
@@ -81,8 +88,9 @@ export type QuickPostForm = {
 };
 
 /** Primeiro problema do formulário, em palavras simples; nulo se está tudo certo. */
-export function quickPostError(f: QuickPostForm): string | null {
-  if (f.title.trim().length < 3) return "Escreva o que você precisa.";
+export function quickPostError(f: QuickPostForm, kind: QuickPostKind = "job"): string | null {
+  if (f.title.trim().length < 3)
+    return kind === "available" ? "Escreva o que você oferece." : "Escreva o que você precisa.";
   if (f.title.trim().length > MAX_QUICK_TITLE) return "O título tem no máximo 80 letras.";
   if (f.city.trim().length < 2) return "Informe a cidade.";
   if (f.city.trim().length > MAX_QUICK_CITY) return "A cidade tem no máximo 60 letras.";
@@ -125,6 +133,7 @@ export async function createQuickPost(
   f: QuickPostForm,
   attribution: Attribution | null,
   honeypot = "",
+  kind: QuickPostKind = "job",
 ): Promise<QuickPostCreated> {
   const { data, error } = await quickPostClient.rpc("create_quick_post", {
     _title: f.title,
@@ -139,6 +148,7 @@ export async function createQuickPost(
     _phone: "",
     _utm: attribution ?? null,
     _hp: honeypot,
+    _kind: kind,
   });
   if (error) throw error;
   const row = data?.[0];
@@ -162,6 +172,7 @@ export async function myQuickPostInterest(postId: string): Promise<boolean> {
 }
 
 export type QuickClaim = {
+  kind: QuickPostKind;
   post_id: string;
   post_slug: string;
   title: string;
