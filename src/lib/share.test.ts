@@ -3,8 +3,8 @@ import {
   postPreview,
   postShareText,
   postShareUrl,
-  providerInviteShareText,
-  providerInviteShareUrl,
+  inviteShareText,
+  inviteShareUrl,
 } from "./share";
 
 const job = {
@@ -35,12 +35,12 @@ describe("share", () => {
     );
     expect(postShareText(job, false)).toMatch(/^Olha essa vaga no Beecos/);
   });
-  it("invites a provider straight to publishing availability, with origin marked", () => {
-    expect(providerInviteShareUrl("whatsapp", "home")).toBe(
-      "https://beecos.com.br/publicar?tipo=trabalhar&utm_source=share&utm_medium=whatsapp&utm_campaign=convite_prestador&utm_content=home",
+  it("invites straight to the quick post form, with origin marked", () => {
+    expect(inviteShareUrl("whatsapp", "home")).toBe(
+      "https://beecos.com.br/vaga-rapida?utm_source=share&utm_medium=whatsapp&utm_campaign=convite_vaga_rapida&utm_content=home",
     );
-    expect(providerInviteShareText("copy", "minhas-vagas")).toBe(
-      "Você faz bico ou presta serviço? Divulga no Beecos: cadastro grátis, você anuncia o que faz e recebe pedidos de clientes perto de você, sem comprar moedas para liberar contato: https://beecos.com.br/publicar?tipo=trabalhar&utm_source=share&utm_medium=copy&utm_campaign=convite_prestador&utm_content=minhas-vagas",
+    expect(inviteShareText("copy", "minhas-vagas")).toBe(
+      "Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail. Quando alguém se interessar, você recebe o aviso e conversa: https://beecos.com.br/vaga-rapida?utm_source=share&utm_medium=copy&utm_campaign=convite_vaga_rapida&utm_content=minhas-vagas",
     );
   });
   it("builds the link preview", () => {

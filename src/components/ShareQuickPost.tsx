@@ -9,14 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { providerInviteShareText, providerInviteShareUrl } from "@/lib/share";
+import { inviteShareText, inviteShareUrl } from "@/lib/share";
 
 /**
- * "Conhece quem faz bico? Chama pro Beecos": convida um conhecido prestador a divulgar o
- * serviço dele. O link cai direto em publicar disponibilidade; sem conta, a pessoa cria o
- * cadastro como prestador primeiro e volta para anunciar. No celular abre o compartilhar do
- * aparelho; no computador, WhatsApp e copiar link. `content` diz de onde saiu o convite
- * (home, minhas-vagas…) e vai no utm_content para medir.
+ * "Conhece quem faz bico? Chama pro Beecos": convida um conhecido a publicar uma vaga.
+ * O link cai direto na vaga rápida: formulário curto, sem conta, só e-mail — o cadastro
+ * só vem depois, se a pessoa quiser acompanhar os interessados. No celular abre o
+ * compartilhar do aparelho; no computador, WhatsApp e copiar link. `content` diz de onde
+ * saiu o convite (home, minhas-vagas…) e vai no utm_content para medir.
  */
 export function ShareProviderInvite({
   content,
@@ -26,14 +26,14 @@ export function ShareProviderInvite({
   variant?: "card" | "button";
 }) {
   const [open, setOpen] = useState(false);
-  const whatsappText = providerInviteShareText("whatsapp", content);
-  const copyText = providerInviteShareText("copy", content);
-  const copyUrl = providerInviteShareUrl("copy", content);
+  const whatsappText = inviteShareText("whatsapp", content);
+  const copyText = inviteShareText("copy", content);
+  const copyUrl = inviteShareUrl("copy", content);
 
   async function share() {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
-        await navigator.share({ text: providerInviteShareText("native", content) });
+        await navigator.share({ text: inviteShareText("native", content) });
         return;
       } catch (e) {
         if ((e as { name?: string }).name === "AbortError") return; // a pessoa fechou
@@ -60,8 +60,8 @@ export function ShareProviderInvite({
             <Users className="h-5 w-5" aria-hidden="true" /> Conhece quem faz bico?
           </h2>
           <p className="text-sm text-muted-foreground">
-            Manda o convite: a pessoa se cadastra grátis, anuncia o que faz e recebe pedidos de
-            clientes perto dela, sem comprar moedas para liberar contato.
+            Manda o convite: a pessoa publica a vaga grátis sem cadastro, só com o e-mail, e
+            recebe o aviso quando um profissional se interessar.
           </p>
           <Button
             type="button"
@@ -89,8 +89,8 @@ export function ShareProviderInvite({
           <DialogHeader className="text-left">
             <DialogTitle>Conhece quem faz bico? Chama pro Beecos</DialogTitle>
             <DialogDescription>
-              O link cai direto em anunciar o serviço. Quem recebe se cadastra grátis como prestador
-              e já divulga o que faz.
+              O link cai direto no formulário da vaga rápida: sem cadastro, só o e-mail. Quando
+              um profissional se interessar, a pessoa recebe o aviso e conversa.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Check, Copy, Link2, Zap } from "lucide-react";
+import { Check, Copy, Link2, MessageCircle, PlusCircle, Sparkles, Users, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,14 @@ import { CatalogPicker } from "@/components/CatalogPicker";
 import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
 import { peekAttribution } from "@/lib/attribution";
+import { rememberDestination } from "@/lib/after-login";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   CLAIM_DAYS,
   QUICK_POST_DAYS,
@@ -56,6 +64,7 @@ const EMPTY_FORM: QuickPostForm = {
 /** Publicar uma vaga sem conta: só o que precisa, a cidade e um contato. */
 function QuickPostPage() {
   const { userId } = useAuth();
+  const navigate = useNavigate();
   const { data: catalog } = useCatalog();
   const [form, setForm] = useState<QuickPostForm>(EMPTY_FORM);
   // campo isca contra robôs: fica escondido; se vier preenchido, o banco recusa
@@ -64,6 +73,8 @@ function QuickPostPage() {
   const [created, setCreated] = useState<QuickPostCreated | null>(null);
   const [postLink, setPostLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // popup pós-publicação convidando a criar conta; fechável, não trava a vaga rápida
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const set = <K extends keyof QuickPostForm>(k: K, v: QuickPostForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
@@ -87,6 +98,7 @@ function QuickPostPage() {
         `/vagas/${postParams({ slug: row.slug, professions: professions ?? null }).profissao}/${row.slug}`,
       );
       setCreated(row);
+      setInviteOpen(true);
       toast.success("Sua vaga está no ar!");
     } catch (err) {
       toast.error(quickPostRpcError(err) ?? "Não foi possível publicar. Tente de novo.");
@@ -160,6 +172,59 @@ function QuickPostPage() {
             </Button>
           </div>
         </div>
+        <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+          <DialogContent className="block-card w-[calc(100%-2rem)] max-w-md">
+            <DialogHeader className="text-left">
+              <DialogTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5" aria-hidden="true" /> Quer aproveitar o Beecos
+                inteiro?
+              </DialogTitle>
+              <DialogDescription>
+                Sua vaga já está no ar sem conta. Criando a conta grátis com o mesmo e-mail, ela
+                passa a ser sua e você acompanha tudo de perto.
+              </DialogDescription>
+            </DialogHeader>
+            <ul className="space-y-2 text-sm">
+              <li className="flex items-center gap-2">
+                <Users className="h-4 w-4 shrink-0" aria-hidden="true" /> Acompanhar quem se
+                interessar pela sua vaga
+              </li>
+              <li className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Conversar no
+                chat e combinar valor e horário
+              </li>
+              <li className="flex items-center gap-2">
+                <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Publicar mais
+                vagas e também divulgar o seu serviço
+              </li>
+            </ul>
+            <div className="space-y-2">
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={() => {
+                  // depois do cadastro, volta para assumir esta vaga (resgate), com a
+                  // atribuição guardada nela; o e-mail já vai preenchido
+                  rememberDestination(quickClaimUrl(created.token));
+                  navigate({
+                    to: "/auth",
+                    search: { papel: "cliente", email: form.email.trim() },
+                  });
+                }}
+              >
+                Criar conta grátis
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setInviteOpen(false)}
+              >
+                Agora não, só a vaga rápida
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
