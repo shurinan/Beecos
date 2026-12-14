@@ -32,13 +32,15 @@ import {
   type QuickPostKind,
 } from "@/lib/quick-post";
 import { postParams } from "@/lib/urls";
+import { quickPostSearch } from "@/lib/share";
 
 export const Route = createFileRoute("/vaga-rapida")({
   staticData: { sitemap: false },
   // ?tipo=prestador é a versão de quem divulga o serviço (convite "Conhece quem
-  // faz bico?"); sem tipo, é a vaga rápida de cliente de sempre
-  validateSearch: (q: Record<string, unknown>): { tipo?: "prestador" } =>
-    q["tipo"] === "prestador" ? { tipo: "prestador" } : {},
+  // faz bico?"); link antigo de convite sem tipo também cai nela pela campanha
+  // (quickPostSearch); sem tipo nem campanha de convite, é a vaga rápida de
+  // cliente de sempre
+  validateSearch: quickPostSearch,
   head: () => ({
     meta: [
       { title: "Vaga rápida — Beecos" },

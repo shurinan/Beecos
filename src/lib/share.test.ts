@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { postPreview, postShareText, postShareUrl, inviteShareText, inviteShareUrl } from "./share";
+import {
+  postPreview,
+  postShareText,
+  postShareUrl,
+  inviteShareText,
+  inviteShareUrl,
+  quickPostSearch,
+} from "./share";
 
 const job = {
   kind: "job",
@@ -36,6 +43,33 @@ describe("share", () => {
     expect(inviteShareText("copy", "minhas-vagas")).toBe(
       "Você faz bico ou presta serviço? Divulga grátis no Beecos, sem cadastro, só o e-mail, sem comprar moedas para liberar contato. Quando um cliente se interessar, você recebe o aviso e conversa: https://beecos.com.br/vaga-rapida?tipo=prestador&utm_source=share&utm_medium=copy&utm_campaign=convite_prestador_rapido&utm_content=minhas-vagas",
     );
+  });
+  it("lands an old invite link without tipo on the provider form", () => {
+    // link compartilhado antes da versão prestador, ainda vivo no WhatsApp
+    const old = new URL(
+      "https://beecos.com.br/vaga-rapida?utm_source=share&utm_medium=whatsapp&utm_campaign=convite_vaga_rapida&utm_content=home",
+    );
+    expect(quickPostSearch(Object.fromEntries(old.searchParams))).toEqual({
+      tipo: "prestador",
+    });
+    expect(quickPostSearch({ utm_campaign: "convite_prestador" })).toEqual({
+      tipo: "prestador",
+    });
+    expect(quickPostSearch({ utm_campaign: "convite_prestador_rapido" })).toEqual({
+      tipo: "prestador",
+    });
+  });
+  it("keeps plain /vaga-rapida on the client form", () => {
+    expect(quickPostSearch({})).toEqual({});
+    expect(quickPostSearch({ utm_source: "instagram", utm_campaign: "bio" })).toEqual({});
+    // tipo explícito manda: campanha de convite não sobrescreve
+    expect(quickPostSearch({ tipo: "cliente", utm_campaign: "convite_vaga_rapida" })).toEqual({});
+  });
+  it("lands tipo=prestador on the provider form", () => {
+    expect(quickPostSearch({ tipo: "prestador" })).toEqual({ tipo: "prestador" });
+    expect(
+      quickPostSearch({ tipo: "prestador", utm_campaign: "convite_prestador_rapido" }),
+    ).toEqual({ tipo: "prestador" });
   });
   it("builds the link preview", () => {
     expect(postPreview({ ...job, description: "Chuveiro  queimou" })).toEqual({

@@ -36,6 +36,37 @@ export function inviteShareText(medium: "whatsapp" | "copy" | "native", content:
   return `Você faz bico ou presta serviço? Divulga grátis no Beecos, sem cadastro, só o e-mail, sem comprar moedas para liberar contato. Quando um cliente se interessar, você recebe o aviso e conversa: ${inviteShareUrl(medium, content)}`;
 }
 
+/**
+ * Campanhas de convite para prestador que podem chegar em /vaga-rapida sem
+ * ?tipo=prestador: "convite_vaga_rapida" é o link compartilhado pelo botão
+ * "Conhece quem faz bico?" antes da versão prestador existir, e esses links
+ * antigos continuam vivos nas conversas de WhatsApp; "convite_prestador" era
+ * o convite anterior (para /publicar) e "convite_prestador_rapido" é o atual,
+ * que já leva tipo=prestador, mas pode perdê-lo ao ser recopiado/encurtado.
+ */
+const PROVIDER_INVITE_CAMPAIGNS = new Set([
+  "convite_vaga_rapida",
+  "convite_prestador",
+  "convite_prestador_rapido",
+]);
+
+/**
+ * Qual lado da vaga rápida a URL pede: ?tipo=prestador é quem divulga o
+ * serviço; sem tipo, um convite de prestador (utm_campaign acima) também cai
+ * no formulário de prestador, para o link antigo não mostrar o formulário de
+ * cliente para quem foi convidado a divulgar. Todo o resto — /vaga-rapida
+ * puro, botão do topo e home — continua sendo o formulário de cliente. Os
+ * UTMs não são tocados aqui: a atribuição continua lida da URL original.
+ */
+export function quickPostSearch(q: Record<string, unknown>): { tipo?: "prestador" } {
+  if (q["tipo"] === "prestador") return { tipo: "prestador" };
+  if (q["tipo"] !== undefined) return {};
+  const campaign = q["utm_campaign"];
+  return typeof campaign === "string" && PROVIDER_INVITE_CAMPAIGNS.has(campaign.trim())
+    ? { tipo: "prestador" }
+    : {};
+}
+
 /** A mensagem que vai junto com o link. Quem publicou fala em primeira pessoa. */
 export function postShareText(p: SharePost & { slug: string }, mine: boolean) {
   const city = publicCity(p.city);
