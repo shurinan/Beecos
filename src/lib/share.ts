@@ -12,25 +12,25 @@ export function postShareUrl(slug: string) {
 type SharePost = { kind: string; title: string; city?: string | null; price?: string | null };
 
 /**
- * Convite para um conhecido prestador divulgar o serviço dele: o link cai direto em publicar
- * disponibilidade (/publicar?tipo=trabalhar). Sem conta, a pessoa cria o cadastro primeiro
- * (intenção prestador, pelo destino lembrado) e volta para anunciar. A origem vai marcada
- * (utm) para medir quantos cadastros vieram de convite; o cadastro preserva a atribuição.
+ * Convite para um conhecido publicar uma vaga: o link cai direto na vaga rápida
+ * (/vaga-rapida), formulário curto sem conta, só e-mail. O cadastro só acontece depois,
+ * se a pessoa quiser acompanhar os interessados e conversar (resgate pelo e-mail ou pelo
+ * popup da tela de sucesso). A origem vai marcada (utm) para medir quantas vagas e
+ * cadastros vieram de convite; a vaga guarda a atribuição e o resgate a leva ao cadastro.
  */
-export function providerInviteShareUrl(medium: "whatsapp" | "copy" | "native", content: string) {
+export function inviteShareUrl(medium: "whatsapp" | "copy" | "native", content: string) {
   const params = new URLSearchParams({
-    tipo: "trabalhar",
     utm_source: "share",
     utm_medium: medium,
-    utm_campaign: "convite_prestador",
+    utm_campaign: "convite_vaga_rapida",
     utm_content: content,
   });
-  return `${SITE_URL}/publicar?${params}`;
+  return `${SITE_URL}/vaga-rapida?${params}`;
 }
 
-/** A mensagem pronta que acompanha o convite ao prestador. */
-export function providerInviteShareText(medium: "whatsapp" | "copy" | "native", content: string) {
-  return `Você faz bico ou presta serviço? Divulga no Beecos: cadastro grátis, você anuncia o que faz e recebe pedidos de clientes perto de você, sem comprar moedas para liberar contato: ${providerInviteShareUrl(medium, content)}`;
+/** A mensagem pronta que acompanha o convite para publicar a vaga rápida. */
+export function inviteShareText(medium: "whatsapp" | "copy" | "native", content: string) {
+  return `Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail. Quando alguém se interessar, você recebe o aviso e conversa: ${inviteShareUrl(medium, content)}`;
 }
 
 /** A mensagem que vai junto com o link. Quem publicou fala em primeira pessoa. */
