@@ -33,7 +33,7 @@ export function PostActions({
   // se a pessoa já demonstrou interesse nesta vaga (só ela enxerga o próprio lugar)
   const { data: waiting } = useQuery({
     queryKey: ["my-waiting", post.id, userId],
-    enabled: !!userId && !mine && post.kind === "job",
+    enabled: !!userId && !mine && (post.kind === "job" || isQuick),
     queryFn: async () => {
       // vaga rápida: o interesse fica registrado à parte (o postador ainda não tem conta)
       if (isQuick) return myQuickPostInterest(post.id);
@@ -69,7 +69,12 @@ export function PostActions({
     if (post.user_id === null) {
       try {
         const status = await expressQuickPostInterest(post.id);
-        if (status === "already") toast.info("Você já demonstrou interesse nesta vaga.");
+        if (status === "already")
+          toast.info(
+            post.kind === "available"
+              ? "Você já demonstrou interesse neste anúncio."
+              : "Você já demonstrou interesse nesta vaga.",
+          );
         else toast.success("Interesse registrado! O anunciante será avisado por e-mail.");
         void qc.invalidateQueries({ queryKey: ["my-waiting", post.id, userId] });
       } catch (e) {
@@ -139,7 +144,9 @@ export function PostActions({
               : "Você está na fila de espera"
             : post.kind === "job"
               ? "Tenho interesse"
-              : "Conversar e negociar"}
+              : isQuick
+                ? "Quero contratar"
+                : "Conversar e negociar"}
         </Button>
       )}
       <ShareButton post={post} mine={mine} />

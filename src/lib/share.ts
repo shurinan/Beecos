@@ -12,25 +12,28 @@ export function postShareUrl(slug: string) {
 type SharePost = { kind: string; title: string; city?: string | null; price?: string | null };
 
 /**
- * Convite para um conhecido publicar uma vaga: o link cai direto na vaga rápida
- * (/vaga-rapida), formulário curto sem conta, só e-mail. O cadastro só acontece depois,
- * se a pessoa quiser acompanhar os interessados e conversar (resgate pelo e-mail ou pelo
- * popup da tela de sucesso). A origem vai marcada (utm) para medir quantas vagas e
- * cadastros vieram de convite; a vaga guarda a atribuição e o resgate a leva ao cadastro.
+ * Convite para quem faz bico divulgar o serviço: o link cai direto na versão
+ * prestador da vaga rápida (/vaga-rapida?tipo=prestador), formulário curto sem
+ * conta, só e-mail, que cria um anúncio de disponibilidade. O cadastro só acontece
+ * depois, se a pessoa quiser acompanhar os interessados e conversar (resgate pelo
+ * e-mail ou pelo popup da tela de sucesso). A origem vai marcada (utm) para medir
+ * quantos anúncios e cadastros vieram de convite; o anúncio guarda a atribuição e
+ * o resgate a leva ao cadastro como prestador.
  */
 export function inviteShareUrl(medium: "whatsapp" | "copy" | "native", content: string) {
   const params = new URLSearchParams({
+    tipo: "prestador",
     utm_source: "share",
     utm_medium: medium,
-    utm_campaign: "convite_vaga_rapida",
+    utm_campaign: "convite_prestador_rapido",
     utm_content: content,
   });
   return `${SITE_URL}/vaga-rapida?${params}`;
 }
 
-/** A mensagem pronta que acompanha o convite para publicar a vaga rápida. */
+/** A mensagem pronta que acompanha o convite para divulgar o serviço. */
 export function inviteShareText(medium: "whatsapp" | "copy" | "native", content: string) {
-  return `Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail. Quando alguém se interessar, você recebe o aviso e conversa: ${inviteShareUrl(medium, content)}`;
+  return `Você faz bico ou presta serviço? Divulga grátis no Beecos, sem cadastro, só o e-mail, sem comprar moedas para liberar contato. Quando um cliente se interessar, você recebe o aviso e conversa: ${inviteShareUrl(medium, content)}`;
 }
 
 /** A mensagem que vai junto com o link. Quem publicou fala em primeira pessoa. */

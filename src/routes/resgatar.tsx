@@ -69,6 +69,7 @@ function ResgatarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, userId, claim]);
 
+  const prestador = claim?.kind === "available";
   function goAuth() {
     if (!token) return;
     // depois de entrar, volta para cá para assumir a vaga
@@ -76,7 +77,7 @@ function ResgatarPage() {
     navigate({
       to: "/auth",
       search: {
-        papel: "cliente",
+        papel: prestador ? "prestador" : "cliente",
         ...(claim?.guest_email ? { email: claim.guest_email } : {}),
       },
     });
@@ -87,11 +88,18 @@ function ResgatarPage() {
     setBusy(true);
     try {
       const result = await claimQuickPost(token);
-      // a origem guardada na vaga (e a intenção de contratar) vira a origem do cadastro
+      // a origem guardada no anúncio (e a intenção de entrada) vira a origem do cadastro
       if (claim?.utm) {
-        await claimAttribution(userId, { ...claim.utm, role: "cliente" }).catch(() => {});
+        await claimAttribution(userId, {
+          ...claim.utm,
+          role: prestador ? "prestador" : "cliente",
+        }).catch(() => {});
       }
-      toast.success("Vaga assumida! Agora é só conversar.");
+      toast.success(
+        prestador
+          ? "Anúncio assumido! Agora é só conversar."
+          : "Vaga assumida! Agora é só conversar.",
+      );
       if (result.other_user_id) {
         navigate({
           to: "/conversas/$slug",
@@ -103,7 +111,7 @@ function ResgatarPage() {
         navigate({ to: "/v/$codigo", params: { codigo: result.post_slug } });
       }
     } catch (e) {
-      toast.error(quickPostRpcError(e) ?? "Não foi possível assumir a vaga.");
+      toast.error(quickPostRpcError(e) ?? "Não foi possível assumir.");
     } finally {
       setBusy(false);
     }
@@ -134,8 +142,8 @@ function ResgatarPage() {
       <div className="block-card mx-auto max-w-md space-y-3 p-6 text-center">
         <h1 className="text-2xl">Link expirado ou já usado</h1>
         <p className="text-sm text-muted-foreground">
-          O link de resgate vale 14 dias e só pode ser usado uma vez. Se um prestador se interessou
-          de novo, você recebe um e-mail com um link novo.
+          O link de resgate vale 14 dias e só pode ser usado uma vez. Se alguém se interessou de
+          novo, você recebe um e-mail com um link novo.
         </p>
         <Button asChild size="lg" className="w-full">
           <Link to="/vagas" search={{ q: undefined, tipo: "trabalhadores" }}>
@@ -149,14 +157,17 @@ function ResgatarPage() {
   const names = claim.interested_names.filter((n) => n && n !== "Alguém");
   return (
     <div className="block-card mx-auto max-w-md space-y-4 p-6">
-      <h1 className="text-2xl">Sua vaga chamou atenção!</h1>
+      <h1 className="text-2xl">
+        {prestador ? "Seu serviço chamou atenção!" : "Sua vaga chamou atenção!"}
+      </h1>
       <p className="text-sm text-muted-foreground">
         {names.length > 0 ? (
           <>
-            <b>{names.join(", ")}</b> se interessou pela sua vaga{" "}
+            <b>{names.join(", ")}</b> se interessou{" "}
+            {prestador ? "pelo seu anúncio" : "pela sua vaga"}{" "}
           </>
         ) : (
-          <>Alguém se interessou pela sua vaga </>
+          <>Alguém se interessou {prestador ? "pelo seu anúncio" : "pela sua vaga"} </>
         )}
         <b>“{claim.title}”</b>. Crie sua conta para conversar e combinar valor e horário.
       </p>
@@ -173,15 +184,18 @@ function ResgatarPage() {
         </>
       ) : autoTried.current && busy ? (
         <p className="text-center text-muted-foreground">
-          Assumindo sua vaga e abrindo a conversa…
+          Assumindo {prestador ? "seu anúncio" : "sua vaga"} e abrindo a conversa…
         </p>
       ) : (
         <>
           <Button size="lg" className="w-full" onClick={assume} loading={busy}>
-            Assumir a vaga e abrir a conversa
+            {prestador
+              ? "Assumir o anúncio e abrir a conversa"
+              : "Assumir a vaga e abrir a conversa"}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            A vaga passa a ser da sua conta, e a conversa com quem se interessou abre direto.
+            {prestador ? "O anúncio" : "A vaga"} passa a ser da sua conta, e a conversa com quem se
+            interessou abre direto.
           </p>
         </>
       )}
