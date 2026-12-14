@@ -2,6 +2,7 @@ import {
   Bike,
   Briefcase,
   DraftingCompass,
+  GraduationCap,
   HardHat,
   HeartPulse,
   Scissors,
@@ -27,6 +28,8 @@ describe("resolveArea", () => {
     expect(resolveArea("Cuidador de idosos")?.key).toBe("saude");
     expect(resolveArea("Cabeleireira")?.key).toBe("beleza");
     expect(resolveArea("Manicure")?.key).toBe("beleza");
+    expect(resolveArea("Professor particular")?.key).toBe("educacao");
+    expect(resolveArea("professor-particular")?.key).toBe("educacao");
   });
   it("joga a profissão fora do catálogo na área mais próxima pelo ramo", () => {
     expect(resolveArea("Veterinário")?.key).toBe("saude");
@@ -42,6 +45,9 @@ describe("resolveArea", () => {
     expect(resolveArea("Designer de sobrancelhas")?.key).toBe("beleza");
     expect(resolveArea("Massoterapeuta")?.key).toBe("saude");
     expect(resolveArea("Personal trainer")?.key).toBe("saude");
+    expect(resolveArea("Educador físico")?.key).toBe("saude");
+    expect(resolveArea("Aulas particulares de matemática")?.key).toBe("educacao");
+    expect(resolveArea("Reforço escolar")?.key).toBe("educacao");
     expect(resolveArea("Babá")?.key).toBe("saude");
     expect(resolveArea("Passeador de pets")?.key).toBe("saude");
     expect(resolveArea("Montador de móveis")?.key).toBe("mudancas");
@@ -89,8 +95,8 @@ describe("resolveArea", () => {
 });
 
 describe("AREAS", () => {
-  it("são 11, com ícone e classe CSS próprios", () => {
-    expect(AREAS).toHaveLength(11);
+  it("são 12, com ícone e classe CSS próprios", () => {
+    expect(AREAS).toHaveLength(12);
     expect(AREAS.map((a) => a.key)).toEqual([
       "obras",
       "eletrica",
@@ -102,11 +108,13 @@ describe("AREAS", () => {
       "entregas",
       "projetos",
       "administracao",
+      "educacao",
       "outros",
     ]);
     expect(areaClass("obras")).toBe("area-obras");
     expect(areaClass("projetos")).toBe("area-projetos");
     expect(areaClass("administracao")).toBe("area-administracao");
+    expect(areaClass("educacao")).toBe("area-educacao");
     expect(areaClass("outros")).toBe("area-outros");
   });
   it("cada área tem o ícone da simulação aprovada", () => {
@@ -120,6 +128,7 @@ describe("AREAS", () => {
     expect(AREA_BY_KEY.entregas.Icon).toBe(Bike);
     expect(AREA_BY_KEY.projetos.Icon).toBe(DraftingCompass);
     expect(AREA_BY_KEY.administracao.Icon).toBe(Briefcase);
+    expect(AREA_BY_KEY.educacao.Icon).toBe(GraduationCap);
     expect(AREA_BY_KEY.outros.Icon).toBe(Shapes);
   });
   it("Obras e Saúde são os casos especiais", () => {

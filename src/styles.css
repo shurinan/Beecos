@@ -292,6 +292,18 @@
   --area-ico-bg: #ffffff;
   --area-ico-ink: #334155;
 }
+.area-educacao {
+  --area: #4338ca;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #4338ca;
+}
+.dark .area-educacao {
+  --area: #3730a3;
+  --area-ink: #ffffff;
+  --area-ico-bg: #ffffff;
+  --area-ico-ink: #3730a3;
+}
 .area-outros {
   --area: #78716c;
   --area-ink: #ffffff;
