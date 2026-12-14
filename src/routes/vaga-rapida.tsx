@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CatalogPicker } from "@/components/CatalogPicker";
+import { ShareQuickPost } from "@/components/ShareQuickPost";
 import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
 import { peekAttribution } from "@/lib/attribution";
@@ -32,6 +33,12 @@ export const Route = createFileRoute("/vaga-rapida")({
       {
         name: "description",
         content: "Publique uma vaga sem criar conta. Só o que precisa, a cidade e um contato.",
+      },
+      { property: "og:title", content: "Vaga rápida — publique grátis, sem cadastro" },
+      {
+        property: "og:description",
+        content:
+          "Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail.",
       },
     ],
   }),
@@ -91,17 +98,20 @@ function QuickPostPage() {
 
   if (userId) {
     return (
-      <div className="block-card mx-auto max-w-md space-y-3 p-6 text-center">
-        <h1 className="text-2xl">Você já tem conta</h1>
-        <p className="text-sm text-muted-foreground">
-          A vaga rápida é para quem ainda não tem conta. Com a sua conta, publique uma vaga normal:
-          você recebe os avisos, vê os interessados e conversa direto.
-        </p>
-        <Button asChild size="lg" className="w-full">
-          <Link to="/publicar" search={{ tipo: "contratar" }}>
-            Publicar uma vaga
-          </Link>
-        </Button>
+      <div className="mx-auto max-w-md space-y-4">
+        <div className="block-card space-y-3 p-6 text-center">
+          <h1 className="text-2xl">Você já tem conta</h1>
+          <p className="text-sm text-muted-foreground">
+            A vaga rápida é para quem ainda não tem conta. Com a sua conta, publique uma vaga
+            normal: você recebe os avisos, vê os interessados e conversa direto.
+          </p>
+          <Button asChild size="lg" className="w-full">
+            <Link to="/publicar" search={{ tipo: "contratar" }}>
+              Publicar uma vaga
+            </Link>
+          </Button>
+        </div>
+        <ShareQuickPost content="vaga-rapida-logado" />
       </div>
     );
   }
@@ -154,6 +164,7 @@ function QuickPostPage() {
             </Button>
           </div>
         </div>
+        <ShareQuickPost content="vaga-rapida-sucesso" />
       </div>
     );
   }
@@ -256,6 +267,7 @@ function QuickPostPage() {
       <Button type="submit" className="w-full" size="lg" loading={busy}>
         Publicar vaga
       </Button>
+      <ShareQuickPost content="vaga-rapida" />
     </form>
   );
 }

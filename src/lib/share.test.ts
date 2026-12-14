@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { postPreview, postShareText, postShareUrl } from "./share";
+import {
+  postPreview,
+  postShareText,
+  postShareUrl,
+  quickPostShareText,
+  quickPostShareUrl,
+} from "./share";
 
 const job = {
   kind: "job",
@@ -28,6 +34,14 @@ describe("share", () => {
       /^Ofereço Declaração imposto de renda em Itaquaquecetuba - SP \(R\$ 95\)\. Veja meu anúncio/,
     );
     expect(postShareText(job, false)).toMatch(/^Olha essa vaga no Beecos/);
+  });
+  it("links straight to creating a quick vaga, with origin marked", () => {
+    expect(quickPostShareUrl("whatsapp", "home")).toBe(
+      "https://beecos.com.br/vaga-rapida?utm_source=share&utm_medium=whatsapp&utm_campaign=vaga_rapida&utm_content=home",
+    );
+    expect(quickPostShareText("copy", "vaga-rapida-sucesso")).toBe(
+      "Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail: https://beecos.com.br/vaga-rapida?utm_source=share&utm_medium=copy&utm_campaign=vaga_rapida&utm_content=vaga-rapida-sucesso",
+    );
   });
   it("builds the link preview", () => {
     expect(postPreview({ ...job, description: "Chuveiro  queimou" })).toEqual({

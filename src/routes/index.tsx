@@ -2,6 +2,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { HomeBanner } from "@/components/HomeBanner";
 import { BANNER_SIZES, FIRST_BANNER, webpBase } from "@/lib/home-banner";
 import { HomeProfessionals } from "@/components/HomeProfessionals";
+import { ShareQuickPost } from "@/components/ShareQuickPost";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bike,
@@ -155,6 +156,9 @@ function Index() {
                   Sem cadastro · sua vaga aparece na hora
                 </p>
               )}
+              <div className="mt-3">
+                <ShareQuickPost content="home" variant="button" />
+              </div>
             </div>
             <div className="hazard-stripe h-2.5" />
           </section>
