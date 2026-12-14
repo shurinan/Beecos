@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Link2, MessageCircle, PlusCircle, Sparkles, Users, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { CatalogPicker } from "@/components/CatalogPicker";
 import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
-import { peekAttribution } from "@/lib/attribution";
+import { peekAttribution, saveAttributionFromSearch } from "@/lib/attribution";
 import { rememberDestination } from "@/lib/after-login";
 import {
   Dialog,
@@ -63,7 +63,7 @@ const EMPTY_FORM: QuickPostForm = {
 
 /** Publicar uma vaga sem conta: só o que precisa, a cidade e um contato. */
 function QuickPostPage() {
-  const { userId } = useAuth();
+  const { userId, ready } = useAuth();
   const navigate = useNavigate();
   const { data: catalog } = useCatalog();
   const [form, setForm] = useState<QuickPostForm>(EMPTY_FORM);
@@ -107,21 +107,18 @@ function QuickPostPage() {
     }
   }
 
-  if (userId) {
-    return (
-      <div className="block-card mx-auto max-w-md space-y-3 p-6 text-center">
-        <h1 className="text-2xl">Você já tem conta</h1>
-        <p className="text-sm text-muted-foreground">
-          A vaga rápida é para quem ainda não tem conta. Com a sua conta, publique uma vaga normal:
-          você recebe os avisos, vê os interessados e conversa direto.
-        </p>
-        <Button asChild size="lg" className="w-full">
-          <Link to="/publicar" search={{ tipo: "contratar" }}>
-            Publicar uma vaga
-          </Link>
-        </Button>
-      </div>
-    );
+  // Quem já tem conta não precisa da vaga rápida nem de tela intermediária:
+  // vai direto publicar a vaga normal. A atribuição do convite (UTM) fica
+  // guardada antes de sair daqui. Se a vaga rápida acabou de ser publicada
+  // (created), não redireciona: a tela de sucesso e o popup mandam.
+  useEffect(() => {
+    if (!ready || !userId || created) return;
+    saveAttributionFromSearch(window.location.search);
+    void navigate({ to: "/publicar", search: { tipo: "contratar" }, replace: true });
+  }, [ready, userId, created, navigate]);
+
+  if (!ready || (userId && !created)) {
+    return <p className="text-center text-muted-foreground">Carregando…</p>;
   }
 
   if (created) {
