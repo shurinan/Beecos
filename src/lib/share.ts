@@ -12,23 +12,25 @@ export function postShareUrl(slug: string) {
 type SharePost = { kind: string; title: string; city?: string | null; price?: string | null };
 
 /**
- * Link direto para criar uma vaga sem conta (vaga rápida), para mandar a um conhecido: cai já no
- * formulário, não na página inicial. A origem vai marcada (utm) para medir quantas vagas e
- * cadastros vieram de compartilhamento; o cadastro preserva a atribuição como nos outros links.
+ * Convite para um conhecido prestador divulgar o serviço dele: o link cai direto em publicar
+ * disponibilidade (/publicar?tipo=trabalhar). Sem conta, a pessoa cria o cadastro primeiro
+ * (intenção prestador, pelo destino lembrado) e volta para anunciar. A origem vai marcada
+ * (utm) para medir quantos cadastros vieram de convite; o cadastro preserva a atribuição.
  */
-export function quickPostShareUrl(medium: "whatsapp" | "copy" | "native", content: string) {
+export function providerInviteShareUrl(medium: "whatsapp" | "copy" | "native", content: string) {
   const params = new URLSearchParams({
+    tipo: "trabalhar",
     utm_source: "share",
     utm_medium: medium,
-    utm_campaign: "vaga_rapida",
+    utm_campaign: "convite_prestador",
     utm_content: content,
   });
-  return `${SITE_URL}/vaga-rapida?${params}`;
+  return `${SITE_URL}/publicar?${params}`;
 }
 
-/** A mensagem pronta que acompanha o link da vaga rápida. */
-export function quickPostShareText(medium: "whatsapp" | "copy" | "native", content: string) {
-  return `Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail: ${quickPostShareUrl(medium, content)}`;
+/** A mensagem pronta que acompanha o convite ao prestador. */
+export function providerInviteShareText(medium: "whatsapp" | "copy" | "native", content: string) {
+  return `Você faz bico ou presta serviço? Divulga no Beecos: cadastro grátis, você anuncia o que faz e recebe pedidos de clientes perto de você, sem comprar moedas para liberar contato: ${providerInviteShareUrl(medium, content)}`;
 }
 
 /** A mensagem que vai junto com o link. Quem publicou fala em primeira pessoa. */

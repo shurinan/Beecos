@@ -16,6 +16,7 @@ import { postParams, profileParam } from "@/lib/urls";
 import { useQuery } from "@tanstack/react-query";
 import { getPlanUsage } from "@/lib/plans";
 import { PlanUsageCard } from "@/components/PlanUsageCard";
+import { ShareProviderInvite } from "@/components/ShareQuickPost";
 
 type Aba = "contratei" | "trabalhar";
 
@@ -292,6 +293,9 @@ function MinhasVagas() {
               ))}
             </ul>
           )}
+          <div className="mt-5">
+            <ShareProviderInvite content="minhas-vagas" />
+          </div>
         </div>
       )}
     </div>

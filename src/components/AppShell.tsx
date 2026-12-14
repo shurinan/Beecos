@@ -413,7 +413,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               data-tour="m-comunidade"
               className="group relative -mt-7 flex flex-1 flex-col items-center gap-0.5 text-xs font-bold text-foreground"
             >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-foreground bg-primary text-primary-foreground shadow-md transition-shadow duration-150 group-hover:shadow-lg group-active:scale-95">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-foreground bg-primary text-primary-foreground shadow-md transition-shadow duration-150 group-hover:shadow-lg group-active:scale-95">
                 <Users className="h-8 w-8" />
               </span>
               Comunidade
@@ -464,7 +464,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto max-w-2xl p-3">
             <Link
               to="/auth"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-primary font-bold text-primary-foreground shadow-block"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-foreground bg-primary font-bold text-primary-foreground shadow-block"
             >
               <LogIn className="h-5 w-5" />
               Entrar ou criar conta

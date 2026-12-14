@@ -52,7 +52,7 @@ export function HomeBanner() {
         <Link
           to="/vagas"
           search={{ q: undefined, tipo: "trabalhadores" }}
-          className="inline-flex shrink-0 items-center rounded-full border-2 border-foreground bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground"
+          className="inline-flex shrink-0 items-center rounded-full border border-foreground bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground"
         >
           Ver profissionais
         </Link>
