@@ -3,6 +3,7 @@ import { HomeBanner } from "@/components/HomeBanner";
 import { BANNER_SIZES, FIRST_BANNER, webpBase } from "@/lib/home-banner";
 import { HomeProfessionals } from "@/components/HomeProfessionals";
 import { ShareProviderInvite } from "@/components/ShareQuickPost";
+import { SocialStaticBar } from "@/components/SocialButtons";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bike,
@@ -159,6 +160,7 @@ function Index() {
               <div className="mt-3">
                 <ShareProviderInvite content="home" variant="button" />
               </div>
+              <SocialStaticBar />
             </div>
             <div className="hazard-stripe h-2.5" />
           </section>

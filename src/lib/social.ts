@@ -8,8 +8,7 @@ export const INSTAGRAM_HANDLE = "beecos.com.br";
 /** Número comercial do Beecos (WhatsApp Business), só dígitos com código do país. */
 export const WHATSAPP_NUMBER = "5511927321659";
 
-export type SocialPlacement =
-  "topo" | "rodape" | "flutuante" | "boas-vindas" | "publicou" | "vaga-rapida";
+export type SocialPlacement = "home" | "rodape" | "boas-vindas" | "publicou" | "vaga-rapida";
 
 /** Perfil do Instagram, com a origem marcada para medir de onde veio o clique. */
 export function instagramUrl(placement: SocialPlacement): string {

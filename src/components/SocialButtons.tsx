@@ -12,39 +12,42 @@ import {
 } from "@/lib/social";
 import { reportSocialClick } from "@/lib/google-ads";
 
-/** Ícone do Instagram no topo: fácil de achar, sem ocupar a tela. */
-export function InstagramHeaderLink() {
-  return (
-    <a
-      href={instagramUrl("topo")}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={`Instagram do Beecos, @${INSTAGRAM_HANDLE}`}
-      onClick={() => void reportSocialClick("instagram", "topo")}
-      className="shrink-0 rounded-md p-1.5 text-primary-foreground transition-transform hover:bg-foreground/10 active:scale-95 sm:p-2"
-    >
-      <Instagram className="h-6 w-6" aria-hidden="true" />
-    </a>
-  );
-}
-
 /**
- * WhatsApp do Beecos sempre à mão, no canto esquerdo (o "+" de publicar fica à
- * direita). Some nas telas em que atrapalharia: quem chama decide pelo caminho.
+ * Faixa estática da home: WhatsApp e Instagram lado a lado, com rótulo,
+ * sem flutuar sobre o conteúdo (pedido do Júnior, 15/12).
  */
-export function WhatsAppFab() {
+export function SocialStaticBar() {
   return (
-    <a
-      href={whatsappBeecosUrl()}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="Falar com o Beecos no WhatsApp"
-      onClick={() => void reportSocialClick("whatsapp", "flutuante")}
-      className="fixed bottom-[5.75rem] left-4 z-20 flex h-12 w-12 items-center justify-center rounded-full border-2 border-foreground bg-[#25d366] text-white shadow-block transition-transform duration-200 active:scale-95 lg:bottom-6 lg:left-6"
-      style={{ marginBottom: "env(safe-area-inset-bottom)" }}
-    >
-      <MessageCircle className="h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
-    </a>
+    <div className="mt-4 border-t-2 border-dashed border-foreground/20 pt-4">
+      <p className="mb-2 text-center text-sm font-bold">Fala com a gente</p>
+      <div className="grid grid-cols-2 gap-2">
+        <a
+          href={whatsappBeecosUrl()}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Falar com o Beecos no WhatsApp"
+          onClick={() => void reportSocialClick("whatsapp", "home")}
+          className="flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-[#25d366] px-2 font-bold text-white shadow-block transition-transform active:translate-x-0.5 active:translate-y-0.5"
+        >
+          <MessageCircle className="h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+          WhatsApp
+        </a>
+        <a
+          href={instagramUrl("home")}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Seguir o Beecos no Instagram, @${INSTAGRAM_HANDLE}`}
+          onClick={() => void reportSocialClick("instagram", "home")}
+          className="flex h-12 items-center justify-center gap-1.5 rounded-xl border-2 border-foreground bg-card px-1 font-bold text-foreground shadow-block transition-transform active:translate-x-0.5 active:translate-y-0.5"
+        >
+          <Instagram className="h-5 w-5 shrink-0 text-[#d62976]" aria-hidden="true" />
+          <span className="whitespace-nowrap text-[13px]">@{INSTAGRAM_HANDLE}</span>
+        </a>
+      </div>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        Dúvida no WhatsApp, bastidores e dicas no Instagram.
+      </p>
+    </div>
   );
 }
 
