@@ -2,6 +2,9 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { Instagram } from "lucide-react";
+import { INSTAGRAM_HANDLE, instagramUrl } from "@/lib/social";
+import { reportSocialClick } from "@/lib/google-ads";
 import {
   DESKTOP_STEPS,
   MOBILE_STEPS,
@@ -196,6 +199,18 @@ export function WelcomeTour({ userId }: { userId: string }) {
               {welcome ? "Mostrar" : "Cadastrar minha habilidade"}
             </button>
           </div>
+          {!welcome && (
+            <a
+              href={instagramUrl("boas-vindas")}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => void reportSocialClick("instagram", "boas-vindas")}
+              className="mt-3 flex items-center justify-center gap-1.5 text-sm font-bold underline"
+            >
+              <Instagram className="h-4 w-4" aria-hidden="true" /> E segue a gente no Instagram: @
+              {INSTAGRAM_HANDLE}
+            </a>
+          )}
         </div>
       </div>
     );

@@ -17,6 +17,7 @@ import {
   Briefcase,
   ClipboardList,
   Home,
+  Instagram,
   MessageCircle,
   UserRound,
   LogIn,
@@ -48,7 +49,9 @@ import { AssistedHelp } from "@/components/AssistedHelp";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { openCookieSettings } from "@/components/CookieBanner";
-import { isFreshAccount, reportSignupOnce } from "@/lib/google-ads";
+import { isFreshAccount, reportSignupOnce, reportSocialClick } from "@/lib/google-ads";
+import { InstagramHeaderLink, WhatsAppFab } from "@/components/SocialButtons";
+import { INSTAGRAM_HANDLE, instagramUrl, whatsappBeecosUrl } from "@/lib/social";
 
 /** Liga, para quem está logado, o contador de não lidas, os avisos e o "visto por último". */
 function ChatBackground({ userId }: { userId: string }) {
@@ -215,6 +218,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const inChat = /^\/conversas\/[^/]+/.test(path);
   // escrevendo ou revisando artigo: o "+" sairia em cima dos botões de enviar/publicar
   const writing = path.startsWith("/escrever/") || path === "/revisar-artigos";
+  // WhatsApp flutuante some onde atrapalharia: conversa, publicar, pagamento e entrar
+  const hideWhatsApp =
+    inChat ||
+    writing ||
+    path === "/publicar" ||
+    path === "/checkout" ||
+    path === "/pagamento" ||
+    path === "/auth" ||
+    path === "/redefinir-senha" ||
+    path === "/resgatar";
   // o menu de baixo some ao rolar a página para baixo e volta ao puxar para cima
   const navHidden = useHideOnScroll(!!userId && !inChat, path);
   return (
@@ -276,6 +289,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
               </Link>
             )}
+            <InstagramHeaderLink />
             <ThemeToggle />
             {userId && <SuggestionButton />}
             {userId && (
@@ -342,6 +356,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p
           className={`mt-8 text-center text-xs text-muted-foreground ${inChat ? "max-lg:hidden" : ""}`}
         >
+          <span className="mb-3 flex items-center justify-center gap-2">
+            <a
+              href={instagramUrl("rodape")}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => void reportSocialClick("instagram", "rodape")}
+              className="flex items-center gap-1.5 rounded-full border-2 border-foreground bg-card px-3 py-1.5 text-sm font-bold text-foreground shadow-block transition-transform active:translate-x-0.5 active:translate-y-0.5"
+            >
+              <Instagram className="h-4 w-4" aria-hidden="true" /> @{INSTAGRAM_HANDLE}
+            </a>
+            <a
+              href={whatsappBeecosUrl()}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => void reportSocialClick("whatsapp", "rodape")}
+              className="flex items-center gap-1.5 rounded-full border-2 border-foreground bg-[#25d366] px-3 py-1.5 text-sm font-bold text-white shadow-block transition-transform active:translate-x-0.5 active:translate-y-0.5"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
+            </a>
+          </span>
           <Link to="/plano" className="inline-block py-1 underline">
             Planos
           </Link>{" "}
@@ -383,6 +417,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </p>
       </main>
       {userId && !inChat && !writing && <NewPostFab hidden={navHidden} />}
+      {!hideWhatsApp && <WhatsAppFab />}
       {userId ? (
         <nav
           className={`fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-background transition-transform duration-200 lg:hidden ${inChat ? "hidden" : ""} ${navHidden ? "translate-y-[calc(100%+2.5rem)]" : ""}`}

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import { useAuth } from "@/lib/auth";
 import { usePostDistances } from "@/lib/geo";
 import { usePostStats } from "@/lib/services-hooks";
 import { postParams } from "@/lib/urls";
+import { takeJustPublished } from "@/lib/social";
+import { InstagramFollowCard } from "@/components/SocialButtons";
 
 export const Route = createFileRoute("/vagas/$profissao/$codigo/")({
   staticData: { sitemap: false },
@@ -61,6 +63,8 @@ function PostPage() {
   }, [canonical, profissao, navigate]);
 
   const slots = usePostStats(post ? [post.id] : []);
+  // acabou de publicar e caiu aqui: convite para seguir, uma vez só
+  const [justPublished] = useState(() => takeJustPublished());
   const distance = usePostDistances(userId, post ? [post.id] : []).get(post?.id ?? "");
 
   const back = (
@@ -95,6 +99,7 @@ function PostPage() {
   return (
     <div className="space-y-4">
       {back}
+      {justPublished && mine && <InstagramFollowCard placement="publicou" />}
       <PostCard post={post} slots={slots[post.id]} distance={distance} full />
       <PostActions post={post} />
       {mine && (post as { hidden_at?: string | null }).hidden_at && (
