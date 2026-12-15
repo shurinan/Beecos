@@ -344,15 +344,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p
           className={`mt-8 text-center text-xs text-muted-foreground ${inChat ? "max-lg:hidden" : ""}`}
         >
-          <span className="mb-3 flex items-center justify-center gap-2">
+          <span className="mb-2 flex items-center justify-center gap-3">
             <a
               href={instagramUrl("rodape")}
               target="_blank"
               rel="noreferrer"
               onClick={() => void reportSocialClick("instagram", "rodape")}
-              className="flex h-11 items-center gap-2 rounded-full border-2 border-foreground bg-card px-4 text-sm font-bold text-foreground shadow-block transition-transform active:translate-x-0.5 active:translate-y-0.5"
+              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
             >
-              <Instagram className="h-5 w-5 text-[#d62976]" aria-hidden="true" /> @
+              <Instagram className="h-4 w-4 text-[#d62976]" aria-hidden="true" /> Instagram @
               {INSTAGRAM_HANDLE}
             </a>
             <a
@@ -360,9 +360,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               target="_blank"
               rel="noreferrer"
               onClick={() => void reportSocialClick("whatsapp", "rodape")}
-              className="flex h-11 items-center gap-2 rounded-full border-2 border-foreground bg-[#25d366] px-4 text-sm font-bold text-white shadow-block transition-transform active:translate-x-0.5 active:translate-y-0.5"
+              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
             >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" /> WhatsApp
+              <MessageCircle className="h-4 w-4 text-[#1faa55]" aria-hidden="true" /> WhatsApp
             </a>
           </span>
           <Link to="/plano" className="inline-block py-1 underline">
