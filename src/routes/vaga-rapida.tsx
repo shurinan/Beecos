@@ -33,6 +33,7 @@ import {
 } from "@/lib/quick-post";
 import { postParams } from "@/lib/urls";
 import { quickPostSearch } from "@/lib/share";
+import { InstagramFollowCard } from "@/components/SocialButtons";
 
 export const Route = createFileRoute("/vaga-rapida")({
   staticData: { sitemap: false },
@@ -190,6 +191,7 @@ function QuickPostPage() {
             </Button>
           </div>
         </div>
+        <InstagramFollowCard placement="vaga-rapida" />
         <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
           <DialogContent className="block-card w-[calc(100%-2rem)] max-w-md">
             <DialogHeader className="text-left">

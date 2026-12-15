@@ -17,6 +17,7 @@ import {
   Briefcase,
   ClipboardList,
   Home,
+  Instagram,
   MessageCircle,
   UserRound,
   LogIn,
@@ -48,7 +49,8 @@ import { AssistedHelp } from "@/components/AssistedHelp";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { openCookieSettings } from "@/components/CookieBanner";
-import { isFreshAccount, reportSignupOnce } from "@/lib/google-ads";
+import { isFreshAccount, reportSignupOnce, reportSocialClick } from "@/lib/google-ads";
+import { INSTAGRAM_HANDLE, instagramUrl, whatsappBeecosUrl } from "@/lib/social";
 
 /** Liga, para quem está logado, o contador de não lidas, os avisos e o "visto por último". */
 function ChatBackground({ userId }: { userId: string }) {
@@ -342,6 +344,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p
           className={`mt-8 text-center text-xs text-muted-foreground ${inChat ? "max-lg:hidden" : ""}`}
         >
+          <span className="mb-2 flex items-center justify-center gap-3">
+            <a
+              href={instagramUrl("rodape")}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => void reportSocialClick("instagram", "rodape")}
+              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
+            >
+              <Instagram className="h-4 w-4 text-[#d62976]" aria-hidden="true" /> Instagram @
+              {INSTAGRAM_HANDLE}
+            </a>
+            <a
+              href={whatsappBeecosUrl()}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => void reportSocialClick("whatsapp", "rodape")}
+              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
+            >
+              <MessageCircle className="h-4 w-4 text-[#1faa55]" aria-hidden="true" /> WhatsApp
+            </a>
+          </span>
           <Link to="/plano" className="inline-block py-1 underline">
             Planos
           </Link>{" "}

@@ -140,6 +140,21 @@ export async function reportConversion(outcome: AdOutcome): Promise<boolean> {
   return true;
 }
 
+/** Clique para fora (Instagram/WhatsApp): conta onde a pessoa tocou, atrás do mesmo consentimento. */
+export async function reportSocialClick(
+  network: "instagram" | "whatsapp",
+  placement: string,
+): Promise<void> {
+  if (!(await loadGoogleAds())) return;
+  if (!(await permitsOrdinaryAds())) return;
+  window.gtag?.("event", "social_click", {
+    send_to: GOOGLE_ADS_ID,
+    network,
+    placement,
+  });
+  window.fbq?.("trackCustom", "SocialClick", { network, placement });
+}
+
 const SIGNUP_FLAG = "beecos-ads-signup-";
 
 /** Cadastro: conta uma vez por conta neste aparelho. */

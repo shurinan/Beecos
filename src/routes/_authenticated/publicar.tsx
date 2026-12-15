@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { reportConversion } from "@/lib/google-ads";
+import { markJustPublished } from "@/lib/social";
 import { publicCity } from "@/lib/location";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -212,6 +213,7 @@ function Publicar() {
       );
     }
     void reportConversion("post");
+    markJustPublished();
     void qc.invalidateQueries();
     navigate({
       to: "/vagas/$profissao/$codigo",
