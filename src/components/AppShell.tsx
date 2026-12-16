@@ -20,7 +20,6 @@ import {
   Plus,
   Search,
   UserRound,
-  Lightbulb,
   LogIn,
   Zap,
 } from "lucide-react";
@@ -46,6 +45,7 @@ import { AssistedHelp } from "@/components/AssistedHelp";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SuggestionButton } from "@/components/SuggestionButton";
 import { isFreshAccount, reportSignupOnce, reportSocialClick } from "@/lib/google-ads";
 import { INSTAGRAM_HANDLE, instagramUrl, whatsappBeecosUrl } from "@/lib/social";
 
@@ -254,17 +254,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           )}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {userId && (
-              <Link
-                to="/sugestoes"
-                aria-label="Sugestões: mandar uma ideia"
-                title="Ideia? Manda uma sugestão"
-                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-foreground/10 sm:px-2 sm:text-sm"
-              >
-                <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="hidden min-[480px]:inline">Ideia?</span>
-              </Link>
-            )}
+            {userId && <SuggestionButton />}
             <Link
               to="/vaga-rapida"
               search={{ tipo: "prestador" }}

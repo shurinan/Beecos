@@ -83,12 +83,11 @@ export function SuggestionButton() {
         aria-label="Dar uma ideia para o Beecos"
         data-tour="ideia"
         onClick={openBox}
-        className="mx-0.5 flex items-center gap-1.5 rounded-full border-2 border-foreground bg-card py-0.5 pl-1 pr-2.5 text-sm font-bold text-foreground shadow-[2px_2px_0_0_var(--foreground)] transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none dark:border-foreground/40"
+        title="Ideia? Manda uma sugestão"
+        className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-foreground/10 sm:px-2 sm:text-sm"
       >
-        <span className="ideia-brilho flex h-6 w-6 items-center justify-center rounded-full bg-[oklch(0.93_0.12_95)] text-[oklch(0.2_0.02_260)]">
-          <Lightbulb className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-        </span>
-        <span className="max-[374px]:hidden">Ideia?</span>
+        <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <span className="hidden min-[480px]:inline">Ideia?</span>
       </button>
 
       {nudge && !open && !tourOn && (
@@ -121,7 +120,9 @@ export function SuggestionButton() {
             <DialogTitle className="font-display text-xl leading-snug">
               💡 O que deixaria o Beecos melhor?
             </DialogTitle>
-            <DialogDescription>Sua ideia vai direto para a equipe. Lemos todas.</DialogDescription>
+            <DialogDescription>
+              Sua ideia vai direto para a equipe. Só a moderação vê as sugestões.
+            </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Assunto">
             {SUGGESTION_TOPICS.map((t) => (
