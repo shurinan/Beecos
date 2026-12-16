@@ -13,7 +13,7 @@ export function useUnread(userId: string | null) {
   const { data } = useQuery({
     queryKey: unreadKey(userId),
     enabled: !!userId,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000, // tempo real invalida na hora; polling só como reserva
     queryFn: async () => {
       const { data, error } = await supabase.rpc("unread_counts");
       if (error) throw error;
@@ -185,7 +185,7 @@ export function usePresenceHeartbeat(userId: string | null) {
       if (!document.hidden) void supabase.rpc("touch_presence");
     };
     beat();
-    const timer = setInterval(beat, 60_000);
+    const timer = setInterval(beat, 5 * 60_000); // presença: 5 min basta e poupa o banco
     document.addEventListener("visibilitychange", beat);
     return () => {
       clearInterval(timer);

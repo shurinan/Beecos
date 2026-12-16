@@ -334,7 +334,7 @@ function Chat({ id }: { id: string }) {
   const { data: otherSeen } = useQuery({
     queryKey: ["presence", otherId],
     enabled: !!otherId,
-    refetchInterval: 60_000,
+    refetchInterval: 5 * 60_000, // acompanha o heartbeat de presença
     queryFn: async () => {
       const { data } = await supabase
         .from("user_presence")
@@ -346,7 +346,7 @@ function Chat({ id }: { id: string }) {
   });
   const { data: otherReadAt } = useQuery({
     queryKey: ["other-read", id],
-    refetchInterval: 30_000, // o React Query já pausa com a aba escondida e atualiza ao voltar
+    refetchInterval: 2 * 60_000, // o React Query já pausa com a aba escondida e atualiza ao voltar
     queryFn: async () => {
       const { data } = await supabase.rpc("conversation_other_read", { _conversation: id });
       return (data as string | null) ?? null;
