@@ -90,7 +90,7 @@ export function HomeBanner() {
           </picture>
         ))}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-12 pb-8 pt-10 text-white sm:px-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-white/85 drop-shadow">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-white drop-shadow">
             {slide.kicker}
           </p>
           <h1 className="text-2xl leading-tight drop-shadow sm:text-4xl">{slide.title}</h1>
@@ -101,7 +101,7 @@ export function HomeBanner() {
           type="button"
           aria-label="Foto anterior"
           onClick={() => go(index - 1)}
-          className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 active:scale-95"
+          className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 active:scale-95"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -109,7 +109,7 @@ export function HomeBanner() {
           type="button"
           aria-label="Próxima foto"
           onClick={() => go(index + 1)}
-          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 active:scale-95"
+          className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 active:scale-95"
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -119,12 +119,17 @@ export function HomeBanner() {
               key={s.image}
               type="button"
               aria-label={`Ir para a foto ${i + 1}: ${s.kicker}`}
-              aria-current={i === index}
+              aria-current={i === index ? "true" : undefined}
               onClick={() => go(i)}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                i === index ? "w-6 bg-white" : "w-2 bg-white/55 hover:bg-white/80"
-              }`}
-            />
+              className="flex h-6 min-w-6 items-center justify-center"
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-2 rounded-full transition-all duration-300 ${
+                  i === index ? "w-6 bg-white" : "w-2 bg-white/70"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

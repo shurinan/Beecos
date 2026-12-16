@@ -91,7 +91,12 @@ export function HomeProfessionals() {
   if (isLoading) {
     return (
       <section className="space-y-3" aria-busy="true">
-        <h2 className="text-xl">Profissionais disponíveis</h2>
+        <div className="space-y-1">
+          <h2 className="text-xl">Profissionais disponíveis</h2>
+          <p className="text-sm text-muted-foreground">
+            Gente pronta para trabalhar. Toque num profissional para ver os detalhes.
+          </p>
+        </div>
         <p className="sr-only">Carregando profissionais…</p>
         <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
