@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Banknote, Camera, Clock, MapPin } from "lucide-react";
 import { photoUrl, sortPhotos } from "@/lib/post-photos";
-import { useState } from "react";
-import { PostDialog, type PostWithAuthor } from "@/components/PostCard";
+import { lazy, Suspense, useState } from "react";
+import type { PostWithAuthor } from "@/components/PostCard";
 import { clickableCardHandlers } from "@/lib/clickable-card";
 import { Button } from "@/components/ui/button";
 import { timeAgo } from "@/lib/data";
@@ -11,6 +11,10 @@ import { isFilled, vacanciesLabel } from "@/lib/services";
 import type { PostSlots } from "@/lib/services-hooks";
 import { postParams } from "@/lib/urls";
 import { openPostEditor } from "@/lib/post-editor";
+
+const PostDialog = lazy(() =>
+  import("@/components/PostDialog").then((m) => ({ default: m.PostDialog })),
+);
 
 /** Card de vaga no feed de um grupo: situação, dados rápidos e as duas ações. */
 export function CommunityPostCard({
@@ -28,7 +32,12 @@ export function CommunityPostCard({
   onApply: () => void;
   busy: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const [dialogMounted, setDialogMounted] = useState(false);
+  const setOpen = (v: boolean) => {
+    if (v) setDialogMounted(true);
+    setOpenState(v);
+  };
   const filled = isFilled(slots);
   const label = vacanciesLabel(slots ?? { vacancies: post.vacancies ?? 1, taken: 0 });
   const params = post.slug
@@ -133,13 +142,17 @@ export function CommunityPostCard({
         ) : null}
       </div>
       {author && <p className="text-xs text-muted-foreground">{author}</p>}
-      <PostDialog
-        post={post}
-        slots={slots}
-        distance={distance}
-        open={open}
-        onOpenChange={setOpen}
-      />
+      {dialogMounted && (
+        <Suspense fallback={null}>
+          <PostDialog
+            post={post}
+            slots={slots}
+            distance={distance}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        </Suspense>
+      )}
     </article>
   );
 }
