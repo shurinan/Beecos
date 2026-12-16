@@ -16,7 +16,7 @@ export function ModeratorShortcut() {
   const { data: counts } = useQuery({
     queryKey: ["moderator-counts"],
     enabled: isMod === true,
-    refetchInterval: 60_000,
+    refetchInterval: 5 * 60_000,
     queryFn: async () => {
       const [reports, suggestions, verifs] = await Promise.all([
         supabase.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),

@@ -13,7 +13,7 @@ export function HoldBanner() {
   const { data: hold } = useQuery({
     queryKey: ["my-hold", userId],
     enabled: !!userId,
-    refetchInterval: 60_000,
+    refetchInterval: 5 * 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("my_hold");
       if (error) throw error;
