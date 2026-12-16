@@ -52,6 +52,7 @@ import { Route as AuthenticatedPerfilContatoRouteImport } from './routes/_authen
 import { Route as AuthenticatedPerfilVerificacaoRouteImport } from './routes/_authenticated/perfil.verificacao'
 import { Route as ServicosProfissaoIndexRouteImport } from './routes/servicos.$profissao.index'
 import { Route as ServicosProfissaoCidadeRouteImport } from './routes/servicos.$profissao.$cidade'
+import { Route as ApiPublicPainelMetricasRouteImport } from './routes/api.public.painel.metricas'
 import { Route as VagasProfissaoCodigoIndexRouteImport } from './routes/vagas.$profissao.$codigo.index'
 import { Route as AuthenticatedVagasProfissaoCodigoInteressadosRouteImport } from './routes/_authenticated/vagas.$profissao.$codigo.interessados'
 
@@ -281,6 +282,11 @@ const ServicosProfissaoCidadeRoute = ServicosProfissaoCidadeRouteImport.update({
   path: '/servicos/$profissao/$cidade',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPainelMetricasRoute = ApiPublicPainelMetricasRouteImport.update({
+  id: '/api/public/painel/metricas',
+  path: '/api/public/painel/metricas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VagasProfissaoCodigoIndexRoute =
   VagasProfissaoCodigoIndexRouteImport.update({
     id: '/vagas/$profissao/$codigo/',
@@ -337,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/conversas/': typeof AuthenticatedConversasIndexRoute
   '/perfil/': typeof AuthenticatedPerfilIndexRoute
   '/servicos/$profissao/': typeof ServicosProfissaoIndexRoute
+  '/api/public/painel/metricas': typeof ApiPublicPainelMetricasRoute
   '/vagas/$profissao/$codigo/': typeof VagasProfissaoCodigoIndexRoute
   '/vagas/$profissao/$codigo/interessados': typeof AuthenticatedVagasProfissaoCodigoInteressadosRoute
 }
@@ -382,6 +389,7 @@ export interface FileRoutesByTo {
   '/conversas': typeof AuthenticatedConversasIndexRoute
   '/perfil': typeof AuthenticatedPerfilIndexRoute
   '/servicos/$profissao': typeof ServicosProfissaoIndexRoute
+  '/api/public/painel/metricas': typeof ApiPublicPainelMetricasRoute
   '/vagas/$profissao/$codigo': typeof VagasProfissaoCodigoIndexRoute
   '/vagas/$profissao/$codigo/interessados': typeof AuthenticatedVagasProfissaoCodigoInteressadosRoute
 }
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/_authenticated/conversas/': typeof AuthenticatedConversasIndexRoute
   '/_authenticated/perfil/': typeof AuthenticatedPerfilIndexRoute
   '/servicos/$profissao/': typeof ServicosProfissaoIndexRoute
+  '/api/public/painel/metricas': typeof ApiPublicPainelMetricasRoute
   '/vagas/$profissao/$codigo/': typeof VagasProfissaoCodigoIndexRoute
   '/_authenticated/vagas/$profissao/$codigo/interessados': typeof AuthenticatedVagasProfissaoCodigoInteressadosRoute
 }
@@ -478,6 +487,7 @@ export interface FileRouteTypes {
     | '/conversas/'
     | '/perfil/'
     | '/servicos/$profissao/'
+    | '/api/public/painel/metricas'
     | '/vagas/$profissao/$codigo/'
     | '/vagas/$profissao/$codigo/interessados'
   fileRoutesByTo: FileRoutesByTo
@@ -523,6 +533,7 @@ export interface FileRouteTypes {
     | '/conversas'
     | '/perfil'
     | '/servicos/$profissao'
+    | '/api/public/painel/metricas'
     | '/vagas/$profissao/$codigo'
     | '/vagas/$profissao/$codigo/interessados'
   id:
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/_authenticated/conversas/'
     | '/_authenticated/perfil/'
     | '/servicos/$profissao/'
+    | '/api/public/painel/metricas'
     | '/vagas/$profissao/$codigo/'
     | '/_authenticated/vagas/$profissao/$codigo/interessados'
   fileRoutesById: FileRoutesById
@@ -594,6 +606,7 @@ export interface RootRouteChildren {
   VagasIndexRoute: typeof VagasIndexRoute
   ServicosProfissaoCidadeRoute: typeof ServicosProfissaoCidadeRoute
   ServicosProfissaoIndexRoute: typeof ServicosProfissaoIndexRoute
+  ApiPublicPainelMetricasRoute: typeof ApiPublicPainelMetricasRoute
   VagasProfissaoCodigoIndexRoute: typeof VagasProfissaoCodigoIndexRoute
 }
 
@@ -900,6 +913,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicosProfissaoCidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/painel/metricas': {
+      id: '/api/public/painel/metricas'
+      path: '/api/public/painel/metricas'
+      fullPath: '/api/public/painel/metricas'
+      preLoaderRoute: typeof ApiPublicPainelMetricasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vagas/$profissao/$codigo/': {
       id: '/vagas/$profissao/$codigo/'
       path: '/vagas/$profissao/$codigo'
@@ -1009,6 +1029,7 @@ const rootRouteChildren: RootRouteChildren = {
   VagasIndexRoute: VagasIndexRoute,
   ServicosProfissaoCidadeRoute: ServicosProfissaoCidadeRoute,
   ServicosProfissaoIndexRoute: ServicosProfissaoIndexRoute,
+  ApiPublicPainelMetricasRoute: ApiPublicPainelMetricasRoute,
   VagasProfissaoCodigoIndexRoute: VagasProfissaoCodigoIndexRoute,
 }
 export const routeTree = rootRouteImport
