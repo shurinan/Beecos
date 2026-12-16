@@ -79,20 +79,20 @@ afterEach(() => {
 });
 
 describe("PostCard clicável", () => {
-  it("abre o detalhe ao clicar no corpo do card", () => {
+  it("abre o detalhe ao clicar no corpo do card", async () => {
     render(<PostCard post={post} />);
     fireEvent.click(screen.getByText("Troca de disjuntores e tomadas."));
-    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+    expect(await screen.findByText("Ações do detalhe")).toBeInTheDocument();
   });
 
-  it("abre o detalhe com Enter e Espaço quando o card está focado", () => {
+  it("abre o detalhe com Enter e Espaço quando o card está focado", async () => {
     render(<PostCard post={post} />);
     const card = screen.getByRole("button", {
       name: "Ver profissional: Eletricista para reparos",
     });
     card.focus();
     fireEvent.keyDown(card, { key: "Enter" });
-    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+    expect(await screen.findByText("Ações do detalhe")).toBeInTheDocument();
 
     cleanup();
     render(<PostCard post={post} />);
@@ -101,7 +101,7 @@ describe("PostCard clicável", () => {
     });
     cardAgain.focus();
     fireEvent.keyDown(cardAgain, { key: " " });
-    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+    expect(await screen.findByText("Ações do detalhe")).toBeInTheDocument();
   });
 
   it("não abre o detalhe ao clicar no link interno do perfil", () => {
@@ -129,7 +129,7 @@ describe("PostCard clicável", () => {
 });
 
 describe("CommunityPostCard clicável", () => {
-  it("abre pelo corpo e preserva o botão Tenho interesse", () => {
+  it("abre pelo corpo e preserva o botão Tenho interesse", async () => {
     const onApply = vi.fn();
     render(
       <CommunityPostCard
@@ -147,6 +147,6 @@ describe("CommunityPostCard clicável", () => {
     expect(screen.queryByText("Ações do detalhe")).toBeNull();
 
     fireEvent.click(screen.getByText("Preciso de eletricista"));
-    expect(screen.getByText("Ações do detalhe")).toBeInTheDocument();
+    expect(await screen.findByText("Ações do detalhe")).toBeInTheDocument();
   });
 });

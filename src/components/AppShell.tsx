@@ -1,6 +1,6 @@
 import { unlockSoundOnFirstTouch } from "@/lib/sound";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { takeDestination, peekDestination } from "@/lib/after-login";
 import {
   attributionHandled,
@@ -24,8 +24,6 @@ import {
   Zap,
 } from "lucide-react";
 import { NewPostChooser, NewPostHeaderButton } from "@/components/NewPostButton";
-import { PostEditorHost } from "@/components/PostEditorHost";
-import { PremiumLimitHost } from "@/components/PremiumLimitHost";
 import { useHideOnScroll } from "@/lib/hide-on-scroll";
 import { syncPush } from "@/lib/push";
 import {
@@ -40,14 +38,31 @@ import { useAuth } from "@/lib/auth";
 import { useChatBackground, usePresenceHeartbeat, useUnread } from "@/lib/chat-hooks";
 import { useAlerts } from "@/lib/alerts";
 import { BackButton } from "@/components/BackButton";
-import { HoldBanner } from "@/components/HoldBanner";
-import { AssistedHelp } from "@/components/AssistedHelp";
-import { InstallPrompt } from "@/components/InstallPrompt";
-import { WelcomeTour } from "@/components/WelcomeTour";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SuggestionButton } from "@/components/SuggestionButton";
 import { isFreshAccount, reportSignupOnce, reportSocialClick } from "@/lib/google-ads";
 import { INSTAGRAM_HANDLE, instagramUrl, whatsappBeecosUrl } from "@/lib/social";
+
+// Fora da primeira tela: editor, limite Premium, tutorial, ajuda e convite de
+// instalar só carregam depois da página abrir (e os de logado, só para logado).
+const PostEditorHost = lazy(() =>
+  import("@/components/PostEditorHost").then((m) => ({ default: m.PostEditorHost })),
+);
+const PremiumLimitHost = lazy(() =>
+  import("@/components/PremiumLimitHost").then((m) => ({ default: m.PremiumLimitHost })),
+);
+const WelcomeTour = lazy(() =>
+  import("@/components/WelcomeTour").then((m) => ({ default: m.WelcomeTour })),
+);
+const AssistedHelp = lazy(() =>
+  import("@/components/AssistedHelp").then((m) => ({ default: m.AssistedHelp })),
+);
+const InstallPrompt = lazy(() =>
+  import("@/components/InstallPrompt").then((m) => ({ default: m.InstallPrompt })),
+);
+const HoldBanner = lazy(() =>
+  import("@/components/HoldBanner").then((m) => ({ default: m.HoldBanner })),
+);
 
 /** Liga, para quem está logado, o contador de não lidas, os avisos e o "visto por último". */
 function ChatBackground({ userId }: { userId: string }) {
@@ -304,24 +319,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="hazard-stripe h-1.5" />
       </header>
-      <AssistedHelp />
+      <Suspense fallback={null}>
+        <AssistedHelp />
+      </Suspense>
       {userId && <ChatBackground userId={userId} />}
       {/* o claimer vem antes do AfterLogin: ele lê o destino lembrado antes de ser consumido */}
       {userId && <AttributionClaimer userId={userId} />}
       {userId && <AfterLogin userId={userId} />}
       {userId && <InviteClaimer userId={userId} />}
       {userId && <SignupConversion userId={userId} />}
-      {userId && <PostEditorHost userId={userId} />}
-      {userId && <PremiumLimitHost />}
-      {userId && <WelcomeTour userId={userId} />}
+      {userId && (
+        <Suspense fallback={null}>
+          <PostEditorHost userId={userId} />
+          <PremiumLimitHost />
+          <WelcomeTour userId={userId} />
+        </Suspense>
+      )}
       <main
         id="conteudo"
         tabIndex={-1}
         className={`mx-auto w-full max-w-2xl flex-1 px-4 outline-none lg:pb-12 lg:pt-8 ${inChat ? "pb-0 pt-0" : "pb-28 pt-4"} ${wide ? "lg:max-w-[1120px]" : ""}`}
       >
         <div className={inChat ? "max-lg:hidden" : ""}>
-          <HoldBanner />
-          <InstallPrompt />
+          <Suspense fallback={null}>
+            {userId && <HoldBanner />}
+            <InstallPrompt />
+          </Suspense>
         </div>
         {children}
         <footer

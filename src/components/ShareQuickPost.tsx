@@ -1,15 +1,11 @@
-import { useState } from "react";
-import { Copy, MessageCircle, Share2, Users } from "lucide-react";
-import { toast } from "sonner";
+import { lazy, Suspense, useState } from "react";
+import { Share2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { inviteShareText, inviteShareUrl } from "@/lib/share";
+
+const ShareInviteDialog = lazy(() =>
+  import("@/components/ShareInviteDialog").then((m) => ({ default: m.ShareInviteDialog })),
+);
 
 /**
  * "Conhece quem faz bico? Chama pro Beecos": convida quem faz bico a divulgar o serviço.
@@ -26,7 +22,12 @@ export function ShareProviderInvite({
   content: string;
   variant?: "card" | "button";
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const [dialogMounted, setDialogMounted] = useState(false);
+  const setOpen = (v: boolean) => {
+    if (v) setDialogMounted(true);
+    setOpenState(v);
+  };
   const whatsappText = inviteShareText("whatsapp", content);
   const copyText = inviteShareText("copy", content);
   const copyUrl = inviteShareUrl("copy", content);
@@ -41,16 +42,6 @@ export function ShareProviderInvite({
       }
     }
     setOpen(true);
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(copyText);
-      toast.success("Link e mensagem copiados. É só colar onde quiser.");
-      setOpen(false);
-    } catch {
-      toast.error("Não foi possível copiar. Segure o dedo no link para copiar.");
-    }
   }
 
   return (
@@ -85,35 +76,17 @@ export function ShareProviderInvite({
           <Share2 className="shrink-0" /> Conhece quem faz bico? Chama pro Beecos
         </Button>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="block-card w-[calc(100%-2rem)] max-w-md">
-          <DialogHeader className="text-left">
-            <DialogTitle>Conhece quem faz bico? Chama pro Beecos</DialogTitle>
-            <DialogDescription>
-              O link cai direto no formulário de divulgar o serviço: sem cadastro, só o e-mail.
-              Quando um cliente se interessar, a pessoa recebe o aviso e conversa.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Button asChild className="w-full bg-[#25D366] text-[#0b2b16] hover:bg-[#1fbe5b]">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
-              >
-                <MessageCircle /> Enviar pelo WhatsApp
-              </a>
-            </Button>
-            <Button type="button" variant="outline" className="w-full" onClick={copy}>
-              <Copy /> Copiar link e mensagem
-            </Button>
-            <p className="selectable break-all text-center text-xs text-muted-foreground">
-              {copyUrl}
-            </p>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {dialogMounted && (
+        <Suspense fallback={null}>
+          <ShareInviteDialog
+            open={open}
+            onOpenChange={setOpen}
+            whatsappText={whatsappText}
+            copyText={copyText}
+            copyUrl={copyUrl}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

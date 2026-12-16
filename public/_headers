@@ -1,0 +1,29 @@
+/assets/*
+  cache-control: public, max-age=31536000, immutable
+
+/banners/*
+  cache-control: public, max-age=2592000
+
+/logo.svg
+  cache-control: public, max-age=2592000
+
+/favicon.svg
+  cache-control: public, max-age=2592000
+
+/favicon.ico
+  cache-control: public, max-age=2592000
+
+/icon-192.png
+  cache-control: public, max-age=2592000
+
+/icon-512.png
+  cache-control: public, max-age=2592000
+
+/icon-maskable-512.png
+  cache-control: public, max-age=2592000
+
+/apple-touch-icon.png
+  cache-control: public, max-age=2592000
+
+/badge-96.png
+  cache-control: public, max-age=2592000

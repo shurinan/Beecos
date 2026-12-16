@@ -1,29 +1,13 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useTourActive } from "@/lib/tour";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { Lightbulb, X } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth";
-import {
-  SUGGESTION_MAX,
-  SUGGESTION_TOPICS,
-  sendSuggestion,
-  shouldShowNudge,
-  suggestionErrorMessage,
-  suggestionValid,
-  markNudgeShown,
-  type SuggestionTopic,
-} from "@/lib/suggestions";
+import { shouldShowNudge, markNudgeShown } from "@/lib/suggestions";
+
+const SuggestionDialog = lazy(() =>
+  import("@/components/SuggestionDialog").then((m) => ({ default: m.SuggestionDialog })),
+);
 
 /**
  * Botão "Ideia?" no topo: abre a caixa de sugestões. As ideias chegam só à equipe.
@@ -32,10 +16,12 @@ import {
 export function SuggestionButton() {
   const { userId } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [topic, setTopic] = useState<SuggestionTopic>("Ideia nova");
-  const [busy, setBusy] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const [dialogMounted, setDialogMounted] = useState(false);
+  const setOpen = (v: boolean) => {
+    if (v) setDialogMounted(true);
+    setOpenState(v);
+  };
   const [nudge, setNudge] = useState(false);
   const tourOn = useTourActive();
 
@@ -58,22 +44,6 @@ export function SuggestionButton() {
   function openBox() {
     setNudge(false);
     setOpen(true);
-  }
-
-  async function submit() {
-    if (!userId || !suggestionValid(text)) return;
-    setBusy(true);
-    try {
-      await sendSuggestion(userId, text, topic);
-      toast.success("Ideia enviada. Obrigado por ajudar o Beecos!");
-      setText("");
-      setTopic("Ideia nova");
-      setOpen(false);
-    } catch (e) {
-      toast.error(suggestionErrorMessage(e) ?? "Não foi possível enviar. Tente de novo.");
-    } finally {
-      setBusy(false);
-    }
   }
 
   return (
@@ -114,60 +84,11 @@ export function SuggestionButton() {
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="block-card w-[calc(100%-2rem)] max-w-md">
-          <DialogHeader className="text-left">
-            <DialogTitle className="font-display text-xl leading-snug">
-              💡 O que deixaria o Beecos melhor?
-            </DialogTitle>
-            <DialogDescription>
-              Sua ideia vai direto para a equipe. Só a moderação vê as sugestões.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Assunto">
-            {SUGGESTION_TOPICS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="radio"
-                aria-checked={topic === t}
-                onClick={() => setTopic(t)}
-                className={`rounded-full border-2 border-foreground px-3 py-1 text-sm font-bold ${topic === t ? "bg-primary text-primary-foreground" : "bg-card"}`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          <Textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={SUGGESTION_MAX}
-            rows={5}
-            placeholder="Escreva aqui…"
-            aria-label="Sua ideia"
-          />
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button
-              type="button"
-              className="w-full"
-              disabled={busy || !suggestionValid(text)}
-              onClick={() => void submit()}
-            >
-              Enviar
-            </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              Quando a sua ideia entrar no app, a gente te avisa.{" "}
-              <Link
-                to="/sugestoes"
-                onClick={() => setOpen(false)}
-                className="font-bold text-foreground underline"
-              >
-                Ver minhas sugestões
-              </Link>
-            </p>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {dialogMounted && (
+        <Suspense fallback={null}>
+          <SuggestionDialog userId={userId} open={open} onOpenChange={setOpen} />
+        </Suspense>
+      )}
     </div>
   );
 }
