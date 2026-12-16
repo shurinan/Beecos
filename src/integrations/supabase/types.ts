@@ -2184,6 +2184,8 @@ export type Database = {
           body: string;
           created_at: string;
           id: string;
+          moderation_replied_at: string | null;
+          moderation_reply: string | null;
           rewarded_at: string | null;
           status: string;
           user_id: string;
@@ -2193,6 +2195,8 @@ export type Database = {
           body: string;
           created_at?: string;
           id?: string;
+          moderation_replied_at?: string | null;
+          moderation_reply?: string | null;
           rewarded_at?: string | null;
           status?: string;
           user_id: string;
@@ -2201,6 +2205,8 @@ export type Database = {
           body?: string;
           created_at?: string;
           id?: string;
+          moderation_replied_at?: string | null;
+          moderation_reply?: string | null;
           rewarded_at?: string | null;
           status?: string;
           user_id?: string;
