@@ -295,7 +295,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-tour="topo-perfil"
                 aria-label="Meu perfil"
                 title="Meu perfil"
-                className="rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2"
+                className="hidden rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2 lg:block"
               >
                 <UserRound className="h-6 w-6" aria-hidden="true" />
               </Link>
