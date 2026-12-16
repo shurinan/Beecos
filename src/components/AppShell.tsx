@@ -216,7 +216,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <BackButton />
             <Link
               to="/"
-              className="flex shrink-0 items-center gap-1.5 font-display text-xl text-primary-foreground sm:gap-2 sm:text-2xl"
+              className="flex shrink-0 items-center gap-1.5 font-display text-lg text-primary-foreground min-[420px]:text-xl sm:gap-2 sm:text-2xl"
             >
               <img src="/logo.svg" alt="" width={28} height={28} className="size-7" />
               <span>
@@ -252,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <NewPostHeaderButton />
             </nav>
           )}
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {userId && (
               <Link
                 to="/sugestoes"
@@ -261,12 +261,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-foreground/10 sm:px-2 sm:text-sm"
               >
                 <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="hidden min-[420px]:inline">Ideia?</span>
+                <span className="hidden min-[480px]:inline">Ideia?</span>
               </Link>
             )}
             <Link
               to="/vaga-rapida"
-              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-2 py-1 text-xs font-bold text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-1.5 py-1 text-xs font-bold min-[420px]:px-2 text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
             >
               <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
             </Link>
@@ -275,7 +275,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to="/avisos"
                 data-tour="sino"
                 aria-label={alertsUnread > 0 ? `Avisos, ${alertsUnread} não lidos` : "Avisos"}
-                className="relative rounded-md p-1.5 text-primary-foreground sm:p-2"
+                className="relative rounded-md p-1 text-primary-foreground sm:p-2"
               >
                 <Bell className="h-6 w-6" />
                 {alertsUnread > 0 && (
@@ -294,7 +294,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-tour="topo-perfil"
                 aria-label="Meu perfil"
                 title="Meu perfil"
-                className="rounded-md p-1.5 text-primary-foreground hover:bg-foreground/10 sm:p-2"
+                className="rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2"
               >
                 <UserRound className="h-6 w-6" aria-hidden="true" />
               </Link>
@@ -302,7 +302,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!userId && (
               <Link
                 to="/auth"
-                className="shrink-0 whitespace-nowrap rounded-md bg-primary-foreground px-3 py-1.5 text-sm font-bold text-primary"
+                className="ml-2 shrink-0 whitespace-nowrap rounded-md bg-primary-foreground px-3 py-1.5 text-sm font-bold text-primary sm:ml-3"
               >
                 Entrar
               </Link>
