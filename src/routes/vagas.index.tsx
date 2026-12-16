@@ -197,9 +197,9 @@ function Vagas() {
     setOpen(false);
   }
 
-  // Busca e lista primeiro, sempre. Assuntos, comunidades e a faixa de
-  // publicar ficam depois da lista; com busca/filtro, a contagem aparece
-  // logo abaixo da busca (resultado colado na busca, PR #140).
+  // Hierarquia da busca: abas → buscar → assunto/filtros → resultados
+  // logo abaixo (PR #140). Nada de filtro escondido no fim da página;
+  // comunidades e publicar ficam depois da lista.
   const hasSearch =
     filters.q.trim() !== "" || activeCount > 0 || areaFilter !== null || maxKm !== null;
   const resultMode = hasSearch;
@@ -214,10 +214,10 @@ function Vagas() {
         }${term ? ` para "${term}"` : ""}`
       : "";
 
-  const explorar = (
-    <section className="space-y-3">
-      <h2 className="text-xl">Procure por assunto</h2>
-      <div className="flex flex-wrap gap-2">
+  const assuntos = (
+    <section aria-label="O que você precisa?" className="space-y-2">
+      <h2 className="text-base font-bold">O que você precisa?</h2>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TOPICS.map((t) => {
           const Icon = TOPIC_ICON[t.icon];
           const on = filters.q.trim().toLowerCase() === t.q;
@@ -228,7 +228,7 @@ function Vagas() {
               onClick={() => pickTopic(on ? "" : t.q)}
               aria-pressed={on}
               className={
-                "flex min-h-10 items-center gap-1.5 rounded-full border-2 border-foreground px-3 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95 " +
+                "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground px-3 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95 " +
                 (on ? "bg-foreground text-background" : "bg-card")
               }
             >
@@ -237,25 +237,25 @@ function Vagas() {
           );
         })}
       </div>
-
-      <Link
-        to="/comunidade"
-        search={{ grupo: undefined }}
-        className="block-card flex items-start gap-3 bg-accent p-4"
-      >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
-          <Users className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 font-display">
-            Comunidades por profissão
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Grupos de pedreiros, eletricistas, diaristas e outros, com as vagas de cada área.
-          </p>
-        </div>
-      </Link>
     </section>
+  );
+
+  const comunidades = (
+    <Link
+      to="/comunidade"
+      search={{ grupo: undefined }}
+      className="block-card flex items-start gap-3 bg-accent p-4"
+    >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
+        <Users className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 font-display">Comunidades por profissão</p>
+        <p className="text-sm text-muted-foreground">
+          Grupos de pedreiros, eletricistas, diaristas e outros, com as vagas de cada área.
+        </p>
+      </div>
+    </Link>
   );
 
   const publicar = (
@@ -341,6 +341,8 @@ function Vagas() {
             )}
           </Button>
         </form>
+
+        {assuntos}
 
         {resultMode && (
           <div className="flex items-center justify-between gap-3" role="status">
@@ -565,7 +567,7 @@ function Vagas() {
       </section>
 
       {publicar}
-      {explorar}
+      {comunidades}
     </div>
   );
 }

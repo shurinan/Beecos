@@ -1,21 +1,16 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BANNER_SIZES, SLIDES, webpBase } from "@/lib/home-banner";
 
 /**
- * Banner principal da home — o espaço de destaque, trocável num lugar só.
- *
- * Hoje ele mostra quem faz o Beecos acontecer: prestadores de verdade, com o
- * slogan curto. Para divulgar um empreendimento (ou outra campanha) depois,
- * basta mexer aqui: troque `image`/`alt`/`slogan`/`sub`, ou preencha `promo`
- * para ganhar uma faixa clicável logo abaixo da foto — sem tocar no resto
- * da home. A foto fica em public/banners/ (1200x600, com os WebP ao lado).
+ * Banner principal da home — carrossel de identificação, trocável num lugar só.
+ * Prestadores brasileiros em fotos grandes (1200px, WebP leve). Troca
+ * sozinho a cada 5s, pausa ao tocar/mouse/foco, aceita setas, bolinhas e
+ * arrastar. Para divulgar um empreendimento depois, troque os slides em
+ * src/lib/home-banner.ts ou preencha `promo`.
  */
 const HOME_BANNER = {
-  image: SLIDES[0].image,
-  alt: SLIDES[0].alt,
   slogan: "Precisou? Achou. Combinou? Fechou.",
-  sub: "Profissional perto de você. Converse direto.",
-  // Divulgação futura (ex.: um empreendimento parceiro). Enquanto for null,
-  // nenhuma faixa aparece. Para usar: { label, title, text, ctaLabel, href }.
   promo: null as null | {
     label: string;
     title: string;
@@ -25,31 +20,112 @@ const HOME_BANNER = {
   },
 };
 
+const AUTOPLAY_MS = 5000;
+
 export function HomeBanner() {
-  const { image, alt, slogan, sub, promo } = HOME_BANNER;
+  const { slogan, promo } = HOME_BANNER;
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null);
+  const go = useCallback((next: number) => {
+    setIndex(((next % SLIDES.length) + SLIDES.length) % SLIDES.length);
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % SLIDES.length), AUTOPLAY_MS);
+    return () => window.clearInterval(id);
+  }, [paused]);
+
+  const slide = SLIDES[index] ?? SLIDES[0];
+
   return (
-    <section aria-label="Destaque" className="block-card overflow-hidden">
+    <section
+      aria-label="Destaque"
+      aria-roledescription="carrossel"
+      className="block-card overflow-hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={(e) => {
+        setPaused(true);
+        touchX.current = e.touches[0]!.clientX;
+      }}
+      onTouchEnd={(e) => {
+        if (touchX.current === null) return;
+        const dx = e.changedTouches[0]!.clientX - touchX.current;
+        if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        touchX.current = null;
+      }}
+    >
       <div className="relative">
-        <picture>
-          <source
-            type="image/webp"
-            srcSet={`${webpBase(image)}-640.webp 640w, ${webpBase(image)}.webp 1200w`}
-            sizes={BANNER_SIZES}
-          />
-          <img
-            src={image}
-            alt={alt}
-            width={1200}
-            height={600}
-            // a foto principal é o maior item da primeira tela: pede já
-            fetchPriority="high"
-            decoding="async"
-            className="block aspect-[2/1] w-full object-cover object-[center_30%]"
-          />
-        </picture>
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-4 pb-3 pt-10 text-white sm:px-5 sm:pb-4">
-          <h1 className="text-2xl leading-tight drop-shadow sm:text-4xl">{slogan}</h1>
-          <p className="mt-0.5 text-sm font-semibold drop-shadow sm:text-base">{sub}</p>
+        {SLIDES.map((s, i) => (
+          <picture
+            key={s.image}
+            aria-hidden={i !== index}
+            className={`transition-opacity duration-700 ${
+              i === index
+                ? "relative opacity-100"
+                : "pointer-events-none absolute inset-0 opacity-0"
+            }`}
+          >
+            <source
+              type="image/webp"
+              srcSet={`${webpBase(s.image)}-640.webp 640w, ${webpBase(s.image)}.webp 1200w`}
+              sizes={BANNER_SIZES}
+            />
+            <img
+              src={s.image}
+              alt={i === index ? s.alt : ""}
+              width={1200}
+              height={600}
+              fetchPriority={i === 0 ? "high" : "low"}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+              draggable={false}
+              className="block aspect-[2/1] w-full select-none object-cover object-[center_30%]"
+            />
+          </picture>
+        ))}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-12 pb-8 pt-10 text-white sm:px-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-white/85 drop-shadow">
+            {slide.kicker}
+          </p>
+          <h1 className="text-2xl leading-tight drop-shadow sm:text-4xl">{slide.title}</h1>
+          <p className="mt-0.5 text-sm font-semibold drop-shadow sm:text-base">{slide.text}</p>
+          <p className="sr-only">{slogan}</p>
+        </div>
+        <button
+          type="button"
+          aria-label="Foto anterior"
+          onClick={() => go(index - 1)}
+          className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 active:scale-95"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Próxima foto"
+          onClick={() => go(index + 1)}
+          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 active:scale-95"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-1.5">
+          {SLIDES.map((s, i) => (
+            <button
+              key={s.image}
+              type="button"
+              aria-label={`Ir para a foto ${i + 1}: ${s.kicker}`}
+              aria-current={i === index}
+              onClick={() => go(i)}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                i === index ? "w-6 bg-white" : "w-2 bg-white/55 hover:bg-white/80"
+              }`}
+            />
+          ))}
         </div>
       </div>
       {promo && (
