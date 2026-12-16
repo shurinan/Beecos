@@ -85,12 +85,12 @@ function Index() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Button asChild size="lg" className="h-14 border text-base font-bold sm:text-lg">
             {userId ? (
-              <Link to="/publicar" search={{ tipo: "contratar" }}>
-                <Search aria-hidden="true" /> Preciso de um profissional
+              <Link to="/publicar" search={{ tipo: "trabalhar" }}>
+                <HardHat aria-hidden="true" /> Quero clientes
               </Link>
             ) : (
-              <Link to="/vaga-rapida">
-                <Search aria-hidden="true" /> Preciso de um profissional
+              <Link to="/vaga-rapida" search={{ tipo: "prestador" }}>
+                <HardHat aria-hidden="true" /> Quero clientes
               </Link>
             )}
           </Button>
@@ -101,12 +101,12 @@ function Index() {
             className="h-14 text-base font-bold sm:text-lg"
           >
             {userId ? (
-              <Link to="/publicar" search={{ tipo: "trabalhar" }}>
-                <HardHat aria-hidden="true" /> Quero trabalhar
+              <Link to="/publicar" search={{ tipo: "contratar" }}>
+                <Search aria-hidden="true" /> Preciso de um profissional
               </Link>
             ) : (
-              <Link to="/vaga-rapida" search={{ tipo: "prestador" }}>
-                <HardHat aria-hidden="true" /> Quero trabalhar
+              <Link to="/vaga-rapida">
+                <Search aria-hidden="true" /> Preciso de um profissional
               </Link>
             )}
           </Button>
