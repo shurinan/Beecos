@@ -20,6 +20,7 @@ import {
   Plus,
   Search,
   UserRound,
+  Lightbulb,
   LogIn,
   Zap,
 } from "lucide-react";
@@ -252,14 +253,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           )}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-            {!userId && (
+            {userId && (
               <Link
-                to="/vaga-rapida"
-                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-2 py-1 text-xs font-bold text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
+                to="/sugestoes"
+                aria-label="Sugestões: mandar uma ideia"
+                title="Ideia? Manda uma sugestão"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-foreground/10 sm:px-2 sm:text-sm"
               >
-                <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
+                <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="hidden min-[420px]:inline">Ideia?</span>
               </Link>
             )}
+            <Link
+              to="/vaga-rapida"
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-2 py-1 text-xs font-bold text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
+            >
+              <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
+            </Link>
             {userId && (
               <Link
                 to="/avisos"
@@ -276,6 +286,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {alertsUnread > 99 ? "99+" : alertsUnread}
                   </span>
                 )}
+              </Link>
+            )}
+            {userId && (
+              <Link
+                to="/perfil"
+                data-tour="topo-perfil"
+                aria-label="Meu perfil"
+                title="Meu perfil"
+                className="rounded-md p-1.5 text-primary-foreground hover:bg-foreground/10 sm:p-2"
+              >
+                <UserRound className="h-6 w-6" aria-hidden="true" />
               </Link>
             )}
             {!userId && (
