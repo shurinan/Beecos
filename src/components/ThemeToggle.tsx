@@ -1,46 +1,49 @@
-import { Check, Monitor, Moon, Sun } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useTheme, type ThemePref } from "@/lib/theme";
+import { lazy, Suspense, useState } from "react";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "@/lib/theme";
 
-const OPTIONS: { value: ThemePref; label: string; icon: typeof Sun }[] = [
-  { value: "system", label: "Automático (como o aparelho)", icon: Monitor },
-  { value: "light", label: "Claro", icon: Sun },
-  { value: "dark", label: "Escuro", icon: Moon },
-];
+// O menu (Radix) só baixa no primeiro toque: o ícone no topo é leve.
+const ThemeMenu = lazy(() =>
+  import("@/components/ThemeMenu").then((m) => ({ default: m.ThemeMenu })),
+);
 
 /** Ícone de tema no topo, ao lado do sininho: escolhe entre seguir o aparelho, claro ou escuro. */
 export function ThemeToggle() {
-  const { pref, resolved, choose } = useTheme();
+  const { pref, resolved } = useTheme();
+  const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState(false);
   const Icon = resolved === "dark" ? Moon : Sun;
   const label = pref === "system" ? "Automático" : pref === "dark" ? "Escuro" : "Claro";
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`Tema do app: ${label}. Toque para mudar`}
-        title={`Tema: ${label}`}
-        className="shrink-0 rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2"
-      >
-        <Icon className="h-6 w-6" aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="bottom">
-        {OPTIONS.map(({ value, label, icon: Opt }) => (
-          <DropdownMenuItem
-            key={value}
-            onSelect={() => choose(value)}
-            className="min-h-10 gap-2"
-            aria-checked={pref === value}
+
+  if (menu) {
+    return (
+      <Suspense
+        fallback={
+          <span
+            className="shrink-0 rounded-md p-1 text-primary-foreground sm:p-2"
+            aria-hidden="true"
           >
-            <Opt className="h-4 w-4" aria-hidden="true" />
-            <span className="flex-1">{label}</span>
-            {pref === value && <Check className="h-4 w-4" aria-hidden="true" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+            <Icon className="h-6 w-6" />
+          </span>
+        }
+      >
+        <ThemeMenu open={open} onOpenChange={setOpen} />
+      </Suspense>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={`Tema do app: ${label}. Toque para mudar`}
+      title={`Tema: ${label}`}
+      className="shrink-0 rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2"
+      onClick={() => {
+        setMenu(true);
+        setOpen(true);
+      }}
+    >
+      <Icon className="h-6 w-6" aria-hidden="true" />
+    </button>
   );
 }

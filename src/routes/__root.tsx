@@ -8,15 +8,19 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
 import { saveAttributionFromSearch } from "@/lib/attribution";
 import { AppShell } from "@/components/AppShell";
-import { Toaster } from "@/components/ui/sonner";
-import { ConfirmHost } from "@/components/ConfirmHost";
+// Avisos e janela de confirmação só aparecem depois de uma ação: fora da
+// primeira carga (a fila em lib/confirm segura pedidos até a janela montar).
+const Toaster = lazy(() => import("@/components/ui/sonner").then((m) => ({ default: m.Toaster })));
+const ConfirmHost = lazy(() =>
+  import("@/components/ConfirmHost").then((m) => ({ default: m.ConfirmHost })),
+);
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { CONSENT_DEFAULTS_SCRIPT } from "@/lib/consent-defaults";
 import { CookieBanner } from "@/components/CookieBanner";
@@ -138,12 +142,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        // a folha das fontes começa a baixar junto com a página; quem aplica é o script acima
-        rel: "preload",
-        as: "style",
-        href: "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hind:wght@400;500;600;700&display=swap",
-      },
+      // sem preload da folha das fontes: no celular ela competia com a foto
+      // principal da home; o script acima já pede as fontes cedo, com swap
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     ],
   }),
@@ -181,8 +181,10 @@ function RootComponent() {
         <AppShell>
           <Outlet />
         </AppShell>
-        <Toaster />
-        <ConfirmHost />
+        <Suspense fallback={null}>
+          <Toaster />
+          <ConfirmHost />
+        </Suspense>
         <CookieBanner />
         <GoogleAdsTag />
       </AuthProvider>

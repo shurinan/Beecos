@@ -17,6 +17,17 @@ describe("confirmAction", () => {
     await expect(answer).resolves.toBe(true);
   });
 
+  it("waits for the window to mount instead of skipping the question", async () => {
+    const answer = confirmAction({
+      title: "Tem certeza que deseja apagar a conversa?",
+      confirmLabel: "Apagar",
+    });
+    render(<ConfirmHost />);
+    expect(await screen.findByText("Tem certeza que deseja apagar a conversa?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
+    await expect(answer).resolves.toBe(true);
+  });
+
   it("resolves false when the person goes back", async () => {
     render(<ConfirmHost />);
     const answer = confirmAction({ title: "Tem certeza que deseja sair?", confirmLabel: "Sair" });
