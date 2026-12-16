@@ -356,34 +356,24 @@ function QuickPostPage() {
       <Button type="submit" className="w-full" size="lg" loading={busy}>
         {prestador ? "Publicar meu anúncio" : "Publicar vaga"}
       </Button>
-      {/* caminho secundário, discreto: quem chegou aqui querendo contratar
+      {/* caminho secundário visível: quem chegou aqui querendo contratar
           (ou divulgar, vindo do formulário de cliente) troca de lado sem
-          procurar outro botão pelo site */}
-      <p className="text-center text-sm text-muted-foreground">
+          procurar outro botão pelo site, sem competir com o botão amarelo */}
+      <Button asChild variant="outline" size="lg" className="w-full bg-card/60">
         {prestador ? (
-          <>
-            Precisa de um profissional?{" "}
-            <Link
-              to="/vaga-rapida"
-              search={{ tipo: "cliente" }}
-              className="font-bold text-foreground underline"
-            >
-              Publicar vaga
-            </Link>
-          </>
+          <Link to="/vaga-rapida" search={{ tipo: "cliente" }}>
+            <span>
+              Precisa de um profissional? <strong>Publicar vaga</strong>
+            </span>
+          </Link>
         ) : (
-          <>
-            Quer divulgar seu serviço?{" "}
-            <Link
-              to="/vaga-rapida"
-              search={{ tipo: "prestador" }}
-              className="font-bold text-foreground underline"
-            >
-              Divulgar grátis
-            </Link>
-          </>
+          <Link to="/vaga-rapida" search={{ tipo: "prestador" }}>
+            <span>
+              Quer divulgar seu serviço? <strong>Divulgar grátis</strong>
+            </span>
+          </Link>
         )}
-      </p>
+      </Button>
     </form>
   );
 }
