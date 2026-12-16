@@ -22,24 +22,19 @@ const base: PlanUsage = {
 afterEach(cleanup);
 
 describe("PlanUsageCard", () => {
-  it("mostra as cotas e avisa quando resta uma de cada", () => {
+  it("mostra o uso do Grátis em uma linha e avisa quando resta uma de cada", () => {
     render(<PlanUsageCard usage={base} />);
-    expect(screen.getByText("Plano Grátis")).toBeInTheDocument();
-    expect(screen.getByText("1/2")).toBeInTheDocument();
-    expect(screen.getByText("4/5")).toBeInTheDocument();
+    expect(screen.getByText(/Plano grátis: 1 de 2 vagas/)).toBeInTheDocument();
+    expect(screen.getByText(/4 de 5 conversas neste mês/)).toBeInTheDocument();
     expect(screen.getByText("Resta 1 vaga e 1 conversa grátis neste mês.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Excluir uma vaga ou conversa não devolve o limite do mês."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: /Conversas novas/ })).toHaveAttribute(
-      "aria-valuenow",
-      "4",
-    );
+    expect(screen.getByRole("link", { name: "Ver planos" })).toBeInTheDocument();
+    // simplificação: sem medidor/barra disputando a tela
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
-  it("mostra Premium sem medidor de limite", () => {
+  it("mostra Premium em uma linha, sem limite", () => {
     render(<PlanUsageCard usage={{ ...base, premium: true, jobs: 9, chats: 20 }} />);
-    expect(screen.getByText("Plano Premium")).toBeInTheDocument();
+    expect(screen.getByText(/Plano Premium: vagas e conversas sem limite/)).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });

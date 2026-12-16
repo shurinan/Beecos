@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { openPostEditor } from "@/lib/post-editor";
 import { Button } from "@/components/ui/button";
 import { useCatalog } from "@/lib/catalog";
@@ -18,6 +18,7 @@ import { getPlanUsage } from "@/lib/plans";
 import { PlanUsageCard } from "@/components/PlanUsageCard";
 import { ShareProviderInvite } from "@/components/ShareQuickPost";
 
+/** Valores antigos mantidos: links já compartilhados (?aba=…) continuam valendo. */
 type Aba = "contratei" | "trabalhar";
 
 export const Route = createFileRoute("/_authenticated/minhas-vagas")({
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/minhas-vagas")({
       { title: "Minhas vagas — Beecos" },
       {
         name: "description",
-        content: "As vagas que você publicou, as que quer trabalhar e os seus anúncios.",
+        content: "O que você publicou e as vagas em que demonstrou interesse.",
       },
     ],
   }),
@@ -62,98 +63,84 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
-function CardShell({
-  title,
-  meta,
-  badges,
-  edit = false,
-}: {
-  title: string;
-  meta: string;
-  badges: Badge[];
-  /** Publicação minha: tocar abre o editor (lápis no lugar da setinha). */
-  edit?: boolean;
-}) {
-  return (
-    <span className="block-card flex items-center gap-3 p-3 transition-transform active:translate-x-0.5 active:translate-y-0.5">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-bold">{title}</span>
-        <span className="block truncate text-sm text-muted-foreground">{meta}</span>
-        {badges.length > 0 && (
-          <span className="mt-1.5 flex flex-wrap gap-1">
-            {badges.map((b) => (
-              <Pill key={b.text} b={b} />
-            ))}
-          </span>
-        )}
-      </span>
-      {edit ? (
-        <span className="flex flex-none flex-col items-center text-xs font-bold">
-          <Pencil className="h-5 w-5" aria-hidden="true" />
-          Editar
-        </span>
-      ) : (
-        <ChevronRight className="h-5 w-5 flex-none" aria-hidden="true" />
-      )}
-    </span>
-  );
-}
-
 function metaLine(parts: (string | null | undefined)[]) {
   return parts.filter(Boolean).join(" · ");
 }
 
-function MyPostCard({ p, profession }: { p: MyPost; profession: string | undefined }) {
+/** Título, resumo curto e situação — sem botão escondido no cartão inteiro. */
+function CardHead({ title, meta, badges }: { title: string; meta: string; badges: Badge[] }) {
   return (
-    <li className="space-y-1">
-      <button
-        type="button"
-        onClick={() => openPostEditor(p.id)}
-        aria-label={`Editar ${p.title}`}
-        className="block w-full text-left"
-      >
-        <CardShell
-          title={p.title}
-          meta={metaLine([
-            profession,
-            p.city,
-            p.kind === "available" ? "Disponível" : p.price || "a combinar",
-          ])}
-          badges={postBadges(p)}
-          edit
-        />
-      </button>
-      <div className="flex justify-end gap-4 px-1 text-sm font-bold">
-        <Link
-          to="/vagas/$profissao/$codigo/interessados"
-          params={postParams(p)}
-          className="underline"
-        >
-          Ver interessados{p.interested > 0 ? ` (${p.interested})` : ""}
+    <div className="min-w-0">
+      <p className="truncate font-bold">{title}</p>
+      <p className="truncate text-sm text-muted-foreground">{meta}</p>
+      {badges.length > 0 && (
+        <p className="mt-1.5 flex flex-wrap gap-1">
+          {badges.map((b) => (
+            <Pill key={b.text} b={b} />
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Publicação minha: um botão principal; editar/ver ficam como links pequenos. */
+function MyPostCard({ p, profession }: { p: MyPost; profession: string | undefined }) {
+  const mainLabel =
+    p.kind === "available"
+      ? `Ver quem quer contratar${p.interested > 0 ? ` (${p.interested})` : ""}`
+      : `Ver quem se interessou${p.interested > 0 ? ` (${p.interested})` : ""}`;
+  return (
+    <li className="block-card space-y-3 p-3">
+      <CardHead
+        title={p.title}
+        meta={metaLine([
+          profession,
+          p.city,
+          p.kind === "available" ? "Disponível" : p.price || "a combinar",
+        ])}
+        badges={postBadges(p)}
+      />
+      <Button asChild className="w-full">
+        <Link to="/vagas/$profissao/$codigo/interessados" params={postParams(p)}>
+          {mainLabel}
         </Link>
+      </Button>
+      <p className="flex justify-center gap-4 text-sm font-bold">
+        <button type="button" className="underline" onClick={() => openPostEditor(p.id)}>
+          Editar
+        </button>
         <Link to="/vagas/$profissao/$codigo" params={postParams(p)} className="underline">
           Ver como os outros veem
         </Link>
-      </div>
+      </p>
     </li>
   );
 }
 
+/** Vaga de outra pessoa: a ação principal é conversar. */
 function InterestCard({ i, profession }: { i: MyInterest; profession: string | undefined }) {
   const owner = i.owner.full_name || "Quem publicou";
   return (
-    <li>
-      <Link
-        to="/conversas/$slug"
-        params={{ slug: profileParam({ id: i.owner.id, slug: i.owner.slug }) }}
-        className="block"
-      >
-        <CardShell
-          title={i.post.title}
-          meta={metaLine([owner, profession, i.post.city, i.post.price || "a combinar"])}
-          badges={[interestBadge(i)]}
-        />
-      </Link>
+    <li className="block-card space-y-3 p-3">
+      <CardHead
+        title={i.post.title}
+        meta={metaLine([owner, profession, i.post.city, i.post.price || "a combinar"])}
+        badges={[interestBadge(i)]}
+      />
+      <Button asChild className="w-full">
+        <Link
+          to="/conversas/$slug"
+          params={{ slug: profileParam({ id: i.owner.id, slug: i.owner.slug }) }}
+        >
+          Conversar
+        </Link>
+      </Button>
+      <p className="text-center text-sm font-bold">
+        <Link to="/vagas/$profissao/$codigo" params={postParams(i.post)} className="underline">
+          Ver a vaga
+        </Link>
+      </p>
     </li>
   );
 }
@@ -162,7 +149,7 @@ function Empty({ text, cta, onCta }: { text: string; cta: string; onCta: () => v
   return (
     <div className="rounded-lg border-2 border-dashed border-foreground/40 p-4 text-center">
       <p className="text-sm text-muted-foreground">{text}</p>
-      <Button type="button" size="sm" className="mt-3" onClick={onCta}>
+      <Button type="button" className="mt-3 w-full sm:w-auto" onClick={onCta}>
         <Plus /> {cta}
       </Button>
     </div>
@@ -183,9 +170,9 @@ function MinhasVagas() {
   const publish = (tipo: "contratar" | "trabalhar") =>
     void navigate({ to: "/publicar", search: { tipo } });
 
-  const tabs: { id: Aba; label: string; hint: string }[] = [
-    { id: "contratei", label: "Contratei", hint: "vagas que ofereci" },
-    { id: "trabalhar", label: "Quero trabalhar", hint: "meus interesses" },
+  const tabs: { id: Aba; label: string }[] = [
+    { id: "contratei", label: "Publiquei" },
+    { id: "trabalhar", label: "Me interessei" },
   ];
 
   const openJobs = data?.jobs.filter((p) => isOpen(p)) ?? [];
@@ -210,16 +197,13 @@ function MinhasVagas() {
               onClick={() =>
                 void navigate({ to: "/minhas-vagas", search: { aba: t.id }, replace: true })
               }
-              className={`flex-1 px-2 py-2 text-center font-bold leading-tight ${on ? "bg-foreground text-primary dark:text-background" : ""}`}
+              className={`min-h-11 flex-1 px-2 py-2 text-center font-bold leading-tight ${on ? "bg-foreground text-primary dark:text-background" : ""}`}
             >
               {t.label}
-              <span className="block text-xs font-semibold opacity-75">{t.hint}</span>
             </button>
           );
         })}
       </div>
-
-      <PlanUsageCard usage={usage} />
 
       {isLoading && <p className="py-8 text-center text-muted-foreground">Carregando…</p>}
       {isError && (
@@ -231,28 +215,70 @@ function MinhasVagas() {
 
       {data && aba === "contratei" && (
         <div role="tabpanel">
-          {data.jobs.length === 0 ? (
-            <div className="mt-4">
+          {data.jobs.length === 0 && data.ads.length === 0 ? (
+            <div className="mt-4 space-y-3">
               <Empty
-                text="Você ainda não publicou nenhuma vaga."
+                text="Você ainda não publicou nada."
                 cta="Contratar um profissional"
                 onCta={() => publish("contratar")}
               />
+              <p className="text-center text-sm font-bold">
+                <button type="button" className="underline" onClick={() => publish("trabalhar")}>
+                  Ou oferecer um serviço
+                </button>
+              </p>
             </div>
           ) : (
             <>
-              {openJobs.length > 0 && <Label>Abertas · {openJobs.length}</Label>}
-              <ul className="space-y-2.5">
-                {openJobs.map((p) => (
-                  <MyPostCard key={p.id} p={p} profession={prof(p.profession_id)} />
-                ))}
-              </ul>
-              {doneJobs.length > 0 && <Label>Encerradas · {doneJobs.length}</Label>}
-              <ul className="space-y-2.5">
-                {doneJobs.map((p) => (
-                  <MyPostCard key={p.id} p={p} profession={prof(p.profession_id)} />
-                ))}
-              </ul>
+              {data.jobs.length > 0 && (
+                <>
+                  {openJobs.length > 0 && <Label>Abertas · {openJobs.length}</Label>}
+                  <ul className="space-y-2.5">
+                    {openJobs.map((p) => (
+                      <MyPostCard key={p.id} p={p} profession={prof(p.profession_id)} />
+                    ))}
+                  </ul>
+                  {doneJobs.length > 0 && <Label>Encerradas · {doneJobs.length}</Label>}
+                  <ul className="space-y-2.5">
+                    {doneJobs.map((p) => (
+                      <MyPostCard key={p.id} p={p} profession={prof(p.profession_id)} />
+                    ))}
+                  </ul>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-4 w-full"
+                    onClick={() => publish("contratar")}
+                  >
+                    <Plus /> Publicar outra vaga
+                  </Button>
+                </>
+              )}
+              <Label>Meus anúncios de serviço · {data.ads.length}</Label>
+              {data.ads.length === 0 ? (
+                <Empty
+                  text="Anuncie que você está disponível para quem quer contratar."
+                  cta="Oferecer um serviço"
+                  onCta={() => publish("trabalhar")}
+                />
+              ) : (
+                <>
+                  <ul className="space-y-2.5">
+                    {data.ads.map((p) => (
+                      <MyPostCard key={p.id} p={p} profession={prof(p.profession_id)} />
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-center text-sm font-bold">
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => publish("trabalhar")}
+                    >
+                      Oferecer outro serviço
+                    </button>
+                  </p>
+                </>
+              )}
             </>
           )}
         </div>
@@ -260,44 +286,32 @@ function MinhasVagas() {
 
       {data && aba === "trabalhar" && (
         <div role="tabpanel">
-          <Label>Vagas em que tenho interesse · {data.interests.length}</Label>
           {data.interests.length === 0 ? (
-            <div className="rounded-lg border-2 border-dashed border-foreground/40 p-4 text-center">
+            <div className="mt-4 rounded-lg border-2 border-dashed border-foreground/40 p-4 text-center">
               <p className="text-sm text-muted-foreground">
                 Quando você tocar em “Tenho interesse” numa vaga, ela aparece aqui.
               </p>
-              <Button asChild size="sm" variant="outline" className="mt-3">
+              <Button asChild className="mt-3 w-full sm:w-auto">
                 <Link to="/vagas" search={{ q: undefined, tipo: "vagas" }}>
                   Procurar vagas
                 </Link>
               </Button>
             </div>
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="mt-4 space-y-2.5">
               {data.interests.map((i) => (
                 <InterestCard key={i.post.id} i={i} profession={prof(i.post.profession_id)} />
               ))}
             </ul>
           )}
-          <Label>Meus anúncios de serviço · {data.ads.length}</Label>
-          {data.ads.length === 0 ? (
-            <Empty
-              text="Anuncie que você está disponível: o anúncio fica na vitrine para quem quer contratar."
-              cta="Oferecer um serviço"
-              onCta={() => publish("trabalhar")}
-            />
-          ) : (
-            <ul className="space-y-2.5">
-              {data.ads.map((p) => (
-                <MyPostCard key={p.id} p={p} profession={prof(p.profession_id)} />
-              ))}
-            </ul>
-          )}
-          <div className="mt-5">
-            <ShareProviderInvite content="minhas-vagas" />
-          </div>
         </div>
       )}
+
+      {/* plano e convite no fim, sem disputar com as vagas */}
+      <div className="space-y-4 pt-2">
+        <PlanUsageCard usage={usage} />
+        <ShareProviderInvite content="minhas-vagas" variant="button" />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { unlockSoundOnFirstTouch } from "@/lib/sound";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { takeDestination, peekDestination } from "@/lib/after-login";
 import {
   attributionHandled,
@@ -14,17 +14,16 @@ import {
 } from "@/lib/attribution";
 import {
   Bell,
-  Briefcase,
-  ClipboardList,
   Home,
   Instagram,
   MessageCircle,
+  Plus,
+  Search,
   UserRound,
   LogIn,
-  Users,
   Zap,
 } from "lucide-react";
-import { NewPostFab, NewPostHeaderButton } from "@/components/NewPostButton";
+import { NewPostChooser, NewPostHeaderButton } from "@/components/NewPostButton";
 import { PostEditorHost } from "@/components/PostEditorHost";
 import { PremiumLimitHost } from "@/components/PremiumLimitHost";
 import { useHideOnScroll } from "@/lib/hide-on-scroll";
@@ -40,15 +39,11 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useChatBackground, usePresenceHeartbeat, useUnread } from "@/lib/chat-hooks";
 import { useAlerts } from "@/lib/alerts";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { SuggestionButton } from "@/components/SuggestionButton";
 import { BackButton } from "@/components/BackButton";
-import { PRIVACY_CONTACT_EMAIL } from "@/lib/legal";
 import { HoldBanner } from "@/components/HoldBanner";
 import { AssistedHelp } from "@/components/AssistedHelp";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { WelcomeTour } from "@/components/WelcomeTour";
-import { openCookieSettings } from "@/components/CookieBanner";
 import { isFreshAccount, reportSignupOnce, reportSocialClick } from "@/lib/google-ads";
 import { INSTAGRAM_HANDLE, instagramUrl, whatsappBeecosUrl } from "@/lib/social";
 
@@ -164,28 +159,17 @@ const DESKTOP_LINKS = [
   { to: "/", label: "Início", tour: "d-inicio", props: { to: "/" } },
   {
     to: "/vagas",
-    label: "Vagas",
+    label: "Procurar",
     tour: "d-vagas",
     props: { to: "/vagas", search: { q: undefined, tipo: "trabalhadores" } },
   },
-  {
-    to: "/comunidade",
-    label: "Comunidade",
-    tour: "d-comunidade",
-    props: { to: "/comunidade", search: { grupo: undefined } },
-  },
-  {
-    to: "/minhas-vagas",
-    label: "Minhas vagas",
-    tour: "d-minhas",
-    props: { to: "/minhas-vagas", search: { aba: "contratei" } },
-  },
   { to: "/conversas", label: "Conversas", tour: "d-conversas", props: { to: "/conversas" } },
-  { to: "/perfil", label: "Meu perfil", tour: "d-perfil", props: { to: "/perfil" } },
+  { to: "/perfil", label: "Perfil", tour: "d-perfil", props: { to: "/perfil" } },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
+  const [publishOpen, setPublishOpen] = useState(false);
   useEffect(() => unlockSoundOnFirstTouch(), []);
   const { total: unread } = useUnread(userId);
   const { unread: alertsUnread } = useAlerts(userId);
@@ -215,8 +199,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     (path === "/ajuda" && !!userId);
   // no celular, a conversa aberta ocupa a tela toda (sem menu inferior), como no WhatsApp
   const inChat = /^\/conversas\/[^/]+/.test(path);
-  // escrevendo ou revisando artigo: o "+" sairia em cima dos botões de enviar/publicar
-  const writing = path.startsWith("/escrever/") || path === "/revisar-artigos";
   // o menu de baixo some ao rolar a página para baixo e volta ao puxar para cima
   const navHidden = useHideOnScroll(!!userId && !inChat, path);
   return (
@@ -278,8 +260,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
               </Link>
             )}
-            <ThemeToggle />
-            {userId && <SuggestionButton />}
             {userId && (
               <Link
                 to="/avisos"
@@ -296,17 +276,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {alertsUnread > 99 ? "99+" : alertsUnread}
                   </span>
                 )}
-              </Link>
-            )}
-            {userId && (
-              <Link
-                to="/perfil"
-                data-tour="m-perfil"
-                aria-label="Meu perfil"
-                className="rounded-full border-2 border-foreground bg-card p-1 text-foreground lg:hidden"
-                activeProps={{ className: "bg-foreground! text-primary!" }}
-              >
-                <UserRound className="h-5 w-5" />
               </Link>
             )}
             {!userId && (
@@ -341,10 +310,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           <InstallPrompt />
         </div>
         {children}
-        <p
+        <footer
           className={`mt-8 text-center text-xs text-muted-foreground ${inChat ? "max-lg:hidden" : ""}`}
         >
-          <span className="mb-2 flex items-center justify-center gap-3">
+          <nav aria-label="Rodapé" className="flex flex-wrap items-center justify-center gap-x-4">
+            <a
+              href={whatsappBeecosUrl()}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => void reportSocialClick("whatsapp", "rodape")}
+              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
+            >
+              <MessageCircle className="h-4 w-4 text-[#1faa55]" aria-hidden="true" /> WhatsApp
+            </a>
             <a
               href={instagramUrl("rodape")}
               target="_blank"
@@ -355,146 +333,109 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Instagram className="h-4 w-4 text-[#d62976]" aria-hidden="true" /> Instagram @
               {INSTAGRAM_HANDLE}
             </a>
-            <a
-              href={whatsappBeecosUrl()}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => void reportSocialClick("whatsapp", "rodape")}
-              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
-            >
-              <MessageCircle className="h-4 w-4 text-[#1faa55]" aria-hidden="true" /> WhatsApp
-            </a>
-          </span>
-          <Link to="/plano" className="inline-block py-1 underline">
-            Planos
-          </Link>{" "}
-          ·{" "}
-          <Link to="/servicos" className="inline-block py-1 underline">
-            Serviços
-          </Link>{" "}
-          ·{" "}
-          <Link to="/blog" search={{ assunto: undefined }} className="inline-block py-1 underline">
-            Blog
-          </Link>{" "}
-          ·{" "}
-          <Link to="/ajuda" className="inline-block py-1 underline">
-            Ajuda
-          </Link>{" "}
-          ·{" "}
-          <Link to="/termos" className="inline-block py-1 underline">
-            Termos
-          </Link>{" "}
-          ·{" "}
-          <Link to="/privacidade" className="inline-block py-1 underline">
-            Privacidade
-          </Link>{" "}
-          ·{" "}
-          <button
-            type="button"
-            onClick={openCookieSettings}
-            className="inline-block py-1 underline"
-          >
-            Cookies
-          </button>
-          <span className="mx-auto mt-2 block max-w-md">
-            O Beecos conecta pessoas. Não emprega ninguém, não garante clientes nem serviços e não
-            recebe o pagamento do serviço: vocês combinam tudo direto.
-          </span>
-          <span className="mt-1 block">
-            Contato: <span className="selectable">{PRIVACY_CONTACT_EMAIL}</span>
-          </span>
-        </p>
+            <Link to="/ajuda" className="inline-block py-1 underline">
+              Ajuda
+            </Link>
+            <Link to="/termos" className="inline-block py-1 underline">
+              Termos
+            </Link>
+            <Link to="/privacidade" className="inline-block py-1 underline">
+              Privacidade
+            </Link>
+          </nav>
+          <p className="mx-auto mt-2 max-w-md">
+            O Beecos conecta pessoas: não emprega ninguém e não recebe o pagamento do serviço. Vocês
+            combinam tudo direto.
+          </p>
+        </footer>
       </main>
-      {userId && !inChat && !writing && <NewPostFab hidden={navHidden} />}
-      {userId ? (
-        <nav
-          className={`fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-background transition-transform duration-200 lg:hidden ${inChat ? "hidden" : ""} ${navHidden ? "translate-y-[calc(100%+2.5rem)]" : ""}`}
-        >
-          <div className="mx-auto flex max-w-2xl">
-            <Link to="/" className={item} activeProps={active} activeOptions={{ exact: true }}>
-              <span className={bub}>
-                <Home className="h-5 w-5" />
-              </span>{" "}
-              Início
-            </Link>
-            <Link
-              to="/vagas"
-              search={{ q: undefined, tipo: "trabalhadores" }}
-              data-tour="m-vagas"
-              className={item}
-              activeProps={active}
+      {userId && <NewPostChooser open={publishOpen} onOpenChange={setPublishOpen} />}
+      <nav
+        aria-label="Menu"
+        className={`fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-background transition-transform duration-200 lg:hidden ${inChat ? "hidden" : ""} ${navHidden ? "translate-y-[calc(100%+2.5rem)]" : ""}`}
+      >
+        <div className="mx-auto flex max-w-2xl">
+          <Link to="/" className={item} activeProps={active} activeOptions={{ exact: true }}>
+            <span className={bub}>
+              <Home className="h-5 w-5" />
+            </span>{" "}
+            Início
+          </Link>
+          <Link
+            to="/vagas"
+            search={{ q: undefined, tipo: "trabalhadores" }}
+            data-tour="m-vagas"
+            className={item}
+            activeProps={active}
+          >
+            <span className={bub}>
+              <Search className="h-5 w-5" />
+            </span>{" "}
+            Procurar
+          </Link>
+          {userId ? (
+            <button
+              type="button"
+              onClick={() => setPublishOpen(true)}
+              aria-label="Publicar: contratar ou oferecer serviço"
+              data-ajuda="Publicar"
+              data-tour="publicar-fab"
+              className="group relative -mt-6 flex flex-1 flex-col items-center gap-0.5 text-xs font-bold text-foreground"
             >
-              <span className={bub}>
-                <Briefcase className="h-5 w-5" />
-              </span>{" "}
-              Vagas
-            </Link>
-            <Link
-              to="/comunidade"
-              search={{ grupo: undefined }}
-              aria-label="Comunidade"
-              data-tour="m-comunidade"
-              className="group relative -mt-7 flex flex-1 flex-col items-center gap-0.5 text-xs font-bold text-foreground"
-            >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-foreground bg-primary text-primary-foreground shadow-md transition-shadow duration-150 group-hover:shadow-lg group-active:scale-95">
-                <Users className="h-8 w-8" />
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-foreground bg-primary text-primary-foreground shadow-block transition-transform duration-150 group-active:scale-95">
+                <Plus className="h-7 w-7" strokeWidth={2.75} aria-hidden="true" />
               </span>
-              Comunidade
-            </Link>
-            {userId ? (
-              <>
-                <Link
-                  to="/minhas-vagas"
-                  search={{ aba: "contratei" }}
-                  data-tour="m-minhas"
-                  className={item + " text-center leading-tight"}
-                  activeProps={active}
-                  activeOptions={{ includeSearch: false }}
-                >
-                  <span className={bub}>
-                    <ClipboardList className="h-5 w-5" />
-                  </span>
-                  Minhas vagas
-                </Link>
-                <Link to="/conversas" data-tour="m-conversas" className={item} activeProps={active}>
-                  <span className={bub + " relative"}>
-                    <MessageCircle className="h-5 w-5" />
-                    {unread > 0 && (
-                      <span
-                        key={unread}
-                        aria-label={`${unread} mensagens não lidas`}
-                        className="badge-pop absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full border border-foreground bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground"
-                      >
-                        {unread > 99 ? "99+" : unread}
-                      </span>
-                    )}
-                  </span>
-                  Conversas
-                </Link>
-              </>
-            ) : (
-              <Link to="/auth" className={item} activeProps={active}>
-                <span className={bub}>
-                  <LogIn className="h-5 w-5" />
-                </span>{" "}
-                Entrar
-              </Link>
-            )}
-          </div>
-        </nav>
-      ) : (
-        <nav className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-background lg:hidden">
-          <div className="mx-auto max-w-2xl p-3">
+              Publicar
+            </button>
+          ) : (
             <Link
-              to="/auth"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-foreground bg-primary font-bold text-primary-foreground shadow-block"
+              to="/vaga-rapida"
+              aria-label="Publicar uma vaga rápida, sem cadastro"
+              className="group relative -mt-6 flex flex-1 flex-col items-center gap-0.5 text-xs font-bold text-foreground"
             >
-              <LogIn className="h-5 w-5" />
-              Entrar ou criar conta
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-foreground bg-primary text-primary-foreground shadow-block transition-transform duration-150 group-active:scale-95">
+                <Plus className="h-7 w-7" strokeWidth={2.75} aria-hidden="true" />
+              </span>
+              Publicar
             </Link>
-          </div>
-        </nav>
-      )}
+          )}
+          <Link
+            to={userId ? "/conversas" : "/auth"}
+            data-tour="m-conversas"
+            className={item}
+            activeProps={active}
+          >
+            <span className={bub + " relative"}>
+              <MessageCircle className="h-5 w-5" />
+              {unread > 0 && (
+                <span
+                  key={unread}
+                  aria-label={`${unread} mensagens não lidas`}
+                  className="badge-pop absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full border border-foreground bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground"
+                >
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </span>
+            Conversas
+          </Link>
+          {userId ? (
+            <Link to="/perfil" data-tour="m-perfil" className={item} activeProps={active}>
+              <span className={bub}>
+                <UserRound className="h-5 w-5" />
+              </span>{" "}
+              Perfil
+            </Link>
+          ) : (
+            <Link to="/auth" className={item} activeProps={active}>
+              <span className={bub}>
+                <LogIn className="h-5 w-5" />
+              </span>{" "}
+              Entrar
+            </Link>
+          )}
+        </div>
+      </nav>
     </div>
   );
 }

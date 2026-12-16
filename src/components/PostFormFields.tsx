@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, Crown, Lock, X } from "lucide-react";
+import { Camera, ChevronDown, Crown, Lock, X } from "lucide-react";
 import { maxPhotos, photoError, photosLeft, photoUrl } from "@/lib/post-photos";
 import { Link } from "@tanstack/react-router";
 import { PostCard } from "@/components/PostCard";
@@ -28,6 +28,8 @@ export function PostFormFields({
   minVacancies = 1,
   lookup = lookupCep,
   premium = false,
+  moreOptions,
+  startMoreOpen = false,
 }: {
   draft: PostDraft;
   onChange: (next: PostDraft) => void;
@@ -38,8 +40,24 @@ export function PostFormFields({
   lookup?: typeof lookupCep;
   /** Premium destaca a vaga na lista e mostra mais fotos. */
   premium?: boolean;
+  /** Campos extras da tela de publicar (prazo, canal), dentro de "Mais opções". */
+  moreOptions?: React.ReactNode;
+  /** Abre "Mais opções" de cara (ex.: canal já escolhido pelo link). */
+  startMoreOpen?: boolean;
 }) {
   const job = draft.kind === "job";
+  // "Mais opções" já abre se algo de lá veio preenchido (editar, rascunho salvo)
+  const [moreOpen, setMoreOpen] = useState(
+    () =>
+      startMoreOpen ||
+      !!draft.description.trim() ||
+      draft.vacancies > 1 ||
+      !!draft.look.coverColor ||
+      !!draft.look.icon ||
+      draft.look.urgent ||
+      draft.look.negotiable ||
+      draft.look.highlight,
+  );
 
   async function findPlace() {
     if (!isValidCep(draft.cep) || draft.place) return;
@@ -91,16 +109,19 @@ export function PostFormFields({
 
   return (
     <>
+      <h2 className="text-lg font-extrabold">
+        {job ? "O que você precisa?" : "O que você oferece?"}
+      </h2>
       <CatalogPicker
         catalog={catalog}
         value={draft.pick}
         onChange={(pick) => onChange({ ...draft, pick })}
         multipleServices={false}
-        professionLabel={job ? "Que profissional você procura?" : "Qual é a sua profissão?"}
-        servicesLabel={job ? "Qual serviço?" : "Qual serviço você oferece?"}
+        professionLabel={job ? "Que profissional?" : "Sua profissão"}
+        servicesLabel="Qual serviço?"
       />
       <div className="space-y-1">
-        <Label htmlFor={`${idPrefix}-title`}>Título</Label>
+        <Label htmlFor={`${idPrefix}-title`}>Resuma em uma frase</Label>
         <Input
           id={`${idPrefix}-title`}
           required
@@ -112,21 +133,9 @@ export function PostFormFields({
           onChange={(e) => onChange({ ...draft, title: e.target.value })}
         />
       </div>
-      <Textarea
-        aria-label="Detalhes"
-        placeholder="Detalhes: o que precisa, quando, onde…"
-        value={draft.description}
-        maxLength={MAX_DESCRIPTION}
-        rows={5}
-        onChange={(e) => onChange({ ...draft, description: e.target.value })}
-      />
-      <p className="-mt-2 text-right text-xs text-muted-foreground" aria-live="polite">
-        {draft.description.length}/{MAX_DESCRIPTION}
-      </p>
+      <h2 className="pt-2 text-lg font-extrabold">Onde?</h2>
       <div className="space-y-1">
-        <Label htmlFor={`${idPrefix}-cep`}>
-          {job ? "CEP de onde o serviço será feito" : "Seu CEP (opcional)"}
-        </Label>
+        <Label htmlFor={`${idPrefix}-cep`}>{job ? "CEP do serviço" : "Seu CEP (opcional)"}</Label>
         <Input
           id={`${idPrefix}-cep`}
           inputMode="numeric"
@@ -137,298 +146,336 @@ export function PostFormFields({
           onBlur={findPlace}
         />
         <p className="text-xs text-muted-foreground">
-          {draft.place ? `${draft.place.city} - ${draft.place.state}. ` : ""}O CEP fica oculto: só
-          serve para calcular a distância até quem procura.
+          {draft.place ? `${draft.place.city} - ${draft.place.state}. ` : ""}O CEP não aparece: só
+          mede a distância.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-city`}>Cidade</Label>
         <Input
-          aria-label="Cidade"
-          placeholder="Cidade"
+          id={`${idPrefix}-city`}
+          placeholder="Ex: Itaquaquecetuba - SP"
           value={draft.city}
           onChange={(e) => onChange({ ...draft, city: e.target.value })}
         />
-        <Input
-          aria-label="Valor"
-          placeholder="Valor (ex: R$150/dia)"
-          value={draft.price}
-          onChange={(e) => onChange({ ...draft, price: e.target.value })}
-        />
       </div>
-      {job && (
-        <div>
-          <Label htmlFor={`${idPrefix}-vacancies`}>Quantas pessoas você precisa?</Label>
-          <Input
-            id={`${idPrefix}-vacancies`}
-            type="number"
-            inputMode="numeric"
-            min={Math.max(1, minVacancies)}
-            max={20}
-            value={draft.vacancies}
-            onChange={(e) =>
-              onChange({ ...draft, vacancies: clampVacancies(Number(e.target.value)) })
-            }
-          />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Você escolhe quem fica com cada vaga entre os interessados.
-            {minVacancies > 0 && ` Já ocupadas: ${minVacancies}.`}
-          </p>
-        </div>
-      )}
-      <section
-        className="space-y-4 rounded-xl border-2 border-foreground/15 bg-muted/40 p-3"
-        aria-label="Personalizar a vaga"
-      >
-        <h3 className="text-base font-extrabold">Personalizar {job ? "a vaga" : "o anúncio"}</h3>
-        <div className="pointer-events-none select-none" aria-hidden="true">
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Prévia
-          </p>
-          <PostCard
-            post={{
-              id: "preview",
-              kind: draft.kind,
-              title: draft.title || (job ? "Título da vaga" : "Título do anúncio"),
-              description: draft.description,
-              city: draft.city,
-              price: draft.price,
-              created_at: new Date().toISOString(),
-              user_id: "preview",
-              vacancies: draft.vacancies,
-              premium,
-              cover_color: look.coverColor,
-              cover_icon: look.icon,
-              urgent: job && look.urgent,
-              negotiable: job && look.negotiable,
-              highlight: look.highlight,
-              professions: profession ? { name: profession.name } : null,
-              services: service ? { name: service.name } : null,
-              profiles: null,
-            }}
-            photoUrls={[...keptUrls, ...addedUrls]}
-          />
-        </div>
-        <fieldset>
-          <legend className="mb-1.5 text-sm font-bold">
-            Cor da capa <span className="font-normal text-muted-foreground">· Grátis</span>
-          </legend>
-          <div className="flex flex-wrap gap-2.5">
-            {COVER_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={`Cor ${c}`}
-                aria-pressed={chosenCover === c}
-                onClick={() => setLook({ coverColor: c })}
-                className={
-                  COVER_BG +
-                  " " +
-                  sw +
-                  (chosenCover === c
-                    ? "border-foreground shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--foreground)]"
-                    : "border-foreground/30")
-                }
-                style={coverVars(c)}
-              />
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-1.5 text-sm font-bold">
-            Ícone{" "}
-            <span className="font-normal text-muted-foreground">
-              · Grátis · padrão: o da profissão
-            </span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
+      <h2 className="pt-2 text-lg font-extrabold">
+        {job ? "Quanto paga?" : "Quanto cobra?"}{" "}
+        <span className="text-sm font-semibold text-muted-foreground">(pode deixar vazio)</span>
+      </h2>
+      <Input
+        aria-label={job ? "Quanto paga" : "Quanto cobra"}
+        placeholder="Ex: R$ 150/dia ou a combinar"
+        value={draft.price}
+        onChange={(e) => onChange({ ...draft, price: e.target.value })}
+      />
+      <fieldset className="space-y-2">
+        <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-bold">
+          <Camera className="h-4 w-4" aria-hidden="true" />
+          Fotos do serviço{" "}
+          <span className="font-normal text-muted-foreground">
+            · {premium ? "Premium" : "Grátis"} · até {photoLimit}
+          </span>
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {photos.kept.map((p, i) => (
+            <Thumb
+              key={p.id}
+              url={keptUrls[i]!}
+              label={`Tirar a foto ${i + 1}`}
+              onRemove={() =>
+                onChange({
+                  ...draft,
+                  photos: {
+                    ...photos,
+                    kept: photos.kept.filter((x) => x.id !== p.id),
+                    removed: [...photos.removed, p],
+                  },
+                })
+              }
+            />
+          ))}
+          {photos.added.map((f, i) => (
+            <Thumb
+              key={addedUrls[i]}
+              url={addedUrls[i]!}
+              label={`Tirar a foto nova ${i + 1}`}
+              onRemove={() =>
+                onChange({
+                  ...draft,
+                  photos: { ...photos, added: photos.added.filter((x) => x !== f) },
+                })
+              }
+            />
+          ))}
+          {left > 0 && (
             <button
               type="button"
-              aria-pressed={look.icon === null}
-              onClick={() => setLook({ icon: null })}
-              className={
-                "rounded-lg border-2 px-2.5 py-1.5 text-xs font-bold " +
-                (look.icon === null ? "border-foreground bg-primary" : "border-foreground/30")
-              }
+              onClick={() => photoInput.current?.click()}
+              className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-foreground/50 text-xs font-bold hover:bg-foreground/[0.05]"
             >
-              Padrão
+              <Camera className="h-5 w-5" aria-hidden="true" />
+              Adicionar
             </button>
-            {LOOK_ICONS.map(({ key, label, Icon }) => (
-              <button
-                key={key}
-                type="button"
-                aria-label={label}
-                aria-pressed={look.icon === key}
-                onClick={() => setLook({ icon: key })}
-                className={
-                  "flex h-9 w-9 items-center justify-center rounded-lg border-2 " +
-                  (look.icon === key ? "border-foreground bg-primary" : "border-foreground/30")
-                }
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="space-y-2">
-          <legend className="mb-1.5 text-sm font-bold">Selos</legend>
-          {job && (
-            <>
-              <LookToggle
-                label="Urgente"
-                hint={
-                  premium
-                    ? "Incluído no Premium"
-                    : look.urgent
-                      ? "Já pago nesta vaga"
-                      : `${URGENT_PRICE} por vaga · pague na vaga publicada`
-                }
-                {...(premium || look.urgent
-                  ? {}
-                  : { icon: <Lock className="h-4 w-4" aria-hidden="true" /> })}
-                checked={look.urgent}
-                disabled={!premium}
-                onChange={(v) => setLook({ urgent: v })}
-              />
-              <LookToggle
-                label="Combinar valor"
-                hint="Grátis · no lugar do preço"
-                checked={look.negotiable}
-                onChange={(v) => setLook({ negotiable: v })}
-              />
-            </>
           )}
-          <LookToggle
-            label="Destaque na lista"
-            hint={premium ? "Sua vaga aparece destacada na lista" : "Apareça destacado na lista"}
-            icon={
-              premium ? (
-                <Crown className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Lock className="h-4 w-4" aria-hidden="true" />
-              )
-            }
-            checked={premium && look.highlight}
-            disabled={!premium}
-            onChange={(v) => setLook({ highlight: v })}
-          />
-          {!premium && (
-            <p className="text-xs text-muted-foreground">
-              No Premium, seu anúncio fica destacado na lista e o selo Urgente vem incluído. Sem
-              Premium, o Urgente custa {URGENT_PRICE} por vaga: publique e toque em “Colocar selo
-              Urgente”.{" "}
-              <Link to="/plano" className="font-bold underline">
-                Conhecer o Premium
-              </Link>
-            </p>
-          )}
-        </fieldset>
-        <fieldset className="space-y-2">
-          <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-bold">
-            <Camera className="h-4 w-4" aria-hidden="true" />
-            Fotos do serviço{" "}
-            <span className="font-normal text-muted-foreground">
-              · {premium ? "Premium" : "Grátis"} · até {photoLimit}
-            </span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {photos.kept.map((p, i) => (
-              <Thumb
-                key={p.id}
-                url={keptUrls[i]!}
-                label={`Tirar a foto ${i + 1}`}
-                onRemove={() =>
-                  onChange({
-                    ...draft,
-                    photos: {
-                      ...photos,
-                      kept: photos.kept.filter((x) => x.id !== p.id),
-                      removed: [...photos.removed, p],
-                    },
-                  })
-                }
-              />
-            ))}
-            {photos.added.map((f, i) => (
-              <Thumb
-                key={addedUrls[i]}
-                url={addedUrls[i]!}
-                label={`Tirar a foto nova ${i + 1}`}
-                onRemove={() =>
-                  onChange({
-                    ...draft,
-                    photos: { ...photos, added: photos.added.filter((x) => x !== f) },
-                  })
-                }
-              />
-            ))}
-            {left > 0 && (
-              <button
-                type="button"
-                onClick={() => photoInput.current?.click()}
-                className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-foreground/50 text-xs font-bold hover:bg-foreground/[0.05]"
-              >
-                <Camera className="h-5 w-5" aria-hidden="true" />
-                Adicionar
-              </button>
-            )}
-            {!premium &&
-              Array.from(
-                {
-                  length: Math.max(
-                    0,
-                    FREE_PHOTOS_PER_POST -
-                      photos.kept.length -
-                      photos.added.length -
-                      (left > 0 ? 1 : 0),
-                  ),
-                },
-                (_, i) => (
-                  <span
-                    key={`photo-placeholder-${i}`}
-                    aria-hidden="true"
-                    className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-foreground/25 bg-muted/50 text-[11px] font-semibold text-muted-foreground"
-                  >
-                    <Camera className="h-5 w-5" />
-                    Foto
-                  </span>
+          {!premium &&
+            Array.from(
+              {
+                length: Math.max(
+                  0,
+                  FREE_PHOTOS_PER_POST -
+                    photos.kept.length -
+                    photos.added.length -
+                    (left > 0 ? 1 : 0),
                 ),
-              )}
-            {!premium && (
-              <Link
-                to="/plano"
-                aria-label={`Seja Premium e mostre até ${PREMIUM_PHOTOS_PER_POST} fotos do seu trabalho`}
-                className="flex h-20 w-20 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-foreground bg-primary p-1.5 text-center text-primary-foreground transition-transform active:scale-[0.98]"
-              >
-                <Crown className="h-5 w-5" aria-hidden="true" />
-                <span className="text-[11px] font-extrabold leading-tight">
-                  Seja Premium e mostre mais
+              },
+              (_, i) => (
+                <span
+                  key={`photo-placeholder-${i}`}
+                  aria-hidden="true"
+                  className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-foreground/25 bg-muted/50 text-[11px] font-semibold text-muted-foreground"
+                >
+                  <Camera className="h-5 w-5" />
+                  Foto
                 </span>
-                <span className="text-[10px] font-semibold leading-tight">
-                  até {PREMIUM_PHOTOS_PER_POST} fotos · {PREMIUM_PRICE}
-                </span>
-              </Link>
+              ),
             )}
-          </div>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            className="sr-only"
-            aria-label="Escolher fotos"
-            onChange={(e) => {
-              pickPhotos(e.target.files);
-              e.target.value = "";
-            }}
+          {!premium && (
+            <Link
+              to="/plano"
+              aria-label={`Seja Premium e mostre até ${PREMIUM_PHOTOS_PER_POST} fotos do seu trabalho`}
+              className="flex h-20 w-20 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-foreground bg-primary p-1.5 text-center text-primary-foreground transition-transform active:scale-[0.98]"
+            >
+              <Crown className="h-5 w-5" aria-hidden="true" />
+              <span className="text-[11px] font-extrabold leading-tight">
+                Seja Premium e mostre mais
+              </span>
+              <span className="text-[10px] font-semibold leading-tight">
+                até {PREMIUM_PHOTOS_PER_POST} fotos · {PREMIUM_PRICE}
+              </span>
+            </Link>
+          )}
+        </div>
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          className="sr-only"
+          aria-label="Escolher fotos"
+          onChange={(e) => {
+            pickPhotos(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <p className="text-xs text-muted-foreground">Sem endereço, rosto ou documento na foto.</p>
+      </fieldset>
+
+      <details
+        className="group"
+        open={moreOpen}
+        onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-center gap-1 py-2 text-sm font-bold underline [&::-webkit-details-marker]:hidden">
+          Mais opções
+          <span className="font-semibold text-muted-foreground no-underline">
+            (detalhes, {job ? "prazo, urgência, " : ""}capa e selos)
+          </span>
+          <ChevronDown
+            className="h-4 w-4 transition-transform group-open:rotate-180"
+            aria-hidden="true"
           />
-          <p className="text-xs text-muted-foreground">
-            {premium
-              ? `Mostre o serviço ou o local, com até ${PREMIUM_PHOTOS_PER_POST} fotos.`
-              : `No plano Grátis são ${FREE_PHOTOS_PER_POST} fotos; o próximo espaço mostra o convite Premium. No Premium, até ${PREMIUM_PHOTOS_PER_POST}.`}{" "}
-            Não deixe aparecer endereço, rosto ou documento.
-          </p>
-        </fieldset>
-      </section>
+        </summary>
+        <div className="space-y-4 pt-2">
+          <div className="space-y-1">
+            <Label htmlFor={`${idPrefix}-description`}>Detalhes (opcional)</Label>
+            <Textarea
+              id={`${idPrefix}-description`}
+              placeholder="Ex: quando, onde, o que já tem no local…"
+              value={draft.description}
+              maxLength={MAX_DESCRIPTION}
+              rows={4}
+              onChange={(e) => onChange({ ...draft, description: e.target.value })}
+            />
+            <p className="-mt-2 text-right text-xs text-muted-foreground" aria-live="polite">
+              {draft.description.length}/{MAX_DESCRIPTION}
+            </p>
+          </div>
+          {job && (
+            <div>
+              <Label htmlFor={`${idPrefix}-vacancies`}>Quantas pessoas você precisa?</Label>
+              <Input
+                id={`${idPrefix}-vacancies`}
+                type="number"
+                inputMode="numeric"
+                min={Math.max(1, minVacancies)}
+                max={20}
+                value={draft.vacancies}
+                onChange={(e) =>
+                  onChange({ ...draft, vacancies: clampVacancies(Number(e.target.value)) })
+                }
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Você escolhe quem fica com cada vaga.
+                {minVacancies > 0 && ` Já ocupadas: ${minVacancies}.`}
+              </p>
+            </div>
+          )}
+          {moreOptions}
+          <section
+            className="space-y-4 rounded-xl border-2 border-foreground/15 bg-muted/40 p-3"
+            aria-label="Personalizar a vaga"
+          >
+            <h3 className="text-base font-extrabold">
+              Capa e selos {job ? "da vaga" : "do anúncio"}
+            </h3>
+            <div className="pointer-events-none select-none" aria-hidden="true">
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Prévia
+              </p>
+              <PostCard
+                post={{
+                  id: "preview",
+                  kind: draft.kind,
+                  title: draft.title || (job ? "Título da vaga" : "Título do anúncio"),
+                  description: draft.description,
+                  city: draft.city,
+                  price: draft.price,
+                  created_at: new Date().toISOString(),
+                  user_id: "preview",
+                  vacancies: draft.vacancies,
+                  premium,
+                  cover_color: look.coverColor,
+                  cover_icon: look.icon,
+                  urgent: job && look.urgent,
+                  negotiable: job && look.negotiable,
+                  highlight: look.highlight,
+                  professions: profession ? { name: profession.name } : null,
+                  services: service ? { name: service.name } : null,
+                  profiles: null,
+                }}
+                photoUrls={[...keptUrls, ...addedUrls]}
+              />
+            </div>
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-bold">
+                Cor da capa <span className="font-normal text-muted-foreground">· Grátis</span>
+              </legend>
+              <div className="flex flex-wrap gap-2.5">
+                {COVER_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Cor ${c}`}
+                    aria-pressed={chosenCover === c}
+                    onClick={() => setLook({ coverColor: c })}
+                    className={
+                      COVER_BG +
+                      " " +
+                      sw +
+                      (chosenCover === c
+                        ? "border-foreground shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--foreground)]"
+                        : "border-foreground/30")
+                    }
+                    style={coverVars(c)}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-bold">
+                Ícone{" "}
+                <span className="font-normal text-muted-foreground">
+                  · Grátis · padrão: o da profissão
+                </span>
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={look.icon === null}
+                  onClick={() => setLook({ icon: null })}
+                  className={
+                    "rounded-lg border-2 px-2.5 py-1.5 text-xs font-bold " +
+                    (look.icon === null ? "border-foreground bg-primary" : "border-foreground/30")
+                  }
+                >
+                  Padrão
+                </button>
+                {LOOK_ICONS.map(({ key, label, Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={look.icon === key}
+                    onClick={() => setLook({ icon: key })}
+                    className={
+                      "flex h-9 w-9 items-center justify-center rounded-lg border-2 " +
+                      (look.icon === key ? "border-foreground bg-primary" : "border-foreground/30")
+                    }
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="space-y-2">
+              <legend className="mb-1.5 text-sm font-bold">Selos</legend>
+              {job && (
+                <>
+                  <LookToggle
+                    label="Urgente"
+                    hint={
+                      premium
+                        ? "Incluído no Premium"
+                        : look.urgent
+                          ? "Já pago nesta vaga"
+                          : `${URGENT_PRICE} por vaga · pague na vaga publicada`
+                    }
+                    {...(premium || look.urgent
+                      ? {}
+                      : { icon: <Lock className="h-4 w-4" aria-hidden="true" /> })}
+                    checked={look.urgent}
+                    disabled={!premium}
+                    onChange={(v) => setLook({ urgent: v })}
+                  />
+                  <LookToggle
+                    label="Combinar valor"
+                    hint="Grátis · no lugar do preço"
+                    checked={look.negotiable}
+                    onChange={(v) => setLook({ negotiable: v })}
+                  />
+                </>
+              )}
+              <LookToggle
+                label="Destaque na lista"
+                hint={
+                  premium ? "Sua vaga aparece destacada na lista" : "Apareça destacado na lista"
+                }
+                icon={
+                  premium ? (
+                    <Crown className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                  )
+                }
+                checked={premium && look.highlight}
+                disabled={!premium}
+                onChange={(v) => setLook({ highlight: v })}
+              />
+              {!premium && (
+                <p className="text-xs text-muted-foreground">
+                  No Premium, seu anúncio fica destacado na lista e o selo Urgente vem incluído. Sem
+                  Premium, o Urgente custa {URGENT_PRICE} por vaga: publique e toque em “Colocar
+                  selo Urgente”.{" "}
+                  <Link to="/plano" className="font-bold underline">
+                    Conhecer o Premium
+                  </Link>
+                </p>
+              )}
+            </fieldset>
+          </section>
+        </div>
+      </details>
     </>
   );
 }

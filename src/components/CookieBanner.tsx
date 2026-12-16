@@ -84,36 +84,31 @@ export function CookieBanner() {
       role="region"
       aria-label="Aviso de cookies"
       tabIndex={-1}
-      className="block-card fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md p-4 outline-none lg:inset-x-auto lg:bottom-4 lg:right-4"
+      className={`block-card fixed inset-x-3 bottom-24 z-40 mx-auto outline-none lg:inset-x-auto lg:bottom-4 lg:right-4 ${settings ? "max-w-md p-4" : "max-w-lg px-3 py-2"}`}
     >
       {!settings ? (
-        <>
-          <p className="font-bold">Cookies</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Contamos as visitas sem cookies. Se você aceitar, também medimos cliques e usamos
-            cookies de publicidade para saber quais anúncios do Beecos trazem pessoas ao app.{" "}
-            <Link to="/privacidade" className="underline">
-              Política de privacidade
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
+          <p className="font-semibold">
+            Usamos cookies para medir visitas e anúncios.{" "}
+            <Link to="/privacidade" className="font-normal underline">
+              Privacidade
             </Link>
-            .
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={() => answerAll("denied")}>
-              Recusar tudo
-            </Button>
-            <Button variant="outline" onClick={() => answerAll("granted")}>
-              Aceitar tudo
-            </Button>
-          </div>
+          <Button size="sm" onClick={() => answerAll("granted")}>
+            Aceitar
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => answerAll("denied")}>
+            Não
+          </Button>
           <Button
-            variant="ghost"
             size="sm"
-            className="mt-2 w-full"
+            variant="ghost"
+            className="px-1 underline"
             onClick={() => setSettings(true)}
           >
-            Configurar cookies
+            Configurar
           </Button>
-        </>
+        </div>
       ) : (
         <>
           <p className="font-bold">Configurar cookies</p>
