@@ -45,6 +45,7 @@ import { HoldBanner } from "@/components/HoldBanner";
 import { AssistedHelp } from "@/components/AssistedHelp";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { WelcomeTour } from "@/components/WelcomeTour";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { isFreshAccount, reportSignupOnce, reportSocialClick } from "@/lib/google-ads";
 import { INSTAGRAM_HANDLE, instagramUrl, whatsappBeecosUrl } from "@/lib/social";
 
@@ -364,6 +365,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/privacidade" className="inline-block py-1 underline">
               Privacidade
             </Link>
+            <ThemeToggle />
           </nav>
           <p className="mx-auto mt-2 max-w-md">
             O Beecos conecta pessoas: não emprega ninguém e não recebe o pagamento do serviço. Vocês
