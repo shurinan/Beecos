@@ -272,9 +272,15 @@ function Vagas() {
           <Plus className="h-4 w-4" aria-hidden="true" /> Publicar
         </span>
       </Link>
-      {!userId && kind === "job" && (
-        <Link to="/vaga-rapida" className="block text-center text-sm font-bold underline">
-          Sem conta? Publique uma vaga rápida, sem cadastro →
+      {!userId && (
+        <Link
+          to="/vaga-rapida"
+          search={{ tipo: kind === "job" ? "cliente" : "prestador" }}
+          className="block text-center text-sm font-bold underline"
+        >
+          {kind === "job"
+            ? "Sem conta? Publique uma vaga rápida, sem cadastro →"
+            : "Sem conta? Divulgue seu serviço grátis, sem cadastro →"}
         </Link>
       )}
     </div>

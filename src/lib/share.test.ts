@@ -59,11 +59,17 @@ describe("share", () => {
       tipo: "prestador",
     });
   });
-  it("keeps plain /vaga-rapida on the client form", () => {
-    expect(quickPostSearch({})).toEqual({});
-    expect(quickPostSearch({ utm_source: "instagram", utm_campaign: "bio" })).toEqual({});
-    // tipo explícito manda: campanha de convite não sobrescreve
-    expect(quickPostSearch({ tipo: "cliente", utm_campaign: "convite_vaga_rapida" })).toEqual({});
+  it("makes plain /vaga-rapida the provider form, client only when explicit", () => {
+    // o principal é o profissional se divulgar: sem tipo, prestador
+    expect(quickPostSearch({})).toEqual({ tipo: "prestador" });
+    expect(quickPostSearch({ utm_source: "instagram", utm_campaign: "bio" })).toEqual({
+      tipo: "prestador",
+    });
+    // cliente é o caminho secundário explícito dos botões de contratar
+    expect(quickPostSearch({ tipo: "cliente" })).toEqual({ tipo: "cliente" });
+    expect(quickPostSearch({ tipo: "cliente", utm_campaign: "convite_vaga_rapida" })).toEqual({
+      tipo: "cliente",
+    });
   });
   it("lands tipo=prestador on the provider form", () => {
     expect(quickPostSearch({ tipo: "prestador" })).toEqual({ tipo: "prestador" });

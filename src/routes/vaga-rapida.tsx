@@ -37,23 +37,24 @@ import { InstagramFollowCard } from "@/components/SocialButtons";
 
 export const Route = createFileRoute("/vaga-rapida")({
   staticData: { sitemap: false },
-  // ?tipo=prestador é a versão de quem divulga o serviço (convite "Conhece quem
-  // faz bico?"); link antigo de convite sem tipo também cai nela pela campanha
-  // (quickPostSearch); sem tipo nem campanha de convite, é a vaga rápida de
-  // cliente de sempre
+  // O principal é o profissional divulgar o serviço: /vaga-rapida puro e
+  // ?tipo=prestador abrem esse formulário; o de cliente é secundário e só
+  // aparece com ?tipo=cliente (botões de contratar e link discreto na tela).
+  // Convite antigo sem tipo continua caindo no prestador (quickPostSearch).
   validateSearch: quickPostSearch,
   head: () => ({
     meta: [
-      { title: "Vaga rápida — Beecos" },
+      { title: "Divulgue seu serviço — Beecos" },
       {
         name: "description",
-        content: "Publique uma vaga sem criar conta. Só o que precisa, a cidade e um contato.",
+        content:
+          "Divulgue seu serviço sem criar conta. Só o que você faz, onde atende e um e-mail.",
       },
-      { property: "og:title", content: "Vaga rápida — publique grátis, sem cadastro" },
+      { property: "og:title", content: "Divulgue seu serviço grátis, sem cadastro — Beecos" },
       {
         property: "og:description",
         content:
-          "Precisa de um profissional? Publica a vaga grátis no Beecos, sem cadastro, só o e-mail.",
+          "Você faz bico ou presta serviço? Divulga grátis no Beecos, sem cadastro, só o e-mail.",
       },
     ],
   }),
@@ -69,7 +70,7 @@ const EMPTY_FORM: QuickPostForm = {
   other: false,
 };
 
-/** Publicar uma vaga sem conta: só o que precisa, a cidade e um contato. */
+/** Divulgar o serviço sem conta (principal) ou publicar vaga (?tipo=cliente). */
 function QuickPostPage() {
   const { tipo } = Route.useSearch();
   const prestador = tipo === "prestador";
@@ -355,6 +356,34 @@ function QuickPostPage() {
       <Button type="submit" className="w-full" size="lg" loading={busy}>
         {prestador ? "Publicar meu anúncio" : "Publicar vaga"}
       </Button>
+      {/* caminho secundário, discreto: quem chegou aqui querendo contratar
+          (ou divulgar, vindo do formulário de cliente) troca de lado sem
+          procurar outro botão pelo site */}
+      <p className="text-center text-sm text-muted-foreground">
+        {prestador ? (
+          <>
+            Precisa de um profissional?{" "}
+            <Link
+              to="/vaga-rapida"
+              search={{ tipo: "cliente" }}
+              className="font-bold text-foreground underline"
+            >
+              Publicar vaga
+            </Link>
+          </>
+        ) : (
+          <>
+            Quer divulgar seu serviço?{" "}
+            <Link
+              to="/vaga-rapida"
+              search={{ tipo: "prestador" }}
+              className="font-bold text-foreground underline"
+            >
+              Divulgar grátis
+            </Link>
+          </>
+        )}
+      </p>
     </form>
   );
 }
