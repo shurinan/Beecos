@@ -47,8 +47,8 @@ const quickPostClient = supabase as SupabaseClient<QuickPostDatabase>;
 
 /**
  * Vaga rápida: publicar sem conta, com o cadastro só no momento do interesse.
- * Dois lados, mesmo desenho: cliente publica vaga ('job', /vaga-rapida) e prestador
- * divulga o serviço ('available', /vaga-rapida?tipo=prestador, pelo convite
+ * Dois lados, mesmo desenho: prestador divulga o serviço ('available', /vaga-rapida, o principal) e
+ * cliente publica vaga ('job', /vaga-rapida?tipo=cliente, secundário)
  * "Conhece quem faz bico?"). Migration 0073.
  * A criação, o interesse e o resgate passam por funções SECURITY DEFINER no banco
  * (migration 0066): o visitante não escreve direto em posts, e o contato do convidado

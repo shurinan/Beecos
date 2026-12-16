@@ -37,34 +37,17 @@ export function inviteShareText(medium: "whatsapp" | "copy" | "native", content:
 }
 
 /**
- * Campanhas de convite para prestador que podem chegar em /vaga-rapida sem
- * ?tipo=prestador: "convite_vaga_rapida" é o link compartilhado pelo botão
- * "Conhece quem faz bico?" antes da versão prestador existir, e esses links
- * antigos continuam vivos nas conversas de WhatsApp; "convite_prestador" era
- * o convite anterior (para /publicar) e "convite_prestador_rapido" é o atual,
- * que já leva tipo=prestador, mas pode perdê-lo ao ser recopiado/encurtado.
+ * Qual lado da vaga rápida a URL pede. O principal é o profissional divulgar
+ * o serviço: /vaga-rapida puro, botão do topo, menu inferior e convites antigos
+ * sem tipo caem no formulário de prestador. O formulário de
+ * cliente continua existindo como caminho secundário explícito, só com
+ * ?tipo=cliente — é para lá que apontam os botões de contratar. Os UTMs não
+ * são tocados aqui: a atribuição continua lida da URL original.
  */
-const PROVIDER_INVITE_CAMPAIGNS = new Set([
-  "convite_vaga_rapida",
-  "convite_prestador",
-  "convite_prestador_rapido",
-]);
-
-/**
- * Qual lado da vaga rápida a URL pede: ?tipo=prestador é quem divulga o
- * serviço; sem tipo, um convite de prestador (utm_campaign acima) também cai
- * no formulário de prestador, para o link antigo não mostrar o formulário de
- * cliente para quem foi convidado a divulgar. Todo o resto — /vaga-rapida
- * puro, botão do topo e home — continua sendo o formulário de cliente. Os
- * UTMs não são tocados aqui: a atribuição continua lida da URL original.
- */
-export function quickPostSearch(q: Record<string, unknown>): { tipo?: "prestador" } {
-  if (q["tipo"] === "prestador") return { tipo: "prestador" };
-  if (q["tipo"] !== undefined) return {};
-  const campaign = q["utm_campaign"];
-  return typeof campaign === "string" && PROVIDER_INVITE_CAMPAIGNS.has(campaign.trim())
-    ? { tipo: "prestador" }
-    : {};
+export function quickPostSearch(q: Record<string, unknown>): { tipo: "prestador" | "cliente" } {
+  if (q["tipo"] === "cliente") return { tipo: "cliente" };
+  // tipo=prestador, convite antigo sem tipo e /vaga-rapida puro: prestador
+  return { tipo: "prestador" };
 }
 
 /** A mensagem que vai junto com o link. Quem publicou fala em primeira pessoa. */

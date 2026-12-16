@@ -266,6 +266,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
             <Link
               to="/vaga-rapida"
+              search={{ tipo: "prestador" }}
               className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-1.5 py-1 text-xs font-bold min-[420px]:px-2 text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
             >
               <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
@@ -411,7 +412,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <Link
               to="/vaga-rapida"
-              aria-label="Publicar uma vaga rápida, sem cadastro"
+              search={{ tipo: "prestador" }}
+              aria-label="Divulgar meu serviço, sem cadastro"
               className="group relative -mt-6 flex flex-1 flex-col items-center gap-0.5 text-xs font-bold text-foreground"
             >
               <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-foreground bg-primary text-primary-foreground shadow-block transition-transform duration-150 group-active:scale-95">

@@ -105,7 +105,7 @@ function Index() {
                 <Search aria-hidden="true" /> Preciso de um profissional
               </Link>
             ) : (
-              <Link to="/vaga-rapida">
+              <Link to="/vaga-rapida" search={{ tipo: "cliente" }}>
                 <Search aria-hidden="true" /> Preciso de um profissional
               </Link>
             )}
