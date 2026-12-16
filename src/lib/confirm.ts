@@ -16,10 +16,14 @@ export type ConfirmOptions = {
 export type ConfirmRequest = ConfirmOptions & { resolve: (ok: boolean) => void };
 
 let host: ((req: ConfirmRequest) => void) | null = null;
+// Pedidos feitos antes de a janela montar (ela carrega fora da primeira
+// carga) esperam aqui: nenhuma ação destrutiva passa sem perguntar.
+const pending: ConfirmRequest[] = [];
 
 /** Usado só pelo ConfirmHost. Devolve a função para desligar. */
 export function registerConfirmHost(fn: (req: ConfirmRequest) => void) {
   host = fn;
+  for (const req of pending.splice(0)) fn(req);
   return () => {
     if (host === fn) host = null;
   };
@@ -27,8 +31,9 @@ export function registerConfirmHost(fn: (req: ConfirmRequest) => void) {
 
 /** Pergunta e espera a resposta: true = confirmou, false = voltou. */
 export function confirmAction(opts: ConfirmOptions): Promise<boolean> {
-  // sem a janela montada (ex.: testes de um componente isolado), segue sem perguntar
-  if (!host) return Promise.resolve(true);
-  const show = host;
-  return new Promise((resolve) => show({ ...opts, resolve }));
+  return new Promise((resolve) => {
+    const req = { ...opts, resolve };
+    if (host) host(req);
+    else pending.push(req);
+  });
 }

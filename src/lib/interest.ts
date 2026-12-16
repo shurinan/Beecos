@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { openConversation } from "@/lib/data";
 import {
   FREE_CHATS_PER_MONTH,
