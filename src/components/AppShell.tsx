@@ -159,7 +159,7 @@ const DESKTOP_LINKS = [
   { to: "/", label: "Início", tour: "d-inicio", props: { to: "/" } },
   {
     to: "/vagas",
-    label: "Procurar",
+    label: "Profissionais",
     tour: "d-vagas",
     props: { to: "/vagas", search: { q: undefined, tipo: "trabalhadores" } },
   },
@@ -371,7 +371,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className={bub}>
               <Search className="h-5 w-5" />
             </span>{" "}
-            Procurar
+            Profissionais
           </Link>
           {userId ? (
             <button

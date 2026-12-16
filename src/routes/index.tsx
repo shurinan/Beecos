@@ -120,6 +120,27 @@ function Index() {
         <SocialStaticBar />
       </section>
 
+      {/* Atalhos por assunto logo depois das ações principais: quem já
+          sabe o que precisa toca direto, sem rolar a página toda. */}
+      <section aria-label="O que você precisa?" className="space-y-2">
+        <h2 className="text-base font-bold">O que você precisa?</h2>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {TOPICS.map((t) => {
+            const Icon = TOPIC_ICON[t.icon];
+            return (
+              <Link
+                key={t.label}
+                to="/vagas"
+                search={{ q: t.q, tipo: "trabalhadores" }}
+                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground bg-card px-3.5 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95"
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" /> {t.label}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
       {/* profissionais reais logo depois das ações: quem quer contratar
           vê quem está disponível sem precisar procurar a aba certa */}
       <HomeProfessionals />
@@ -145,55 +166,37 @@ function Index() {
         </section>
       )}
 
-      <section aria-label="Procure por assunto" className="space-y-3">
-        <h2 className="text-xl">Procure por assunto</h2>
-        <div className="flex flex-wrap gap-2">
-          {TOPICS.map((t) => {
-            const Icon = TOPIC_ICON[t.icon];
-            return (
-              <Link
-                key={t.label}
-                to="/vagas"
-                search={{ q: t.q, tipo: "trabalhadores" }}
-                className="flex min-h-10 items-center gap-1.5 rounded-full border-2 border-foreground bg-card px-3 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95"
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" /> {t.label}
-              </Link>
-            );
-          })}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Link
-            to="/comunidade"
-            search={{ grupo: undefined }}
-            className="block-card flex items-center gap-3 bg-accent p-4"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
-              <Users className="h-5 w-5" aria-hidden="true" />
+      <section aria-label="Comunidades e blog" className="grid gap-3 sm:grid-cols-2">
+        <Link
+          to="/comunidade"
+          search={{ grupo: undefined }}
+          className="block-card flex items-center gap-3 bg-accent p-4"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
+            <Users className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-display leading-tight">Comunidades por profissão</span>
+            <span className="block text-sm text-muted-foreground">
+              Grupos de pedreiros, eletricistas, diaristas e outros.
             </span>
-            <span className="min-w-0">
-              <span className="block font-display leading-tight">Comunidades por profissão</span>
-              <span className="block text-sm text-muted-foreground">
-                Grupos de pedreiros, eletricistas, diaristas e outros.
-              </span>
+          </span>
+        </Link>
+        <Link
+          to="/blog"
+          search={{ assunto: undefined }}
+          className="block-card flex items-center gap-3 p-4"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
+            <Newspaper className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-display leading-tight">Blog do Beecos</span>
+            <span className="block text-sm text-muted-foreground">
+              Dicas de quem faz, no dia a dia do serviço.
             </span>
-          </Link>
-          <Link
-            to="/blog"
-            search={{ assunto: undefined }}
-            className="block-card flex items-center gap-3 p-4"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-foreground bg-primary">
-              <Newspaper className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-display leading-tight">Blog do Beecos</span>
-              <span className="block text-sm text-muted-foreground">
-                Dicas de quem faz, no dia a dia do serviço.
-              </span>
-            </span>
-          </Link>
-        </div>
+          </span>
+        </Link>
       </section>
 
       <section className="block-card overflow-hidden" aria-label="Planos do Beecos">
