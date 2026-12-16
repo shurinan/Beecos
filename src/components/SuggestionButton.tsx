@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTourActive } from "@/lib/tour";
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Lightbulb, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -156,7 +156,14 @@ export function SuggestionButton() {
               Enviar
             </Button>
             <p className="text-center text-xs text-muted-foreground">
-              Quando a sua ideia entrar no app, a gente te avisa.
+              Quando a sua ideia entrar no app, a gente te avisa.{" "}
+              <Link
+                to="/sugestoes"
+                onClick={() => setOpen(false)}
+                className="font-bold text-foreground underline"
+              >
+                Ver minhas sugestões
+              </Link>
             </p>
           </DialogFooter>
         </DialogContent>
