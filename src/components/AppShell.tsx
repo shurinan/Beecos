@@ -291,6 +291,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <UserRound className="h-6 w-6" aria-hidden="true" />
               </Link>
             )}
+            <ThemeToggle />
             {!userId && (
               <Link
                 to="/auth"
@@ -355,7 +356,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/privacidade" className="inline-block py-1 underline">
               Privacidade
             </Link>
-            <ThemeToggle />
           </nav>
           <p className="mx-auto mt-2 max-w-md">
             O Beecos conecta pessoas: não emprega ninguém e não recebe o pagamento do serviço. Vocês

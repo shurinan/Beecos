@@ -13,7 +13,7 @@ const OPTIONS: { value: ThemePref; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Escuro", icon: Moon },
 ];
 
-/** Controle discreto no rodapé: escolhe entre seguir o aparelho, claro ou escuro. */
+/** Ícone de tema no topo, ao lado do sininho: escolhe entre seguir o aparelho, claro ou escuro. */
 export function ThemeToggle() {
   const { pref, resolved, choose } = useTheme();
   const Icon = resolved === "dark" ? Moon : Sun;
@@ -21,12 +21,13 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Tema do app: ${label}`}
-        className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
+        aria-label={`Tema do app: ${label}. Toque para mudar`}
+        title={`Tema: ${label}`}
+        className="shrink-0 rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2"
       >
-        <Icon className="h-4 w-4" aria-hidden="true" /> Tema: {label}
+        <Icon className="h-6 w-6" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="center" side="top">
+      <DropdownMenuContent align="end" side="bottom">
         {OPTIONS.map(({ value, label, icon: Opt }) => (
           <DropdownMenuItem
             key={value}
