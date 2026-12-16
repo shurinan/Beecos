@@ -1,78 +1,76 @@
-import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { BANNER_SIZES, SLIDES, webpBase } from "@/lib/home-banner";
 
+/**
+ * Banner principal da home — o espaço de destaque, trocável num lugar só.
+ *
+ * Hoje ele mostra quem faz o Beecos acontecer: prestadores de verdade, com o
+ * slogan curto. Para divulgar um empreendimento (ou outra campanha) depois,
+ * basta mexer aqui: troque `image`/`alt`/`slogan`/`sub`, ou preencha `promo`
+ * para ganhar uma faixa clicável logo abaixo da foto — sem tocar no resto
+ * da home. A foto fica em public/banners/ (1200x600, com os WebP ao lado).
+ */
+const HOME_BANNER = {
+  image: SLIDES[0].image,
+  alt: SLIDES[0].alt,
+  slogan: "Precisou? Achou. Combinou? Fechou.",
+  sub: "Profissional perto de você. Converse direto.",
+  // Divulgação futura (ex.: um empreendimento parceiro). Enquanto for null,
+  // nenhuma faixa aparece. Para usar: { label, title, text, ctaLabel, href }.
+  promo: null as null | {
+    label: string;
+    title: string;
+    text: string;
+    ctaLabel: string;
+    href: string;
+  },
+};
+
 export function HomeBanner() {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => setI((n) => (n + 1) % SLIDES.length), 5000);
-    return () => window.clearInterval(t);
-  }, [paused]);
-
-  const slide = SLIDES[i]!;
+  const { image, alt, slogan, sub, promo } = HOME_BANNER;
   return (
-    <section
-      aria-roledescription="carrossel"
-      aria-label="Destaques"
-      className="block-card relative overflow-hidden"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      <picture key={slide.image}>
-        <source
-          type="image/webp"
-          srcSet={`${webpBase(slide.image)}-640.webp 640w, ${webpBase(slide.image)}.webp 1200w`}
-          sizes={BANNER_SIZES}
-        />
-        <img
-          src={slide.image}
-          alt={slide.alt}
-          width={1200}
-          height={600}
-          // a primeira foto é a maior da tela: pede já, antes das demais
-          fetchPriority={i === 0 ? "high" : "auto"}
-          decoding="async"
-          className="block aspect-[2/1] w-full object-cover"
-        />
-      </picture>
-      <div className="flex items-center justify-between gap-3 border-t-2 border-foreground bg-card p-3 sm:p-4">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            {slide.kicker}
-          </p>
-          <h2 className="font-display text-base leading-tight sm:text-xl">{slide.title}</h2>
-          <p className="hidden text-sm text-muted-foreground sm:block">{slide.text}</p>
+    <section aria-label="Destaque" className="block-card overflow-hidden">
+      <div className="relative">
+        <picture>
+          <source
+            type="image/webp"
+            srcSet={`${webpBase(image)}-640.webp 640w, ${webpBase(image)}.webp 1200w`}
+            sizes={BANNER_SIZES}
+          />
+          <img
+            src={image}
+            alt={alt}
+            width={1200}
+            height={600}
+            // a foto principal é o maior item da primeira tela: pede já
+            fetchPriority="high"
+            decoding="async"
+            className="block aspect-[2/1] w-full object-cover object-[center_30%]"
+          />
+        </picture>
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-4 pb-3 pt-10 text-white sm:px-5 sm:pb-4">
+          <h1 className="text-2xl leading-tight drop-shadow sm:text-4xl">{slogan}</h1>
+          <p className="mt-0.5 text-sm font-semibold drop-shadow sm:text-base">{sub}</p>
         </div>
-        <Link
-          to="/vagas"
-          search={{ q: undefined, tipo: "trabalhadores" }}
-          className="inline-flex shrink-0 items-center rounded-full border border-foreground bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground"
+      </div>
+      {promo && (
+        <a
+          href={promo.href}
+          className="flex items-center justify-between gap-3 border-t-2 border-foreground bg-accent px-4 py-3 sm:px-5"
         >
-          Ver profissionais
-        </Link>
-      </div>
-      <div className="absolute right-[5px] top-[5px] flex">
-        {SLIDES.map((s, n) => (
-          <button
-            key={s.image}
-            type="button"
-            aria-label={`Destaque ${n + 1}`}
-            aria-current={n === i}
-            onClick={() => setI(n)}
-            className="grid size-6 place-items-center"
-          >
-            <span
-              className={`size-2.5 rounded-full border-2 border-foreground ${n === i ? "bg-foreground" : "bg-white/80"}`}
-            />
-          </button>
-        ))}
-      </div>
+          <span className="min-w-0">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              {promo.label}
+            </span>
+            <span className="block font-display text-base leading-tight sm:text-lg">
+              {promo.title}
+            </span>
+            <span className="block text-sm text-muted-foreground">{promo.text}</span>
+          </span>
+          <span className="shrink-0 rounded-full border border-foreground bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground">
+            {promo.ctaLabel}
+          </span>
+        </a>
+      )}
     </section>
   );
 }

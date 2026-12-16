@@ -5,7 +5,7 @@ import { timeLeftLabel } from "@/lib/channels";
 import { ClosedOffers } from "@/components/ClosedOffers";
 import { UserSeal } from "@/components/Seal";
 import { VerificationCard } from "@/components/VerificationCard";
-import { ProfileMenuList, SECTIONS, SettingsMenu, type Section } from "@/components/SettingsMenu";
+import { SECTIONS, SettingsMenu, type Section } from "@/components/SettingsMenu";
 import { useIsModerator } from "@/lib/admin";
 import { INVITE_GOAL, useReferralStatus } from "@/lib/referrals";
 import { postParams, profileParam } from "@/lib/urls";
@@ -16,7 +16,8 @@ import { takeNewSkillRequest } from "@/lib/tour";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Mail,
   MapPin,
   Pencil,
@@ -74,6 +75,41 @@ export const Route = createFileRoute("/_authenticated/perfil/")({
   }),
   component: Painel,
 });
+
+function metaJoin(parts: (string | null | undefined)[]) {
+  return parts.filter(Boolean).join(" · ");
+}
+
+/** Bloco fechado do perfil: abre um por vez, o resto espera. */
+function ProfileBlock({
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="block-card overflow-hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left"
+      >
+        <span className="text-lg font-bold">{title}</span>
+        <ChevronDown
+          className={"h-5 w-5 shrink-0 transition-transform " + (open ? "rotate-180" : "")}
+          aria-hidden="true"
+        />
+      </button>
+      {open && <div className="space-y-3 border-t border-foreground/15 p-4">{children}</div>}
+    </section>
+  );
+}
 
 function Painel() {
   const { userId } = Route.useRouteContext();
@@ -157,6 +193,11 @@ function Painel() {
   const { data: catalog } = useCatalog();
   const { data: workArea } = useWorkArea(userId);
   const [areaOpen, setAreaOpen] = useState(false);
+  // perfil simples: um bloco aberto por vez; menu do celular com "mais opções" fechado
+  const [openBlock, setOpenBlock] = useState<"contato" | "area" | "verificacao" | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const toggleBlock = (b: "contato" | "area" | "verificacao") =>
+    setOpenBlock((cur) => (cur === b ? null : b));
 
   async function saveWorkArea(a: WorkAreaInput): Promise<boolean> {
     const { error } = await supabase.from("work_areas").upsert({
@@ -331,20 +372,157 @@ function Painel() {
         onSignOut={signOut}
       />
       {!secao && (
-        <ProfileMenuList
-          name={profileFields.full_name}
-          username={data?.profile?.slug}
-          avatarPath={data?.profile?.avatar_path}
-          publicSlug={profileParam({ id: userId, slug: data?.profile?.slug })}
-          values={{
-            plano: usage?.premium ? "Premium" : "Grátis",
-            ...(referral
-              ? { indique: `${Math.min(referral.counted, INVITE_GOAL)} de ${INVITE_GOAL}` }
-              : {}),
-          }}
-          moderator={!!isMod}
-          onSignOut={signOut}
-        />
+        <div className="space-y-4 lg:hidden">
+          {/* cartão simples: quem sou + uma ação principal */}
+          <section className="block-card space-y-3 p-5 text-center">
+            <div className="flex justify-center">
+              <Avatar
+                name={profileFields.full_name}
+                path={data?.profile?.avatar_path}
+                size={72}
+                userId={userId}
+              />
+            </div>
+            <div>
+              <h1 className="flex items-center justify-center gap-1.5 text-2xl leading-tight">
+                <span className="truncate">{profileFields.full_name || "Sem nome"}</span>
+                <UserSeal userId={userId} size={20} />
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {metaJoin([profileFields.headline, profileFields.city]) ||
+                  (profileFields.username ? `@${profileFields.username}` : "")}
+              </p>
+              {profileFields.available && (
+                <p className="mt-2 inline-block rounded bg-secondary px-2 py-1 text-xs font-bold uppercase text-secondary-foreground">
+                  ● Disponível para trabalhar
+                </p>
+              )}
+            </div>
+            <Button asChild size="lg" className="w-full">
+              <Link to="/perfil" search={{ secao: "perfil" }}>
+                Editar meu perfil
+              </Link>
+            </Button>
+            <p className="text-sm font-bold">
+              <Link
+                to="/perfil/$slug"
+                params={{ slug: profileParam({ id: userId, slug: data?.profile?.slug }) }}
+                search={{ post: undefined }}
+                className="underline"
+              >
+                Ver como os outros veem
+              </Link>
+            </p>
+          </section>
+
+          {/* lista curta: 5 itens; o resto fica em "Mais opções" */}
+          <nav aria-label="Menu do perfil" className="block-card divide-y divide-foreground/15">
+            <Link
+              to="/perfil"
+              search={{ secao: "publicacoes" }}
+              className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold"
+            >
+              <span className="flex-1">Meus anúncios</span>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/minhas-vagas"
+              search={{ aba: "contratei" }}
+              className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold"
+            >
+              <span className="flex-1">Minhas vagas</span>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            <Link to="/avisos" className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold">
+              <span className="flex-1">Avisos</span>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/perfil"
+              search={{ secao: "plano" }}
+              className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold"
+            >
+              <span className="flex-1">Meu plano</span>
+              <span className="text-sm text-muted-foreground">
+                {usage?.premium ? "Premium" : "Grátis"}
+              </span>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            <Link to="/ajuda" className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold">
+              <span className="flex-1">Ajuda</span>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={signOut}
+              className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left font-semibold text-destructive"
+            >
+              <span className="flex-1">Sair</span>
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </nav>
+
+          <div className="text-center">
+            <button
+              type="button"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((v) => !v)}
+              className="inline-flex min-h-11 items-center gap-1 font-bold underline"
+            >
+              Mais opções
+              <ChevronDown
+                className={"h-4 w-4 transition-transform " + (moreOpen ? "rotate-180" : "")}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          {moreOpen && (
+            <div className="space-y-4">
+              <nav
+                aria-label="Mais opções do perfil"
+                className="block-card divide-y divide-foreground/15"
+              >
+                <Link
+                  to="/perfil"
+                  search={{ secao: "habilidades" }}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold"
+                >
+                  <span className="flex-1">Habilidades e experiência</span>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/perfil"
+                  search={{ secao: "indique" }}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold"
+                >
+                  <span className="flex-1">Indique e ganhe</span>
+                  {referral && (
+                    <span className="text-sm text-muted-foreground">
+                      {Math.min(referral.counted, INVITE_GOAL)} de {INVITE_GOAL}
+                    </span>
+                  )}
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/meus-artigos"
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold"
+                >
+                  <span className="flex-1">Meus artigos</span>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/perfil"
+                  search={{ secao: "privacidade" }}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold"
+                >
+                  <span className="flex-1">Privacidade e dados</span>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              </nav>
+              {isMod && <ModeratorShortcut />}
+            </div>
+          )}
+        </div>
       )}
       <div className={`min-w-0 space-y-6 lg:max-w-2xl ${secao ? "" : "max-lg:hidden"}`}>
         <div className="flex items-center justify-between gap-3">
@@ -376,61 +554,64 @@ function Painel() {
 
         {section === "perfil" && (
           <>
-            <PlanUsageCard usage={usage} />
-            <VerificationCard userId={userId} />
-            <section className="block-card p-5">
-              <div className="flex items-start gap-4">
-                <div className="flex shrink-0 flex-col items-center gap-1">
-                  <Avatar
-                    name={profileFields.full_name}
-                    path={data?.profile?.avatar_path}
-                    size={80}
-                    userId={userId}
-                  />
-                  <Link to="/perfil/contato" className="text-xs font-bold underline">
-                    {data?.profile?.avatar_path ? "Trocar foto" : "Adicionar foto"}
-                  </Link>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-2xl leading-tight">
-                    {profileFields.username ? `@${profileFields.username}` : "Escolha seu @usuário"}
-                  </h2>
-                  <p className="flex items-center gap-1.5 font-semibold">
-                    <span className="truncate">{profileFields.full_name || "Sem nome"}</span>
-                    <UserSeal userId={userId} size={20} />
-                  </p>
-                  {profileFields.headline && (
-                    <p className="font-semibold">{profileFields.headline}</p>
-                  )}
-                  {profileFields.city && (
-                    <p className="text-sm text-muted-foreground">{profileFields.city}</p>
-                  )}
-                  {profileFields.available && (
-                    <p className="mt-2 inline-block rounded bg-secondary px-2 py-1 text-xs font-bold uppercase text-secondary-foreground">
-                      ● Disponível para trabalhar
-                    </p>
-                  )}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setDialog("profile")}
-                >
-                  <Pencil /> Editar
-                </Button>
+            {/* cartão simples + uma ação principal; o resto abre um bloco por vez */}
+            <section className="block-card space-y-3 p-5 text-center">
+              <div className="flex justify-center">
+                <Avatar
+                  name={profileFields.full_name}
+                  path={data?.profile?.avatar_path}
+                  size={80}
+                  userId={userId}
+                />
               </div>
+              <div>
+                <h2 className="flex items-center justify-center gap-1.5 text-2xl leading-tight">
+                  <span className="truncate">{profileFields.full_name || "Sem nome"}</span>
+                  <UserSeal userId={userId} size={20} />
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {metaJoin([
+                    profileFields.headline,
+                    profileFields.city,
+                    profileFields.username ? `@${profileFields.username}` : "Escolha seu @usuário",
+                  ])}
+                </p>
+                {profileFields.available && (
+                  <p className="mt-2 inline-block rounded bg-secondary px-2 py-1 text-xs font-bold uppercase text-secondary-foreground">
+                    ● Disponível para trabalhar
+                  </p>
+                )}
+              </div>
+              <Button
+                type="button"
+                size="lg"
+                className="w-full"
+                onClick={() => setDialog("profile")}
+              >
+                <Pencil /> Editar meu perfil
+              </Button>
+              <p className="flex justify-center gap-4 text-sm font-bold">
+                <Link to="/perfil/contato" className="underline">
+                  {data?.profile?.avatar_path ? "Trocar foto" : "Adicionar foto"}
+                </Link>
+                <Link
+                  to="/perfil/$slug"
+                  params={{ slug: profileParam({ id: userId, slug: data?.profile?.slug }) }}
+                  search={{ post: undefined }}
+                  className="underline"
+                >
+                  Ver como os outros veem
+                </Link>
+              </p>
             </section>
 
-            <section className="block-card space-y-3 p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xl">Informações de contato</h2>
-                <Button asChild variant="outline" size="sm">
-                  <Link to="/perfil/contato">
-                    <Pencil /> Editar
-                  </Link>
-                </Button>
-              </div>
+            <PlanUsageCard usage={usage} />
+
+            <ProfileBlock
+              title="Informações de contato"
+              open={openBlock === "contato"}
+              onToggle={() => toggleBlock("contato")}
+            >
               <p className="text-xs text-muted-foreground">Privadas: só você vê.</p>
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div>
@@ -456,10 +637,18 @@ function Painel() {
                   </dd>
                 </div>
               </dl>
-            </section>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/perfil/contato">
+                  <Pencil /> Editar contato
+                </Link>
+              </Button>
+            </ProfileBlock>
 
-            <section className="block-card space-y-2 p-5">
-              <h2 className="text-xl">Onde você atua</h2>
+            <ProfileBlock
+              title="Onde você atua"
+              open={openBlock === "area"}
+              onToggle={() => toggleBlock("area")}
+            >
               {workArea ? (
                 <p className="text-sm">
                   <span className="font-semibold">
@@ -481,7 +670,15 @@ function Painel() {
               >
                 {workArea ? "Alterar" : "Informar o CEP"}
               </button>
-            </section>
+            </ProfileBlock>
+
+            <ProfileBlock
+              title="Verificação"
+              open={openBlock === "verificacao"}
+              onToggle={() => toggleBlock("verificacao")}
+            >
+              <VerificationCard userId={userId} />
+            </ProfileBlock>
           </>
         )}
         {section === "plano" && (
@@ -730,43 +927,44 @@ function Painel() {
                         completar.
                       </p>
                     )}
-                    <Button asChild size="sm" variant="outline">
+                    <Button asChild className="w-full basis-full">
                       <Link
                         to="/vagas/$profissao/$codigo/interessados"
                         params={postParams({ slug: p.slug, professions: p.professions })}
                       >
-                        <Users /> Interessados
+                        <Users /> Ver quem se interessou
                       </Link>
                     </Button>
-                    {p.kind === "job" &&
-                      !p.closed_at &&
-                      (!p.expires_at || new Date(p.expires_at) > new Date()) && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          aria-label={`Marcar ${p.title} como concluída`}
-                          onClick={() => void closePost(p.id)}
-                        >
-                          <CheckCircle2 /> Concluir
-                        </Button>
-                      )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      aria-label={`Editar ${p.title}`}
-                      onClick={() => openPostEditor(p.id)}
-                    >
-                      <Pencil /> Editar
-                    </Button>
-                    <button
-                      aria-label={`Excluir ${p.title}`}
-                      className="-m-2 p-2"
-                      onClick={() => deletePost(p.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <p className="flex basis-full justify-center gap-4 text-sm font-bold">
+                      <button
+                        type="button"
+                        className="underline"
+                        aria-label={`Editar ${p.title}`}
+                        onClick={() => openPostEditor(p.id)}
+                      >
+                        Editar
+                      </button>
+                      {p.kind === "job" &&
+                        !p.closed_at &&
+                        (!p.expires_at || new Date(p.expires_at) > new Date()) && (
+                          <button
+                            type="button"
+                            className="underline"
+                            aria-label={`Marcar ${p.title} como concluída`}
+                            onClick={() => void closePost(p.id)}
+                          >
+                            Concluir
+                          </button>
+                        )}
+                      <button
+                        type="button"
+                        className="underline"
+                        aria-label={`Excluir ${p.title}`}
+                        onClick={() => deletePost(p.id)}
+                      >
+                        Excluir
+                      </button>
+                    </p>
                   </div>
                 );
               })}

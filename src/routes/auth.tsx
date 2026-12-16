@@ -19,12 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/auth";
 import { TERMS_VERSION } from "@/lib/legal";
 import { peekInvite } from "@/lib/referrals";
-import {
-  USERNAME_HELP,
-  USERNAME_MAX,
-  isValidUsernameFormat,
-  normalizeUsername,
-} from "@/lib/username";
+import { isValidUsernameFormat, normalizeUsername } from "@/lib/username";
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
@@ -76,10 +71,6 @@ function AuthPage() {
     if (i || p) setMode("up");
   }, [papel]);
   const [name, setName] = useState("");
-  const [username, setUsername] = useState("");
-  const [usernameState, setUsernameState] = useState<
-    "idle" | "checking" | "free" | "taken"
-  >("idle");
   // o resgate da vaga rápida já traz o e-mail do anúncio
   const [email, setEmail] = useState(emailParam ?? "");
   const [password, setPassword] = useState("");
@@ -97,26 +88,33 @@ function AuthPage() {
     else navigate({ to: "/perfil", replace: true });
   }, [userId, navigate, router]);
 
-  // Confere, ao digitar, se o nome de usuário está livre (a cada pausa de 400 ms).
-  useEffect(() => {
-    if (mode !== "up" || !isValidUsernameFormat(username)) {
-      setUsernameState("idle");
-      return;
+  // Sem campo de nome de usuário: ele nasce do nome (ou do e-mail), com
+  // número no fim se já existir. A pessoa troca depois no perfil.
+  async function pickUsername(): Promise<string> {
+    const fromName = normalizeUsername(name.trim().replace(/\s+/g, "."));
+    const fromEmail = normalizeUsername(email.split("@")[0] ?? "");
+    let base =
+      [fromName, fromEmail].find((c) => isValidUsernameFormat(c)) ?? "usuario";
+    base = base.slice(0, 24).replace(/[._-]+$/, "");
+    if (base.length < 3) base = `${base}beecos`.slice(0, 24);
+    const candidates = [
+      base,
+      ...Array.from(
+        { length: 5 },
+        () => `${base}${Math.floor(1000 + Math.random() * 9000)}`,
+      ),
+    ];
+    for (const candidate of candidates) {
+      if (!isValidUsernameFormat(candidate)) continue;
+      const { data, error } = await supabase.rpc("username_available", {
+        _name: candidate,
+      });
+      if (!error && data) return candidate;
+      // sem resposta da conferência, um nome com número no fim quase não colide
+      if (error) return candidates[candidates.length - 1]!;
     }
-    setUsernameState("checking");
-    let alive = true;
-    const t = setTimeout(() => {
-      supabase
-        .rpc("username_available", { _name: username })
-        .then(({ data, error }) => {
-          if (alive) setUsernameState(error ? "idle" : data ? "free" : "taken");
-        });
-    }, 400);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
-  }, [mode, username]);
+    return candidates[candidates.length - 1]!;
+  }
 
   async function sendResetLink() {
     setLoading(true);
@@ -143,26 +141,15 @@ function AuthPage() {
       await sendResetLink();
       return;
     }
-    if (mode === "up") {
-      if (!isValidUsernameFormat(username)) {
-        toast.error(`Nome de usuário inválido. ${USERNAME_HELP}`);
-        return;
-      }
-      if (!agree) {
-        toast.error(
-          "Para criar a conta, aceite os Termos e a Política de privacidade.",
-        );
-        return;
-      }
-      if (usernameState === "taken") {
-        toast.error("Esse nome de usuário já está em uso. Escolha outro.");
-        return;
-      }
+    if (mode === "up" && !agree) {
+      toast.error("Para criar a conta, aceite os Termos e a Privacidade.");
+      return;
     }
     setLoading(true);
     try {
       if (mode === "up") {
         const attribution = peekAttribution();
+        const username = await pickUsername();
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -225,9 +212,9 @@ function AuthPage() {
       )}
       <h1 className="text-2xl">
         {mode === "in"
-          ? "Entrar"
+          ? "Entrar no Beecos"
           : mode === "up"
-            ? "Criar conta"
+            ? "Criar conta grátis"
             : forgotSent
               ? "Confira seu e-mail"
               : "Esqueci minha senha"}
@@ -238,7 +225,7 @@ function AuthPage() {
           : mode === "up"
             ? "Leva menos de um minuto."
             : forgotSent
-              ? "Se esse e-mail tiver conta, enviamos um link para criar uma nova senha. Confira a caixa de entrada e também o spam ou lixo eletrônico. O link é de uso único e vale por pouco tempo."
+              ? "Se esse e-mail tiver conta, enviamos um link para criar uma nova senha. Confira também o spam."
               : "Digite o e-mail da sua conta. Enviamos um link para criar uma nova senha."}
       </p>
       {mode !== "forgot" && (
@@ -251,8 +238,8 @@ function AuthPage() {
           >
             Continuar com Google
           </Button>
-          <div className="my-4 text-center text-xs uppercase text-muted-foreground">
-            ou
+          <div className="my-4 text-center text-xs text-muted-foreground">
+            ou com e-mail
           </div>
         </>
       )}
@@ -291,44 +278,10 @@ function AuthPage() {
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
-              <div>
-                <Label htmlFor="username">Nome de usuário</Label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                    @
-                  </span>
-                  <Input
-                    id="username"
-                    required
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={USERNAME_MAX}
-                    className="pl-7"
-                    value={username}
-                    onChange={(e) =>
-                      setUsername(normalizeUsername(e.target.value))
-                    }
-                    aria-describedby="username-help"
-                  />
-                </div>
-                <p
-                  id="username-help"
-                  aria-live="polite"
-                  className={`mt-1 text-xs ${usernameState === "taken" ? "text-destructive" : "text-muted-foreground"}`}
-                >
-                  {usernameState === "checking" && "Conferindo…"}
-                  {usernameState === "free" && "Disponível."}
-                  {usernameState === "taken" && "Já está em uso."}
-                  {usernameState === "idle" && USERNAME_HELP}
-                  {" Ele vira o endereço do seu perfil."}
-                </p>
-              </div>
             </>
           )}
           <div>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">Seu e-mail</Label>
             <Input
               id="email"
               type="email"
@@ -374,13 +327,13 @@ function AuthPage() {
                 htmlFor="agree"
                 className="text-sm font-normal leading-snug"
               >
-                Li e aceito os{" "}
+                Aceito os{" "}
                 <Link
                   to="/termos"
                   target="_blank"
                   className="font-bold underline"
                 >
-                  Termos de uso
+                  Termos
                 </Link>{" "}
                 e a{" "}
                 <Link
@@ -388,7 +341,7 @@ function AuthPage() {
                   target="_blank"
                   className="font-bold underline"
                 >
-                  Política de privacidade
+                  Privacidade
                 </Link>
                 .
               </Label>
@@ -415,7 +368,7 @@ function AuthPage() {
             }}
           >
             {mode === "in"
-              ? "Não tem conta? Criar agora"
+              ? "Novo aqui? Criar conta grátis"
               : mode === "up"
                 ? "Já tenho conta"
                 : "Voltar para entrar"}

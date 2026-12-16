@@ -1,12 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { MessageCircle } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { PhotoGallery } from "@/components/PhotoGallery";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { Button } from "@/components/ui/button";
 import { ShareButton } from "@/components/ShareButton";
 import { useAuth } from "@/lib/auth";
 import { rememberDestination } from "@/lib/after-login";
+import { publicCity } from "@/lib/location";
+import { postCode } from "@/lib/post-code";
 import { photoUrl, sortPhotos } from "@/lib/post-photos";
 import { postPreview } from "@/lib/share";
 import { jsonLdString, postCanonical, postJsonLd, postRobots, type SeoPost } from "@/lib/seo";
@@ -102,9 +105,28 @@ function SharedPost() {
     void navigate({ to: "/auth" });
   }
 
+  const code = postCode(post.slug);
+  const subtitle = [post.professions?.name, publicCity(post.city)].filter(Boolean).join(" · ");
+  const price = post.negotiable ? "Combinar valor" : post.price?.trim();
+  const photos = sortPhotos(post.post_photos).map((p) => photoUrl(p.path));
+
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PostCard post={post} full />
+      {/* Resumo simples: nome, cidade, preço, fotos e um botão. Selos, código
+          e compartilhar ficam atrás de "ver mais". */}
+      <section className="block-card space-y-3 p-5">
+        <div className="space-y-1">
+          <h1 className="text-2xl leading-tight">{post.title}</h1>
+          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        </div>
+        {post.description && (
+          <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">
+            {post.description}
+          </p>
+        )}
+        {price && <p className="text-xl font-extrabold">{price}</p>}
+        {photos.length > 0 && <PhotoGallery urls={photos} title={post.title} />}
+      </section>
       {closed ? (
         <div className="block-card space-y-3 p-4 text-center">
           <p className="font-semibold">
@@ -125,15 +147,31 @@ function SharedPost() {
       ) : (
         <div className="space-y-2">
           <Button size="lg" className="w-full" onClick={enter}>
-            <MessageCircle /> {post.kind === "job" ? "Tenho interesse" : "Conversar e negociar"}
+            <MessageCircle /> {post.kind === "job" ? "Tenho interesse" : "Conversar"}
           </Button>
-          <ShareButton post={post} mine={false} />
           <p className="text-center text-xs text-muted-foreground">
-            Para conversar, entre ou crie a sua conta grátis. Você volta direto para esta{" "}
-            {post.kind === "job" ? "vaga" : "publicação"}.
+            Grátis · sem moedas para falar. Você entra e volta direto para cá.
           </p>
         </div>
       )}
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center justify-center gap-1 py-2 text-sm font-bold underline [&::-webkit-details-marker]:hidden">
+          Ver mais
+          <ChevronDown
+            className="h-4 w-4 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <div className="space-y-4 pt-2">
+          {code && (
+            <p className="text-center text-sm text-muted-foreground">
+              Código <span className="font-mono font-bold text-foreground">#{code}</span>
+            </p>
+          )}
+          <PostCard post={post} full />
+          <ShareButton post={post} mine={false} />
+        </div>
+      </details>
     </div>
   );
 }

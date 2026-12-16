@@ -3,18 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   Bike,
-  Briefcase,
   Crown,
   Droplets,
   HardHat,
   HeartPulse,
-  MessageCircle,
   Plus,
   Scissors,
   Search,
   SlidersHorizontal,
   Sparkles,
-  Star,
   Truck,
   Users,
   X,
@@ -84,23 +81,6 @@ const TOPIC_ICON = {
   scissors: Scissors,
   bike: Bike,
 } as const;
-
-const FIND = [
-  { icon: Briefcase, title: "Vagas", text: "Gente precisando de ajuda hoje, perto de você." },
-  {
-    icon: Users,
-    title: "Trabalhadores",
-    text: "Profissionais disponíveis, com habilidades e nível.",
-  },
-  { icon: MessageCircle, title: "Chat direto", text: "Combine preço e horário sem intermediário." },
-  { icon: Star, title: "Avaliações", text: "Só quem concluiu um serviço pode avaliar." },
-] as const;
-
-const STEPS = [
-  { title: "Publique ou procure", text: "Conte o que precisa ou o que você sabe fazer." },
-  { title: "Converse e escolha", text: "Quem contrata escolhe o prestador, e ele aceita." },
-  { title: "Conclua e avalie", text: "Terminou o serviço, os dois se avaliam." },
-] as const;
 
 function Vagas() {
   const search = Route.useSearch();
@@ -217,12 +197,13 @@ function Vagas() {
     setOpen(false);
   }
 
-  // Modo resultado: com busca ou filtro aplicado, os cards sobem para logo
-  // abaixo da barra de busca e os blocos de exploração (assuntos,
-  // comunidades, faixa de publicar) recolhem para depois dos resultados.
+  // Busca e lista primeiro, sempre. Assuntos, comunidades e a faixa de
+  // publicar ficam depois da lista; com busca/filtro, a contagem aparece
+  // logo abaixo da busca (resultado colado na busca, PR #140).
   const hasSearch =
     filters.q.trim() !== "" || activeCount > 0 || areaFilter !== null || maxKm !== null;
   const resultMode = hasSearch;
+  const filterCount = activeCount + (areaFilter ? 1 : 0) + (maxKm !== null ? 1 : 0);
   const term = filters.q.trim();
   const noun = kind === "job" ? ["vaga", "vagas"] : ["profissional", "profissionais"];
   const countLabel = isLoading
@@ -301,9 +282,7 @@ function Vagas() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl">Vagas e trabalhadores</h1>
-
-      {!resultMode && explorar}
+      <h1 className="text-3xl">Quem você procura?</h1>
 
       <section id="feed" className="scroll-mt-20 space-y-4">
         <div className="grid grid-cols-2 overflow-hidden rounded-lg border-2 border-foreground">
@@ -320,22 +299,15 @@ function Vagas() {
                 })
               }
               className={
-                (resultMode ? "min-h-9 py-1.5 " : "min-h-11 py-2.5 ") +
+                "min-h-11 py-2.5 " +
                 "text-sm font-bold " +
                 (kind === k ? "bg-foreground text-background" : "bg-background text-foreground")
               }
             >
-              <span className="block">{k === "job" ? "Vagas" : "Profissionais"}</span>
-              {!resultMode && (
-                <span className="block text-xs font-normal opacity-80">
-                  {k === "job" ? "quem precisa de serviço" : "disponíveis para contratar"}
-                </span>
-              )}
+              {k === "job" ? "Vagas" : "Profissionais"}
             </button>
           ))}
         </div>
-
-        {!resultMode && publicar}
 
         <form
           className="flex gap-2"
@@ -349,22 +321,22 @@ function Vagas() {
             <Input
               value={filters.q}
               onChange={(e) => set("q", e.target.value)}
-              placeholder="Buscar: pedreiro, limpeza ou código da vaga"
+              placeholder="Ex.: eletricista, diarista ou código da vaga"
               aria-label="Buscar"
               className="h-11 border-2 pl-9"
             />
           </div>
           <Button
             type="button"
-            variant={open || activeCount > 0 ? "default" : "outline"}
+            variant={open || filterCount > 0 ? "default" : "outline"}
             className="h-11 shrink-0"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
-            <SlidersHorizontal /> Filtros
-            {activeCount > 0 && (
+            <SlidersHorizontal /> Filtrar
+            {filterCount > 0 && (
               <span className="rounded-full bg-foreground px-1.5 text-xs text-background">
-                {activeCount}
+                {filterCount}
               </span>
             )}
           </Button>
@@ -387,6 +359,108 @@ function Vagas() {
 
         {open && (
           <div className="block-card space-y-3 p-4">
+            <div className="space-y-2">
+              <p className="text-sm font-bold">Área</p>
+              <div
+                className={
+                  resultMode
+                    ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    : "flex flex-wrap gap-2"
+                }
+                role="group"
+                aria-label="Filtrar vagas por área"
+              >
+                <button
+                  type="button"
+                  onClick={() => setAreaFilter(null)}
+                  aria-pressed={areaFilter === null}
+                  className={
+                    "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                    (areaFilter === null ? "bg-foreground text-background" : "bg-card")
+                  }
+                >
+                  Todas
+                </button>
+                {AREAS.map((area) => {
+                  const on = areaFilter === area.key;
+                  const AreaIcon = area.Icon;
+                  return (
+                    <button
+                      key={area.key}
+                      type="button"
+                      onClick={() => setAreaFilter(on ? null : area.key)}
+                      aria-pressed={on}
+                      className={
+                        areaClass(area.key) +
+                        " flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                        (on ? "bg-foreground text-background" : "bg-card")
+                      }
+                    >
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--area)]"
+                        aria-hidden="true"
+                      />
+                      <AreaIcon className="h-4 w-4" aria-hidden="true" />
+                      {area.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {userId && workArea && (
+              <div className="space-y-1">
+                <p className="text-sm font-bold" id="distancia">
+                  Até quantos km de você?
+                </p>
+                <div
+                  className={
+                    resultMode
+                      ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                      : "flex flex-wrap gap-2"
+                  }
+                  role="radiogroup"
+                  aria-labelledby="distancia"
+                >
+                  {[null, ...DISTANCE_OPTIONS].map((km) => {
+                    const on = maxKm === km;
+                    return (
+                      <button
+                        key={km ?? "todas"}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setMaxKm(km)}
+                        className={
+                          "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
+                          (on ? "bg-foreground text-background" : "bg-card")
+                        }
+                      >
+                        {km === null ? "Todas" : `${km} km`}
+                      </button>
+                    );
+                  })}
+                </div>
+                {maxKm !== null && near.noLocation > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {near.noLocation === 1
+                      ? "1 publicação sem endereço não aparece com esse filtro."
+                      : `${near.noLocation} publicações sem endereço não aparecem com esse filtro.`}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {userId && areaLoaded && !workArea && (
+              <Link
+                to="/perfil"
+                className="block-card flex items-center justify-between gap-3 p-3 text-sm font-semibold"
+              >
+                Informe o seu CEP para ver a distância das vagas
+                <span className="font-bold underline">Informar →</span>
+              </Link>
+            )}
+
             <label className="block space-y-1 text-sm font-semibold">
               Cidade
               <Input
@@ -452,112 +526,6 @@ function Vagas() {
           </div>
         )}
 
-        {userId && workArea && (
-          <div className="space-y-1">
-            <p className="text-sm font-bold" id="distancia">
-              Até quantos km de você?
-            </p>
-            <div
-              className={
-                resultMode
-                  ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  : "flex flex-wrap gap-2"
-              }
-              role="radiogroup"
-              aria-labelledby="distancia"
-            >
-              {[null, ...DISTANCE_OPTIONS].map((km) => {
-                const on = maxKm === km;
-                return (
-                  <button
-                    key={km ?? "todas"}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => setMaxKm(km)}
-                    className={
-                      "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
-                      (on ? "bg-foreground text-background" : "bg-card")
-                    }
-                  >
-                    {km === null ? "Todas" : `${km} km`}
-                  </button>
-                );
-              })}
-            </div>
-            {maxKm !== null && near.noLocation > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {near.noLocation === 1
-                  ? "1 publicação sem endereço não aparece com esse filtro."
-                  : `${near.noLocation} publicações sem endereço não aparecem com esse filtro.`}
-              </p>
-            )}
-          </div>
-        )}
-
-        {userId && areaLoaded && !workArea && !resultMode && (
-          <Link
-            to="/perfil"
-            className="block-card flex items-center justify-between gap-3 p-3 text-sm font-semibold"
-          >
-            Informe o seu CEP para ver a distância das vagas
-            <span className="font-bold underline">Informar →</span>
-          </Link>
-        )}
-
-        <div className="space-y-2">
-          {!resultMode && (
-            <p className="text-sm text-muted-foreground">
-              Cor = área: a cor da capa é a mesma do filtro abaixo. Toque para filtrar.
-            </p>
-          )}
-          <div
-            className={
-              resultMode
-                ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                : "flex flex-wrap gap-2"
-            }
-            role="group"
-            aria-label="Filtrar vagas por área"
-          >
-            <button
-              type="button"
-              onClick={() => setAreaFilter(null)}
-              aria-pressed={areaFilter === null}
-              className={
-                "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
-                (areaFilter === null ? "bg-foreground text-background" : "bg-card")
-              }
-            >
-              Todas
-            </button>
-            {AREAS.map((area) => {
-              const on = areaFilter === area.key;
-              const AreaIcon = area.Icon;
-              return (
-                <button
-                  key={area.key}
-                  type="button"
-                  onClick={() => setAreaFilter(on ? null : area.key)}
-                  aria-pressed={on}
-                  className={
-                    areaClass(area.key) +
-                    " flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
-                    (on ? "bg-foreground text-background" : "bg-card")
-                  }
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--area)]"
-                    aria-hidden="true"
-                  />
-                  <AreaIcon className="h-4 w-4" aria-hidden="true" />
-                  {area.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         <div
           id="resultados"
           className="scroll-mt-20 space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0"
@@ -596,12 +564,8 @@ function Vagas() {
         </div>
       </section>
 
-      {resultMode && (
-        <>
-          {publicar}
-          {explorar}
-        </>
-      )}
+      {publicar}
+      {explorar}
     </div>
   );
 }

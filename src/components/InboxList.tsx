@@ -1,15 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Bell, Pin, Search, Star } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { ConversationMenu } from "@/components/ConversationMenu";
-import {
-  arrangeInbox,
-  reminderDue,
-  TAGS,
-  useConvPrefs,
-  type InboxView,
-} from "@/lib/conversation-prefs";
+import { arrangeInbox, TAGS, useConvPrefs, type InboxView } from "@/lib/conversation-prefs";
 import { supabase } from "@/integrations/supabase/client";
 import { timeAgo } from "@/lib/data";
 import { Avatar } from "@/components/profile-bits";
@@ -41,6 +35,7 @@ export function InboxList({ userId }: { userId: string }) {
   const prefs = useConvPrefs(userId);
   const [view, setView] = useState<View>("todas");
   const [search, setSearch] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["conversations", userId],
@@ -71,42 +66,83 @@ export function InboxList({ userId }: { userId: string }) {
     );
   });
 
+  // Lista direta: busca e filtros só aparecem na frente com muita conversa;
+  // com poucas, ficam atrás de "Mais opções" (arquivadas/favoritas seguem acessíveis).
+  const showTools = (data?.length ?? 0) > 8 || moreOpen;
+  const activeFilter = view !== "todas" || q !== "";
+
   return (
     <div className="flex min-h-0 flex-col">
       <div className="space-y-3 p-4 pb-2">
-        <h1 className="text-2xl">Conversas</h1>
-        <PushToggle compact />
-        <div className="relative">
-          <Search
-            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar conversa"
-            aria-label="Buscar conversa"
-            className="h-10 w-full rounded-full border border-foreground/20 bg-muted pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtro">
-          {VIEWS.map(([v, label]) => (
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl">Conversas</h1>
+          {(data?.length ?? 0) <= 8 && (
             <button
-              key={v}
               type="button"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className={
-                "min-h-9 rounded-full border px-3.5 text-sm font-bold " +
-                (view === v
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-foreground/25 bg-transparent text-foreground hover:bg-foreground/[0.07]")
-              }
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((v) => !v)}
+              className="flex min-h-9 items-center gap-1 text-sm font-bold underline"
             >
-              {label}
+              Mais opções
+              <ChevronDown
+                className={"h-4 w-4 transition-transform " + (moreOpen ? "rotate-180" : "")}
+                aria-hidden="true"
+              />
             </button>
-          ))}
+          )}
         </div>
+        {activeFilter && !showTools && (
+          <p className="text-sm text-muted-foreground">
+            Filtro ativo.{" "}
+            <button
+              type="button"
+              className="font-bold text-foreground underline"
+              onClick={() => {
+                setView("todas");
+                setSearch("");
+              }}
+            >
+              Ver todas
+            </button>
+          </p>
+        )}
+        {/* só aparece quando ainda dá para ligar os avisos; some sozinho depois */}
+        <PushToggle compact />
+        {showTools && (
+          <>
+            <div className="relative">
+              <Search
+                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar conversa"
+                aria-label="Buscar conversa"
+                className="h-10 w-full rounded-full border border-foreground/20 bg-muted pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtro">
+              {VIEWS.map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={
+                    "min-h-9 rounded-full border px-3.5 text-sm font-bold " +
+                    (view === v
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-foreground/25 bg-transparent text-foreground hover:bg-foreground/[0.07]")
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {isLoading && <p className="px-4 py-3 text-muted-foreground">Carregando…</p>}
@@ -171,18 +207,7 @@ export function InboxList({ userId }: { userId: string }) {
                     >
                       <span className="truncate">{other?.full_name || "Usuário"}</span>
                       <UserSeal userId={c.user_a === userId ? c.user_b : c.user_a} size={15} />
-                      {pref?.pinned_at && (
-                        <Pin className="h-3.5 w-3.5 shrink-0" aria-label="Fixada" />
-                      )}
-                      {pref?.favorite && (
-                        <Star className="h-3.5 w-3.5 shrink-0 fill-current" aria-label="Favorita" />
-                      )}
-                      {reminderDue(pref?.remind_at ?? null) && (
-                        <Bell
-                          className="h-3.5 w-3.5 shrink-0 text-destructive"
-                          aria-label="Lembrete"
-                        />
-                      )}
+                      {/* fixada/favorita/lembrete: estado e ações ficam no menu ⋮ da conversa */}
                     </p>
                     <span
                       className={

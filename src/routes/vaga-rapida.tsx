@@ -145,9 +145,8 @@ function QuickPostPage() {
             {prestador ? "Seu anúncio está no ar!" : "Sua vaga está no ar!"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {prestador
-              ? `Ele fica no ar por ${QUICK_POST_DAYS} dias. Quando um cliente se interessar, você recebe um e-mail com o link para criar sua conta e conversar.`
-              : `Ela fica no ar por ${QUICK_POST_DAYS} dias. Quando um prestador se interessar, você recebe um e-mail com o link para criar sua conta e conversar.`}
+            Fica no ar por {QUICK_POST_DAYS} dias. Se alguém se interessar, avisamos por e-mail com
+            o link para conversar.
           </p>
           {postLink && (
             <Button asChild size="lg" className="w-full">
@@ -160,8 +159,8 @@ function QuickPostPage() {
             <Link2 className="h-5 w-5" aria-hidden="true" /> Guarde este link
           </h2>
           <p className="text-sm text-muted-foreground">
-            Ele é a sua chave para assumir {prestador ? "o anúncio" : "a vaga"} e conversar com quem
-            se interessar (vale {CLAIM_DAYS} dias; cada e-mail de interesse traz um link novo).
+            É a chave para assumir {prestador ? "o anúncio" : "a vaga"} e conversar. Vale{" "}
+            {CLAIM_DAYS} dias; cada aviso traz um link novo.
           </p>
           <div className="flex gap-2">
             <Input
@@ -196,13 +195,12 @@ function QuickPostPage() {
           <DialogContent className="block-card w-[calc(100%-2rem)] max-w-md">
             <DialogHeader className="text-left">
               <DialogTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5" aria-hidden="true" /> Quer aproveitar o Beecos
-                inteiro?
+                <Sparkles className="h-5 w-5" aria-hidden="true" /> Quer a conta grátis?
               </DialogTitle>
               <DialogDescription>
                 {prestador
-                  ? "Seu anúncio já está no ar sem conta. Criando a conta grátis com o mesmo e-mail, ele passa a ser seu e você acompanha tudo de perto."
-                  : "Sua vaga já está no ar sem conta. Criando a conta grátis com o mesmo e-mail, ela passa a ser sua e você acompanha tudo de perto."}
+                  ? "Seu anúncio já está no ar. Com a conta (mesmo e-mail), ele passa a ser seu."
+                  : "Sua vaga já está no ar. Com a conta (mesmo e-mail), ela passa a ser sua."}
               </DialogDescription>
             </DialogHeader>
             <ul className="space-y-2 text-sm">
@@ -214,7 +212,6 @@ function QuickPostPage() {
               </li>
               <li className="flex items-center gap-2">
                 <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Conversar no chat
-                e combinar valor e horário
               </li>
               <li className="flex items-center gap-2">
                 <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{" "}
@@ -248,7 +245,7 @@ function QuickPostPage() {
                 className="w-full"
                 onClick={() => setInviteOpen(false)}
               >
-                {prestador ? "Agora não, só o anúncio rápido" : "Agora não, só a vaga rápida"}
+                Agora não
               </Button>
             </div>
           </DialogContent>
@@ -265,9 +262,7 @@ function QuickPostPage() {
           {prestador ? "Divulgue seu serviço" : "Vaga rápida"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {prestador
-            ? `Anuncie sem criar conta, sem comprar moedas para liberar contato. O cadastro só acontece se um cliente se interessar e você quiser conversar. O anúncio fica no ar por ${QUICK_POST_DAYS} dias.`
-            : `Publique sem criar conta. O cadastro só acontece se um prestador se interessar e você quiser conversar. A vaga fica no ar por ${QUICK_POST_DAYS} dias.`}
+          Sem cadastro. Só o e-mail. Fica no ar por {QUICK_POST_DAYS} dias.
         </p>
       </div>
       <div className="block-card space-y-3 p-5">
@@ -298,9 +293,7 @@ function QuickPostPage() {
             id="qr-title"
             required
             placeholder={
-              prestador
-                ? "Ex: Faço instalação e manutenção elétrica residencial"
-                : "Ex: Preciso de um eletricista para trocar o disjuntor"
+              prestador ? "Ex: instalação e manutenção elétrica" : "Ex: trocar o disjuntor"
             }
             value={form.title}
             maxLength={MAX_QUICK_TITLE}
@@ -318,7 +311,7 @@ function QuickPostPage() {
             onChange={(e) => set("city", e.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            Só a cidade e o estado. Nada de endereço: ele nunca aparece.
+            Só cidade e estado. Endereço nunca aparece.
           </p>
         </div>
         <div className="space-y-1">
@@ -333,19 +326,17 @@ function QuickPostPage() {
             onChange={(e) => set("email", e.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            {prestador
-              ? "O contato nunca aparece no anúncio. Quando um cliente se interessar, o aviso chega neste e-mail com o link para conversar."
-              : "O contato nunca aparece na vaga. Quando um prestador se interessar, o aviso chega neste e-mail com o link para conversar."}
+            Não aparece {prestador ? "no anúncio" : "na vaga"}. O aviso de interesse chega aqui.
           </p>
         </div>
         <p className="text-xs text-muted-foreground">
           Ao publicar, você aceita os{" "}
           <Link to="/termos" target="_blank" className="font-bold underline">
-            Termos de uso
+            Termos
           </Link>{" "}
           e a{" "}
           <Link to="/privacidade" target="_blank" className="font-bold underline">
-            Política de privacidade
+            Privacidade
           </Link>
           .
         </p>

@@ -258,9 +258,8 @@ function Publicar() {
             Você já usou suas {FREE_JOBS_PER_MONTH} vagas grátis de {currentMonthName()}.
           </p>
           <p className="text-sm">
-            Elas voltam dia 1º. Seu rascunho fica aqui nesta tela. Com o Premium, publica vagas sem
-            limite e aparece primeiro nas buscas — {PREMIUM_PRICE}, cancele quando quiser. Anúncio
-            de disponibilidade continua sem limite no plano Grátis.
+            Elas voltam dia 1º e seu rascunho fica aqui. No Premium, sem limite — {PREMIUM_PRICE},
+            cancele quando quiser.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <CheckoutButton kind="premium" className="w-full">
@@ -280,63 +279,71 @@ function Publicar() {
           idPrefix="new-post"
           minVacancies={0}
           premium={!!usage?.premium}
+          startMoreOpen={!!channelId}
+          moreOptions={
+            kind === "job" ? (
+              <>
+                <fieldset className="space-y-2">
+                  <legend className="font-bold">Prazo da vaga</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DEADLINES.map((d) => (
+                      <button
+                        key={d.days}
+                        type="button"
+                        aria-pressed={effectiveDays === d.days}
+                        onClick={() => {
+                          setDays(d.days);
+                          setDaysTouched(true);
+                        }}
+                        className={
+                          "rounded-full border-2 border-foreground px-3 py-1 text-sm font-semibold " +
+                          (effectiveDays === d.days ? "bg-foreground text-background" : "")
+                        }
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Depois do prazo, ela sai das listas.
+                  </p>
+                </fieldset>
+                {myChannels && myChannels.length > 0 && (
+                  <div className="space-y-1">
+                    <label htmlFor="pub-canal" className="font-bold">
+                      Canal (opcional)
+                    </label>
+                    <select
+                      id="pub-canal"
+                      value={channelId}
+                      onChange={(e) => setChannelId(e.target.value)}
+                      className="w-full rounded-lg border-2 border-foreground bg-card p-2"
+                    >
+                      <option value="">Nenhum</option>
+                      {myChannels.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      Quem segue o canal recebe aviso.
+                    </p>
+                  </div>
+                )}
+              </>
+            ) : undefined
+          }
         />
       </div>
-      {kind === "job" && (
-        <div className="block-card space-y-4 p-5">
-          <fieldset className="space-y-2">
-            <legend className="font-bold">Por quanto tempo a vaga fica aberta?</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {DEADLINES.map((d) => (
-                <button
-                  key={d.days}
-                  type="button"
-                  aria-pressed={effectiveDays === d.days}
-                  onClick={() => {
-                    setDays(d.days);
-                    setDaysTouched(true);
-                  }}
-                  className={
-                    "rounded-full border-2 border-foreground px-3 py-1 text-sm font-semibold " +
-                    (effectiveDays === d.days ? "bg-foreground text-background" : "")
-                  }
-                >
-                  {d.label}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Depois desse prazo a vaga sai das listas e vai para as suas ofertas concluídas.
-            </p>
-          </fieldset>
-          {myChannels && myChannels.length > 0 && (
-            <div className="space-y-1">
-              <label htmlFor="pub-canal" className="font-bold">
-                Publicar também em um canal
-              </label>
-              <select
-                id="pub-canal"
-                value={channelId}
-                onChange={(e) => setChannelId(e.target.value)}
-                className="w-full rounded-lg border-2 border-foreground bg-card p-2"
-              >
-                <option value="">Nenhum (só nas listas e na comunidade)</option>
-                {myChannels.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-muted-foreground">
-                Quem segue o canal recebe aviso. A vaga também aparece na comunidade da profissão.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-      <Button type="submit" className="w-full" size="lg" loading={busy}>
-        Publicar
-      </Button>
+      <div className="space-y-2">
+        <Button type="submit" className="w-full" size="lg" loading={busy}>
+          Publicar grátis
+        </Button>
+        <p className="text-center text-xs text-muted-foreground">
+          Leva 1 minuto. Dá para editar depois.
+        </p>
+      </div>
     </form>
   );
 }
