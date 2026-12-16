@@ -27,6 +27,14 @@ npm i
 npm run dev
 ```
 
+## API do painel de participações
+
+`GET /api/public/painel/metricas?de=AAAA-MM&ate=AAAA-MM` devolve, por mês, só números agregados de receita (nunca dado de pessoa). Sem `de` e `ate`: últimos 12 meses; máximo de 36 (acima disso, 400). Meses no fuso de São Paulo, valores em centavos (BRL). Código em `src/lib/painel-metricas.ts` e `src/routes/api.public.painel.metricas.ts`.
+
+- Acesso: cabeçalho `Authorization: Bearer <chave>`, a chave é a variável `PAINEL_API_KEY` (veja `.env.example`). Sem a variável: 503; chave ausente ou errada: 401. Resposta com `Cache-Control: no-store`.
+- Campos por mês: `receita_bruta_centavos` (pagamentos confirmados no mês), `estornos_centavos` (no mês do estorno), `taxas_centavos` (0: o Beecos não grava a taxa do Asaas), `receita_liquida_centavos`, `assinantes_ativos`, `novos_assinantes`, `cancelamentos` (`null`: o banco não guarda histórico de cancelamentos) e `transacoes`.
+- Fonte: tabela `payments` (Premium mensal, Premium anual e selo Urgente), lida só pelo servidor, sem escrita.
+
 ## Anúncios
 
 O app tem dois espaços discretos de publicidade: um no feed (depois do 4º item, só se houver mais itens) e um no fim do perfil público. Eles não aparecem no chat nem nos formulários, e usuários Premium não veem anúncios. Sem anúncio ativo, o espaço não ocupa lugar nenhum.
