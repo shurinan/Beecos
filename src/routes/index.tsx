@@ -86,11 +86,11 @@ function Index() {
           <Button asChild size="lg" className="h-14 border text-base font-bold sm:text-lg">
             {userId ? (
               <Link to="/publicar" search={{ tipo: "trabalhar" }}>
-                <HardHat aria-hidden="true" /> Quero clientes
+                <HardHat aria-hidden="true" /> Divulgar meu serviço
               </Link>
             ) : (
               <Link to="/vaga-rapida" search={{ tipo: "prestador" }}>
-                <HardHat aria-hidden="true" /> Quero clientes
+                <HardHat aria-hidden="true" /> Divulgar meu serviço
               </Link>
             )}
           </Button>
