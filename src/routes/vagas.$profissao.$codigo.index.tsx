@@ -1,11 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronDown, MessageCircle } from "lucide-react";
+import { ArrowLeft, MessageCircle, Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { PhotoGallery } from "@/components/PhotoGallery";
 import { PostActions } from "@/components/PostActions";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { useAuth } from "@/lib/auth";
@@ -13,6 +12,9 @@ import { rememberDestination } from "@/lib/after-login";
 import { formatKm, usePostDistances, type PostDistance } from "@/lib/geo";
 import { openConversationWithPlanNotice, showInterestError } from "@/lib/interest";
 import { publicCity } from "@/lib/location";
+import { ShareButton } from "@/components/ShareButton";
+import { ReportButton } from "@/components/ReportButton";
+import { levelLabel } from "@/lib/skills";
 import { postCode } from "@/lib/post-code";
 import { photoUrl, sortPhotos } from "@/lib/post-photos";
 import { expressQuickPostInterest, myQuickPostInterest, quickPostRpcError } from "@/lib/quick-post";
@@ -108,9 +110,8 @@ function PostPage() {
     <div className="space-y-4">
       {back}
       {justPublished && mine && <InstagramFollowCard placement="publicou" />}
-      {/* Resumo simples: nome, cidade, preço, fotos e um botão. O resto
-          (selos, código, compartilhar, denunciar) fica atrás de "ver mais". */}
-      <SimpleSummary post={post} distance={distance} />
+      {/* Detalhe completo de uma vez: quem clicou quer ver tudo, sem "ver mais". */}
+      <PostCard post={post} slots={slots[post.id]} distance={distance} full />
       {mine ? (
         <PostActions post={post} />
       ) : (
@@ -127,72 +128,129 @@ function PostPage() {
           foi um engano, escreva para contato@beecos.com.br.
         </p>
       )}
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-center justify-center gap-1 py-2 text-sm font-bold underline [&::-webkit-details-marker]:hidden">
-          Ver mais
-          <ChevronDown
-            className="h-4 w-4 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
-        </summary>
-        <div className="space-y-4 pt-2">
-          {code && (
-            <p className="text-center text-sm text-muted-foreground">
-              Código <span className="font-mono font-bold text-foreground">#{code}</span>
-            </p>
+      <AuthorExtras post={post} />
+      {code && (
+        <p className="text-center text-sm text-muted-foreground">
+          Código <span className="font-mono font-bold text-foreground">#{code}</span>
+        </p>
+      )}
+      {!mine && (
+        <>
+          <ShareButton post={post} mine={false} />
+          {userId && (
+            <div className="text-center">
+              <ReportButton type="post" targetId={post.id} what="esta publicação" />
+            </div>
           )}
-          <PostCard post={post} slots={slots[post.id]} distance={distance} full />
-          {!mine && <PostActions post={post} />}
-        </div>
-      </details>
+        </>
+      )}
     </div>
   );
 }
 
-/** Nome, profissão, cidade, preço e fotos — sem selos nem chips. */
-function SimpleSummary({
-  post,
-  distance,
-}: {
-  post: PostWithAuthor;
-  distance?: PostDistance | undefined;
-}) {
-  const available = post.kind === "available";
-  const authorName = post.profiles?.full_name?.trim();
-  const heading = available && authorName ? authorName : post.title;
-  const subtitle = [
-    post.professions?.name,
-    publicCity(post.city),
-    distance ? `a ${formatKm(distance.km)} de você` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const price = post.negotiable ? "Combinar valor" : post.price?.trim();
-  const photos = sortPhotos(post.post_photos).map((p) => photoUrl(p.path));
+/** Habilidades, avaliações e outros anúncios de quem publicou, abertos no detalhe. */
+function AuthorExtras({ post }: { post: PostWithAuthor }) {
+  const { userId } = useAuth();
+  const authorId = post.user_id;
+  const { data } = useQuery({
+    queryKey: ["post-author-extras", authorId, post.id],
+    enabled: !!userId && !!authorId,
+    queryFn: async () => {
+      const [profile, skills, stats, reviews, others] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("headline, bio, city, service_area, certificate_note, available")
+          .eq("id", authorId!)
+          .maybeSingle(),
+        supabase.from("profile_skills").select("skill, level").eq("user_id", authorId!),
+        supabase
+          .from("profile_rating_stats")
+          .select("review_count, avg_rating")
+          .eq("user_id", authorId!)
+          .maybeSingle(),
+        supabase
+          .from("reviews")
+          .select("id, rating, comment, created_at, reviewer:profiles!reviews_reviewer_id_fkey(full_name)")
+          .eq("reviewee_id", authorId!)
+          .order("created_at", { ascending: false })
+          .limit(5),
+        supabase
+          .from("posts")
+          .select("*, professions(name, slug), services(name), post_photos(id, path, sort), profiles!posts_user_id_fkey(full_name, slug, avatar_path, profile_skills(skill, level))")
+          .eq("user_id", authorId!)
+          .neq("id", post.id)
+          .order("created_at", { ascending: false })
+          .limit(4),
+      ]);
+      return {
+        profile: profile.data,
+        skills: skills.data ?? [],
+        reviewCount: stats.data?.review_count ?? 0,
+        avgRating: stats.data?.avg_rating ?? null,
+        reviews: reviews.data ?? [],
+        others: (others.data ?? []) as PostWithAuthor[],
+      };
+    },
+  });
+  if (!data) return null;
+  const pr = data.profile;
+  const hasProfile = !!(pr?.headline || pr?.bio || pr?.service_area || pr?.certificate_note || pr?.available);
   return (
-    <section className="block-card space-y-3 p-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl leading-tight">{heading}</h1>
-        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
-      </div>
-      {available && authorName && post.title && (
-        <p className="font-semibold leading-snug">{post.title}</p>
+    <div className="space-y-4">
+      {(hasProfile || data.skills.length > 0) && (
+        <section className="block-card space-y-3 p-5">
+          <h2 className="text-lg">Sobre quem publicou</h2>
+          {pr?.available && <p className="text-sm font-bold">● Disponível para trabalhar</p>}
+          {pr?.headline && <p className="font-semibold">{pr.headline}</p>}
+          {pr?.bio && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{pr.bio}</p>}
+          {publicCity(pr?.city) && <p className="text-sm">Cidade: {publicCity(pr?.city)}</p>}
+          {pr?.service_area && <p className="text-sm">Atende: {pr.service_area}</p>}
+          {pr?.certificate_note && <p className="text-sm">{pr.certificate_note}</p>}
+          {data.skills.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {data.skills.map((sk) => (
+                <span key={sk.skill} className="rounded-full border-[1.5px] border-foreground bg-card px-2.5 py-0.5 text-sm font-semibold">
+                  {sk.skill} · {levelLabel(sk.level)}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
       )}
-      {post.description && (
-        <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">
-          {post.description}
-        </p>
+      {data.reviewCount > 0 && (
+        <section className="block-card space-y-3 p-5">
+          <h2 className="flex items-center gap-2 text-lg">
+            Avaliações
+            <span className="inline-flex items-center gap-1 text-base">
+              <Star className="h-4 w-4 fill-current" aria-hidden="true" />
+              {Number(data.avgRating).toFixed(1).replace(".", ",")} ({data.reviewCount})
+            </span>
+          </h2>
+          {data.reviews.map((r) => (
+            <article key={r.id} className="space-y-1 border-t border-dashed border-foreground/30 pt-3 first:border-0 first:pt-0">
+              <p className="text-sm font-semibold">
+                {"★".repeat(r.rating)} {r.reviewer?.full_name ?? "Cliente"}
+              </p>
+              {r.comment && <p className="text-sm text-muted-foreground">{r.comment}</p>}
+            </article>
+          ))}
+        </section>
       )}
-      {price && <p className="text-xl font-extrabold">{price}</p>}
-      {photos.length > 0 && <PhotoGallery urls={photos} title={post.title} />}
-    </section>
+      {data.others.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg">Outros anúncios desta pessoa</h2>
+          {data.others.map((other) => (
+            <PostCard key={other.id} post={other} />
+          ))}
+        </section>
+      )}
+    </div>
   );
 }
 
 /**
  * O botão principal de quem não é o dono: conversar (ou demonstrar interesse,
- * na vaga e na vaga rápida). Mesma lógica do botão em PostActions, que segue
- * atrás de "ver mais" com compartilhar/denunciar.
+ * na vaga e na vaga rápida).
  */
 function TalkButton({ post }: { post: PostWithAuthor }) {
   const { userId } = useAuth();
