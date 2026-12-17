@@ -261,7 +261,7 @@ export async function deleteArticle(id: string) {
   if (error) throw error;
 }
 
-/** Envia uma foto (otimizada para no máximo 1600 px) e devolve o caminho e o endereço público. */
+/** Envia uma foto (otimizada para no máximo 1280 px) e devolve o caminho e o endereço público. */
 export async function uploadBlogImage(userId: string, file: File) {
   const image = await shrinkPhoto(file);
   const path = `${userId}/${crypto.randomUUID()}.${image.extension}`;

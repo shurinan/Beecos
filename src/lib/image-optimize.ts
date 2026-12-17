@@ -4,11 +4,11 @@ export const IMAGE_RULES: Record<
   ImagePreset,
   { maxSide: number; targetBytes: number; quality: number }
 > = {
-  // Artes com preço/texto continuam legíveis em tela cheia no celular.
-  post: { maxSide: 1600, targetBytes: 350 * 1024, quality: 0.8 },
-  blog: { maxSide: 1600, targetBytes: 350 * 1024, quality: 0.8 },
-  avatar: { maxSide: 512, targetBytes: 80 * 1024, quality: 0.8 },
-  chat: { maxSide: 1600, targetBytes: 400 * 1024, quality: 0.8 },
+  // 1280px mantém preço/texto legível ao abrir no celular, sem zoom extremo.
+  post: { maxSide: 1280, targetBytes: 180 * 1024, quality: 0.72 },
+  blog: { maxSide: 1280, targetBytes: 180 * 1024, quality: 0.72 },
+  avatar: { maxSide: 384, targetBytes: 40 * 1024, quality: 0.72 },
+  chat: { maxSide: 1280, targetBytes: 200 * 1024, quality: 0.72 },
 };
 
 export type OptimizedImage = {
@@ -52,7 +52,7 @@ export async function optimizeImage(file: File, preset: ImagePreset): Promise<Op
     ctx.drawImage(bitmap, 0, 0, width, height);
 
     let best: OptimizedImage | null = null;
-    for (const quality of [rule.quality, 0.72, 0.64, 0.56]) {
+    for (const quality of [rule.quality, 0.64, 0.56, 0.48, 0.44]) {
       const webp = await encode(canvas, "image/webp", quality);
       const candidate: OptimizedImage | null =
         webp && webp.type === "image/webp"
