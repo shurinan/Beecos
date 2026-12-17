@@ -165,7 +165,7 @@ export const CONSENT_TEXT =
   "Autorizo o Beecos a usar os dados que informei neste menu (nome, contatos, endereços e data de nascimento) para operar a minha conta e viabilizar a negociação com outras pessoas. Esses dados são privados e não aparecem no meu perfil público. Posso retirar esta autorização quando quiser.";
 
 // Foto de perfil
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const AVATAR_MAX_BYTES = 15 * 1024 * 1024;
 export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const AVATAR_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -176,7 +176,7 @@ const AVATAR_EXT: Record<string, string> = {
 export function validateAvatarFile(file: { type: string; size: number }): string | null {
   if (!(AVATAR_TYPES as readonly string[]).includes(file.type))
     return "Use uma foto JPG, PNG ou WebP.";
-  if (file.size > AVATAR_MAX_BYTES) return "A foto precisa ter até 2 MB.";
+  if (file.size > AVATAR_MAX_BYTES) return "A foto precisa ter até 15 MB.";
   return null;
 }
 

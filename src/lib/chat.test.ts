@@ -13,7 +13,7 @@ import {
 } from "./chat";
 
 describe("attachments", () => {
-  it("accepts images and pdf up to 2 MB", () => {
+  it("accepts photos up to 15 MB and pdf up to 2 MB", () => {
     expect(validateAttachment({ type: "application/pdf", size: 2 * 1024 * 1024 })).toBeNull();
     expect(validateAttachment({ type: "image/webp", size: 10 })).toBeNull();
   });
@@ -21,7 +21,9 @@ describe("attachments", () => {
     expect(validateAttachment({ type: "image/svg+xml", size: 10 })).toMatch(/imagem/);
     expect(validateAttachment({ type: "text/html", size: 10 })).toMatch(/imagem/);
     expect(validateAttachment({ type: "image/png", size: 0 })).toMatch(/vazio/);
-    expect(validateAttachment({ type: "image/png", size: 2 * 1024 * 1024 + 1 })).toMatch(/2 MB/);
+    expect(validateAttachment({ type: "image/png", size: 15 * 1024 * 1024 })).toBeNull();
+    expect(validateAttachment({ type: "image/png", size: 15 * 1024 * 1024 + 1 })).toMatch(/15 MB/);
+    expect(validateAttachment({ type: "application/pdf", size: 2 * 1024 * 1024 + 1 })).toMatch(/2 MB/);
   });
   it("builds a path inside the conversation folder", () => {
     expect(attachmentPath("c1", "application/pdf", "x")).toBe("c1/x.pdf");
