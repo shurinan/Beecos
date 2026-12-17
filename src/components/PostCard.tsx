@@ -148,6 +148,11 @@ export function PostCard({
           }
           style={filled ? { background: cover } : area ? undefined : coverVars(cover)}
         >
+          {post.premium && (
+            <span className="pointer-events-none absolute right-3 top-3.5 z-10 flex -rotate-6 items-center gap-1 rounded-md border-2 border-[#1B1D23] bg-[#ffc81f] px-2 py-1 text-xs font-black uppercase tracking-wider text-[#1B1D23] shadow-[3px_3px_0_#1B1D23]">
+              <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Premium
+            </span>
+          )}
           {area ? (
             <>
               <div className="flex items-center gap-2.5">
@@ -182,11 +187,6 @@ export function PostCard({
                     {KIND_LABEL[kind]}
                   </span>
                 )}
-                {post.premium && (
-                  <span className={tag + " flex items-center gap-1 bg-white text-[#1B1D23]"}>
-                    <Crown className="h-3 w-3" aria-hidden="true" /> Premium
-                  </span>
-                )}
                 {isQuick && (
                   <span className={tag + " bg-primary text-primary-foreground"}>
                     {kind === "available" ? "Anúncio rápido" : "Vaga rápida"}
@@ -213,22 +213,19 @@ export function PostCard({
             </>
           ) : (
             <>
-              <Icon
-                className="absolute right-3 top-2.5 h-12 w-12 opacity-90"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
+              {!post.premium && (
+                <Icon
+                  className="absolute right-3 top-2.5 h-12 w-12 opacity-90"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              )}
               <span className={tag + " bg-[#1B1D23] text-[#F9C80E]"}>
                 {post.professions?.name ?? KIND_LABEL[kind]}
               </span>
               {post.professions && (
                 <span className={tag + " border border-[#1B1D23] bg-white/70"}>
                   {KIND_LABEL[kind]}
-                </span>
-              )}
-              {post.premium && (
-                <span className={tag + " flex items-center gap-1 bg-white"}>
-                  <Crown className="h-3 w-3" aria-hidden="true" /> Premium
                 </span>
               )}
               {isQuick && (

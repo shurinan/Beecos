@@ -128,6 +128,20 @@ describe("PostCard clicável", () => {
   });
 });
 
+describe("selo Premium", () => {
+  it("aparece uma vez, como carimbo no canto da capa", () => {
+    render(<PostCard post={{ ...post, premium: true }} />);
+    const stamp = screen.getByText("Premium");
+    expect(stamp).toHaveClass("absolute", "right-3", "top-3.5", "-rotate-6", "bg-[#ffc81f]");
+    expect(screen.getAllByText("Premium")).toHaveLength(1);
+  });
+
+  it("não aparece para quem não é Premium", () => {
+    render(<PostCard post={post} />);
+    expect(screen.queryByText("Premium")).toBeNull();
+  });
+});
+
 describe("CommunityPostCard clicável", () => {
   it("abre pelo corpo e preserva o botão Tenho interesse", async () => {
     const onApply = vi.fn();
