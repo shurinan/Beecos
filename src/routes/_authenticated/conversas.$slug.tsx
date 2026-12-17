@@ -36,6 +36,7 @@ import {
   replySpeedLabel,
   validateAttachment,
 } from "@/lib/chat";
+import { optimizeImage } from "@/lib/image-optimize";
 
 export const Route = createFileRoute("/_authenticated/conversas/$slug")({
   staticData: { sitemap: false },
@@ -585,19 +586,34 @@ function Chat({ id }: { id: string }) {
       attachment_size: null,
     };
     if (file) {
-      const path = attachmentPath(id, file.type);
+      // Foto do chat sobe leve e sem metadados; PDF vai como está.
+      let upload: Blob = file;
+      let uploadType = file.type;
+      let uploadName = cleanFileName(file.name);
+      if (isImageType(file.type)) {
+        try {
+          const image = await optimizeImage(file, "chat");
+          upload = image.blob;
+          uploadType = image.type;
+          uploadName = uploadName.replace(/\.[^.]+$/, `.${image.extension}`);
+        } catch {
+          setSending(false);
+          return void toast.error("Não foi possível preparar a foto.");
+        }
+      }
+      const path = attachmentPath(id, uploadType);
       const up = await supabase.storage
         .from("chat-files")
-        .upload(path, file, { contentType: file.type });
+        .upload(path, upload, { contentType: uploadType });
       if (up.error) {
         setSending(false);
         return void toast.error("Não foi possível enviar o arquivo.");
       }
       attachment = {
         attachment_path: path,
-        attachment_name: cleanFileName(file.name),
-        attachment_type: file.type,
-        attachment_size: file.size,
+        attachment_name: uploadName,
+        attachment_type: uploadType,
+        attachment_size: upload.size,
       };
     }
     const { data, error } = await supabase
@@ -906,7 +922,7 @@ function Chat({ id }: { id: string }) {
             variant="ghost"
             size="icon"
             className="h-11 w-11 shrink-0 rounded-full border-0 shadow-none"
-            aria-label="Anexar arquivo (até 2 MB)"
+            aria-label="Anexar foto ou PDF"
             onClick={() => fileInput.current?.click()}
           >
             <Paperclip />
@@ -933,7 +949,7 @@ function Chat({ id }: { id: string }) {
           </Button>
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Imagens (JPG, PNG, WebP) ou PDF, até 2 MB.
+          Foto JPG, PNG ou WebP até 15 MB (a gente reduz antes de enviar) ou PDF até 2 MB.
         </p>
       </form>
     </div>

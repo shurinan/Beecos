@@ -89,7 +89,7 @@ describe("names and avatar", () => {
   it("validates avatar files", () => {
     expect(validateAvatarFile({ type: "image/png", size: 100 })).toBeNull();
     expect(validateAvatarFile({ type: "image/gif", size: 100 })).toMatch(/JPG, PNG ou WebP/);
-    expect(validateAvatarFile({ type: "image/png", size: 3 * 1024 * 1024 })).toMatch(/2 MB/);
+    expect(validateAvatarFile({ type: "image/png", size: 16 * 1024 * 1024 })).toMatch(/15 MB/);
   });
   it("builds a path inside the owner's folder", () => {
     expect(avatarPath("abc", "image/webp", 5)).toBe("abc/5.webp");

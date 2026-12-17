@@ -261,13 +261,13 @@ export async function deleteArticle(id: string) {
   if (error) throw error;
 }
 
-/** Envia uma foto (reduzida para no máximo 1600 px) e devolve o caminho e o endereço público. */
+/** Envia uma foto (otimizada para no máximo 1600 px) e devolve o caminho e o endereço público. */
 export async function uploadBlogImage(userId: string, file: File) {
-  const blob = await shrinkPhoto(file);
-  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const image = await shrinkPhoto(file);
+  const path = `${userId}/${crypto.randomUUID()}.${image.extension}`;
   const up = await supabase.storage
     .from(BLOG_BUCKET)
-    .upload(path, blob, { contentType: "image/jpeg" });
+    .upload(path, image.blob, { contentType: image.type, cacheControl: "31536000" });
   if (up.error) throw up.error;
   return { path, url: blogImageUrl(path) };
 }

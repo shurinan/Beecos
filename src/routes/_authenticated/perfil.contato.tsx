@@ -48,6 +48,7 @@ import {
 } from "@/lib/contact";
 import { formatLongDate } from "@/lib/skills";
 import { confirmAction } from "@/lib/confirm";
+import { optimizeImage } from "@/lib/image-optimize";
 
 export const Route = createFileRoute("/_authenticated/perfil/contato")({
   staticData: { sitemap: false },
@@ -278,10 +279,17 @@ function Contato() {
     if (problem) return void toast.error(problem);
     setUploading(true);
     const old = data?.avatarPath ?? null;
-    const path = avatarPath(userId, file.type);
+    let image;
+    try {
+      image = await optimizeImage(file, "avatar");
+    } catch {
+      setUploading(false);
+      return void toast.error("Não foi possível preparar a foto.");
+    }
+    const path = avatarPath(userId, image.type);
     const up = await supabase.storage
       .from("avatars")
-      .upload(path, file, { contentType: file.type });
+      .upload(path, image.blob, { contentType: image.type, cacheControl: "31536000" });
     if (up.error) {
       setUploading(false);
       return void toast.error("Não foi possível enviar a foto.");
@@ -388,7 +396,7 @@ function Contato() {
           <Avatar name={data?.fullName ?? ""} path={data?.avatarPath} size={96} />
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Uma foto do rosto, de frente e sem óculos escuros. JPG, PNG ou WebP, até 2 MB. Aparece
+              Uma foto do rosto, de frente e sem óculos escuros. JPG, PNG ou WebP, até 15 MB; a gente reduz antes de enviar. Aparece
               no seu perfil público.
             </p>
             <input

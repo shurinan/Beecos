@@ -3,6 +3,7 @@
 
 export const MAX_MESSAGE_LENGTH = 2000;
 export const ATTACHMENT_MAX_BYTES = 2 * 1024 * 1024;
+export const ATTACHMENT_IMAGE_MAX_BYTES = 15 * 1024 * 1024;
 export const ATTACHMENT_TYPES = [
   "image/jpeg",
   "image/png",
@@ -23,7 +24,11 @@ export function validateAttachment(file: { type: string; size: number }): string
     return "Envie uma imagem (JPG, PNG ou WebP) ou um PDF.";
   }
   if (file.size <= 0) return "Esse arquivo está vazio.";
-  if (file.size > ATTACHMENT_MAX_BYTES) return "O arquivo precisa ter até 2 MB.";
+  const max = file.type === "application/pdf" ? ATTACHMENT_MAX_BYTES : ATTACHMENT_IMAGE_MAX_BYTES;
+  if (file.size > max)
+    return file.type === "application/pdf"
+      ? "O PDF precisa ter até 2 MB."
+      : "A foto precisa ter até 15 MB.";
   return null;
 }
 
