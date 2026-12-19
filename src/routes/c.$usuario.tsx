@@ -55,7 +55,9 @@ function Convite() {
           Confira o link com quem te convidou. Você também pode criar a sua conta direto.
         </p>
         <Button asChild>
-          <Link to="/auth">Criar minha conta</Link>
+          <Link to="/auth" search={{ papel: "prestador" }}>
+            Criar minha conta grátis
+          </Link>
         </Button>
       </div>
     );
@@ -98,11 +100,16 @@ function Convite() {
         ) : (
           <>
             <Button asChild size="lg" className="w-full">
-              <Link to="/auth">Criar minha conta</Link>
+              <Link to="/auth" search={{ papel: "prestador" }}>
+                Criar minha conta grátis
+              </Link>
             </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Grátis para começar, sem comprar moedas para falar com cliente.
+            </p>
             <p className="text-xs text-muted-foreground">
-              Para a indicação contar: confirme o e-mail, cadastre 1 habilidade e verifique a sua
-              identidade em Meu perfil.
+              Depois de criar a conta, para a indicação de {inviter.first_name} contar: cadastre 1
+              habilidade e verifique a sua identidade em Meu perfil.
             </p>
           </>
         )}

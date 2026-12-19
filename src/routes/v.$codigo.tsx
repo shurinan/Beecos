@@ -100,7 +100,7 @@ function SharedPost() {
 
   function enter() {
     if (full) rememberDestination(`/vagas/${full.profissao}/${full.codigo}`);
-    void navigate({ to: "/auth" });
+    void navigate({ to: "/auth", search: { modo: "criar" } });
   }
 
   const code = postCode(post.slug);

@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { searchCatalog, type Catalog, type CatalogHit } from "@/lib/catalog";
+import { popularProfessions, searchCatalog, type Catalog, type CatalogHit } from "@/lib/catalog";
 
 /** O que a pessoa escolheu. `other` = "Outro", uma profissão que não está na lista. */
 export type CatalogSelection = {
@@ -34,6 +34,10 @@ export function CatalogPicker({
   servicesLabel,
   lockProfession = false,
   allowOther = true,
+  error,
+  inputId,
+  catalogError = false,
+  onRetryCatalog,
 }: {
   catalog: Catalog | undefined;
   value: CatalogSelection;
@@ -44,6 +48,13 @@ export function CatalogPicker({
   /** Ao editar, a profissão não muda (é a chave da habilidade). */
   lockProfession?: boolean;
   allowOther?: boolean;
+  /** Erro de validação deste campo, mostrado embaixo dele. */
+  error?: string | undefined;
+  /** Id do campo, para a tela poder focar nele quando há erro. */
+  inputId?: string;
+  /** A lista de profissões falhou ao carregar (em vez de ficar carregando para sempre). */
+  catalogError?: boolean;
+  onRetryCatalog?: (() => void) | undefined;
 }) {
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -102,6 +113,25 @@ export function CatalogPicker({
   }, [catalog, query, allowOther, onChange, value.professionId, value.other]);
 
   if (!catalog) {
+    if (catalogError) {
+      return (
+        <div className="space-y-2">
+          <p className="text-sm font-bold">{professionLabel}</p>
+          <p role="alert" className="text-sm text-muted-foreground">
+            Não foi possível carregar a lista de profissões. Confira a internet e tente de novo.
+          </p>
+          {onRetryCatalog && (
+            <button
+              type="button"
+              onClick={onRetryCatalog}
+              className="min-h-11 rounded-md border-2 border-foreground bg-card px-4 font-bold"
+            >
+              Tentar de novo
+            </button>
+          )}
+        </div>
+      );
+    }
     return <p className="text-sm text-muted-foreground">Carregando a lista de profissões…</p>;
   }
 
@@ -160,16 +190,19 @@ export function CatalogPicker({
             }
           }}
         >
-          <label htmlFor={`${id}-input`} className="text-sm font-bold">
+          <label htmlFor={inputId ?? `${id}-input`} className="text-sm font-bold">
             {professionLabel}
           </label>
           <div className="relative">
             <input
-              id={`${id}-input`}
+              id={inputId ?? `${id}-input`}
               role="combobox"
               aria-expanded={open}
               aria-controls={`${id}-list`}
               aria-autocomplete="list"
+              aria-invalid={!!error}
+              aria-describedby={error ? `${id}-error` : undefined}
+              aria-activedescendant={open && options[active] ? `${id}-opt-${active}` : undefined}
               autoComplete="off"
               className={field + " pr-9 placeholder:text-muted-foreground"}
               placeholder="Digite e escolha: eletricista, chuveiro, bico…"
@@ -203,6 +236,7 @@ export function CatalogPicker({
               {options.map((o, i) => (
                 <li
                   key={o.key}
+                  id={`${id}-opt-${i}`}
                   role="option"
                   aria-selected={!!o.selected}
                   className={
@@ -221,6 +255,32 @@ export function CatalogPicker({
                 <li className="px-3 py-2 text-sm text-muted-foreground">Nada encontrado.</li>
               )}
             </ul>
+          )}
+          {!value.professionId && !value.other && popularProfessions(catalog).length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <p className="text-xs text-muted-foreground">Mais buscadas — toque para escolher:</p>
+              <div className="flex flex-wrap gap-2">
+                {popularProfessions(catalog).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      onChange({ professionId: p.id, other: false, serviceIds: [] });
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                    className="flex min-h-10 items-center rounded-full border-2 border-foreground bg-card px-3 text-sm font-semibold transition-transform active:scale-95"
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {error && (
+            <p id={`${id}-error`} role="alert" className="text-xs font-semibold text-destructive">
+              {error}
+            </p>
           )}
         </div>
       )}

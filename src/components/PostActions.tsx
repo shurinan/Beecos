@@ -63,7 +63,7 @@ export function PostActions({
         const p = postParams({ slug: post.slug, professions: post.professions ?? null });
         rememberDestination(`/vagas/${p.profissao}/${p.codigo}`);
       }
-      return navigate({ to: "/auth" });
+      return navigate({ to: "/auth", search: { modo: "criar" } });
     }
     // vaga rápida: não há com quem conversar ainda; registra o interesse e avisa o postador
     if (post.user_id === null) {

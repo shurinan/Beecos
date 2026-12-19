@@ -11,7 +11,6 @@ import { MessageStatus } from "@/components/MessageStatus";
 import { Avatar } from "@/components/profile-bits";
 import { UserSeal } from "@/components/Seal";
 import { EngagementCard, clientOf } from "@/components/EngagementCard";
-import { Input } from "@/components/ui/input";
 import { isUuid } from "@/lib/data";
 import { profileParam } from "@/lib/urls";
 import { clearConversationNotifications, useChatChannel } from "@/lib/chat-hooks";
@@ -29,14 +28,18 @@ import {
   cleanFileName,
   formatFileSize,
   formatLastSeen,
+  incomingAnnouncement,
   isBlockedTextError,
   isImageType,
   isNetworkError,
+  loadChatDraft,
   receiptState,
+  saveChatDraft,
   replySpeedLabel,
   validateAttachment,
 } from "@/lib/chat";
 import { optimizeImage } from "@/lib/image-optimize";
+import { PushInvite } from "@/components/PushToggle";
 
 export const Route = createFileRoute("/_authenticated/conversas/$slug")({
   staticData: { sitemap: false },
@@ -182,7 +185,7 @@ function ChatRoute() {
       </div>
     );
   }
-  return <Chat id={data.id} />;
+  return <Chat key={data.id} id={data.id} />;
 }
 
 function Chat({ id }: { id: string }) {
@@ -191,6 +194,27 @@ function Chat({ id }: { id: string }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  // convite de avisos depois da 1ª mensagem enviada nesta conversa
+  const [showPushInvite, setShowPushInvite] = useState(false);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const draftLoaded = useRef(false);
+  // rascunho por conversa: volta ao reabrir, some ao enviar
+  useEffect(() => {
+    if (draftLoaded.current) return;
+    draftLoaded.current = true;
+    const saved = loadChatDraft(userId, id);
+    if (saved) setText((t) => t || saved);
+  }, [userId, id]);
+  useEffect(() => {
+    if (draftLoaded.current) saveChatDraft(userId, id, text);
+  }, [userId, id, text]);
+  // caixa que cresce com a mensagem (até ~5 linhas, depois rola)
+  useLayoutEffect(() => {
+    const el = composer.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [text]);
   const [sending, setSending] = useState(false);
   // mensagens de texto ainda não salvas (sem conexão): mostram um relógio e são reenviadas sozinhas
   const [pending, setPendingState] = useState<
@@ -565,6 +589,7 @@ function Chat({ id }: { id: string }) {
     if ((!content && !file) || sending) return;
     if (hasLink(content)) return void toast.error(LINK_MESSAGE);
     notifyTyping(false);
+    const firstMine = msgs.every((m) => m.sender_id !== userId) && pendingRef.current.length === 0;
     if (!file) {
       // só texto: aparece na hora com um relógio e vai para o servidor em seguida
       setPending([
@@ -572,6 +597,7 @@ function Chat({ id }: { id: string }) {
         { id: crypto.randomUUID(), content, created_at: new Date().toISOString() },
       ]);
       setText("");
+      if (firstMine) setShowPushInvite(true);
       void flush();
       return;
     }
@@ -636,6 +662,7 @@ function Chat({ id }: { id: string }) {
     }
     setText("");
     setFile(null);
+    if (firstMine) setShowPushInvite(true);
     qc.setQueryData<Msg[]>(["msgs", id], (old = []) =>
       old.some((x) => x.id === data.id) ? old : [...old, data as Msg],
     );
@@ -662,6 +689,9 @@ function Chat({ id }: { id: string }) {
   }
 
   const status = otherTyping ? "digitando…" : otherOnline ? "online" : formatLastSeen(otherSeen);
+  // leitor de tela: anuncia só a última mensagem recebida depois de abrir,
+  // numa região própria (sem reler o histórico nem misturar com o "digitando")
+  const announcement = incomingAnnouncement(msgs, userId, seen.current, other?.full_name);
 
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col">
@@ -735,6 +765,10 @@ function Chat({ id }: { id: string }) {
           </p>
         )}
       </div>
+
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </p>
 
       <div
         ref={scroller}
@@ -881,6 +915,11 @@ function Chat({ id }: { id: string }) {
         </button>
       )}
 
+      {showPushInvite && (
+        <div className="shrink-0 px-3 pt-3">
+          <PushInvite text="Ative os avisos para saber na hora quando responderem." />
+        </div>
+      )}
       <form onSubmit={send} className="shrink-0 border-t border-foreground/20 bg-background p-3">
         {file && (
           <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border-2 border-foreground p-2 text-sm">
@@ -905,7 +944,7 @@ function Chat({ id }: { id: string }) {
             </span>
           </div>
         )}
-        <div className="flex gap-2">
+        <div className="flex items-end gap-2">
           <input
             ref={fileInput}
             type="file"
@@ -927,16 +966,26 @@ function Chat({ id }: { id: string }) {
           >
             <Paperclip />
           </Button>
-          <Input
+          <textarea
+            ref={composer}
             value={text}
+            rows={1}
+            aria-label="Escreva uma mensagem"
             onChange={(e) => {
               setText(e.target.value);
               notifyTyping(e.target.value.length > 0);
             }}
+            onKeyDown={(e) => {
+              // Enter envia; Shift+Enter quebra a linha
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
             onBlur={() => notifyTyping(false)}
             placeholder="Escreva uma mensagem…"
             maxLength={MAX_MESSAGE_LENGTH}
-            className="h-11 rounded-full border border-foreground/25 bg-muted px-4"
+            className="max-h-[132px] min-h-11 flex-1 resize-none overflow-y-auto rounded-3xl border border-foreground/25 bg-muted px-4 py-2.5 text-base leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <Button
             type="submit"

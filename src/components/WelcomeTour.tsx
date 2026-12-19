@@ -6,13 +6,14 @@ import { Instagram } from "lucide-react";
 import { INSTAGRAM_HANDLE, instagramUrl } from "@/lib/social";
 import { reportSocialClick } from "@/lib/google-ads";
 import {
-  DESKTOP_STEPS,
-  MOBILE_STEPS,
   markTourSeenLocally,
   placeTip,
   requestNewSkill,
   setTourActive,
   shouldAutoStart,
+  tourRole,
+  tourSteps,
+  type TourRole,
   type TourStep,
   useTourRequest,
 } from "@/lib/tour";
@@ -38,7 +39,10 @@ export function WelcomeTour({ userId }: { userId: string }) {
   const request = useTourRequest();
   // -1 = boas-vindas; 0..n-1 = passos; null = fechado
   const [step, setStep] = useState<number | null>(null);
-  const [steps, setSteps] = useState<TourStep[]>(MOBILE_STEPS);
+  const [steps, setSteps] = useState<TourStep[]>(() => tourSteps(false, null));
+  // intenção de entrada: orienta só o passo final (cliente vê profissionais; prestador cadastra habilidade)
+  const [role, setRole] = useState<TourRole>(null);
+  const roleRef = useRef<TourRole>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [view, setView] = useState({ width: 0, height: 0 });
   const primary = useRef<HTMLButtonElement>(null);
@@ -52,8 +56,36 @@ export function WelcomeTour({ userId }: { userId: string }) {
         : "";
   const firstName = rawName.trim().split(/\s+/)[0] ?? "";
 
+  useEffect(() => {
+    const fromMeta = tourRole((user?.user_metadata as { papel?: unknown } | undefined)?.papel);
+    if (fromMeta) {
+      roleRef.current = fromMeta;
+      setRole(fromMeta);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("signup_role")
+          .eq("id", userId)
+          .maybeSingle();
+        if (cancelled) return;
+        const found = tourRole((data as { signup_role?: unknown } | null)?.signup_role);
+        roleRef.current = found;
+        setRole(found);
+      } catch {
+        /* sem papel: o passo final mostra os dois caminhos */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, userId]);
+
   const open = useCallback((skipWelcome: boolean) => {
-    setSteps(isDesktop() ? DESKTOP_STEPS : MOBILE_STEPS);
+    setSteps(tourSteps(isDesktop(), roleRef.current));
     window.scrollTo({ top: 0 });
     setStep(skipWelcome ? 0 : -1);
   }, []);
@@ -156,6 +188,16 @@ export function WelcomeTour({ userId }: { userId: string }) {
     void navigate({ to: "/perfil", search: { secao: "perfil" } });
   }
 
+  function seeProfessionals() {
+    finish();
+    void navigate({ to: "/vagas", search: { q: undefined, tipo: "trabalhadores" } });
+  }
+
+  function finalAction() {
+    if (current?.ctaAction === "habilidade") addSkill();
+    else seeProfessionals();
+  }
+
   const card =
     "rounded-2xl border-2 border-[#12151B] bg-[#FBF8EE] text-[#12151B] shadow-[4px_4px_0_0_var(--primary)]";
   const btnMain =
@@ -194,11 +236,18 @@ export function WelcomeTour({ userId }: { userId: string }) {
               ref={primary}
               type="button"
               className={btnMain}
-              onClick={welcome ? next : addSkill}
+              onClick={welcome ? next : finalAction}
             >
-              {welcome ? "Mostrar" : "Cadastrar minha habilidade"}
+              {welcome ? "Mostrar" : (current?.cta ?? "Começar")}
             </button>
           </div>
+          {!welcome && role === null && (
+            <p className="mt-2 text-sm font-bold">
+              <button type="button" className={btnLink} onClick={addSkill}>
+                Ou divulgar meu serviço
+              </button>
+            </p>
+          )}
           {!welcome && (
             <a
               href={instagramUrl("boas-vindas")}

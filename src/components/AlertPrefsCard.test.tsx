@@ -29,6 +29,13 @@ describe("AlertPrefsCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voltar a receber agora" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ paused_until: null }));
   });
+  it("mostra o raio de 20 km no Grátis e 50 km no Premium", () => {
+    const { rerender } = render(<AlertPrefsCard prefs={DEFAULT_PREFS} onSave={vi.fn()} />);
+    expect(screen.getByText(/num raio de 20 km/)).toBeInTheDocument();
+    rerender(<AlertPrefsCard prefs={DEFAULT_PREFS} onSave={vi.fn()} premium />);
+    expect(screen.getByText(/num raio de 50 km/)).toBeInTheDocument();
+    expect(screen.queryByText(/num raio de 20 km/)).toBeNull();
+  });
   it("hides the pause when off", () => {
     render(<AlertPrefsCard prefs={{ ...DEFAULT_PREFS, in_app: false }} onSave={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "1 dia" })).toBeNull();

@@ -24,6 +24,8 @@ export function AlertPrefsCard({
   professions?: { id: string; name: string }[];
 }) {
   const paused = pausedNow(prefs);
+  // raio dos avisos conforme o plano: Grátis 20 km, Premium 50 km
+  const radiusKm = premium ? 50 : 20;
   const run = (patch: Partial<AlertPrefs>) =>
     onSave(patch).catch(() => toast.error("Não foi possível salvar. Tente de novo."));
   return (
@@ -33,7 +35,7 @@ export function AlertPrefsCard({
         <span>
           <span className="block font-bold">Vagas da minha profissão perto de mim</span>
           <span className="block text-sm text-muted-foreground">
-            Aviso no app, num raio de 20 km do lugar onde você atua.
+            Aviso no app, num raio de {radiusKm} km do lugar onde você atua.
           </span>
         </span>
         <Switch
@@ -133,13 +135,20 @@ export function AlertPrefsCard({
       <PushToggle />
       <SoundToggle />
       <div className="space-y-1 border-t border-dashed border-foreground/30 pt-3 text-sm text-muted-foreground">
-        <p>
-          No Premium, os avisos chegam de vagas até 50 km, em vez de 20 km. Ajuste em “Onde você
-          atua”.{" "}
-          <Link to="/plano" className="font-bold text-foreground underline">
-            Ver o plano
-          </Link>
-        </p>
+        {premium ? (
+          <p>
+            Seu Premium recebe avisos de vagas até 50 km. Ajuste o lugar em “Onde você atua”, no
+            perfil.
+          </p>
+        ) : (
+          <p>
+            No Premium, os avisos chegam de vagas até 50 km, em vez de 20 km. Ajuste em “Onde você
+            atua”.{" "}
+            <Link to="/plano" className="font-bold text-foreground underline">
+              Ver o plano
+            </Link>
+          </p>
+        )}
       </div>
     </section>
   );

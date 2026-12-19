@@ -3,7 +3,7 @@ import { reportConversion } from "@/lib/google-ads";
 import { markJustPublished } from "@/lib/social";
 import { publicCity } from "@/lib/location";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Briefcase, Crown, HardHat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +25,16 @@ import { openPremiumLimit } from "@/lib/premium-limit";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { postParams } from "@/lib/urls";
 import { syncPhotos } from "@/lib/post-photos";
-import { KIND_ACTION } from "@/lib/data";
+import { PlanUsageCard } from "@/components/PlanUsageCard";
+import { PushInvite } from "@/components/PushToggle";
+import { pushInviteDismissed } from "@/lib/push-invite";
+import { getPushState } from "@/lib/push";
+import {
+  clearPublishDraft,
+  isEmptyPublishDraft,
+  loadPublishDraft,
+  savePublishDraft,
+} from "@/lib/publish-draft";
 import {
   DEADLINES,
   channelErrorMessage,
@@ -59,15 +68,34 @@ const OPTIONS = [
     tipo: "contratar" as const,
     kind: "job" as const,
     Icon: Briefcase,
+    label: "Quero contratar",
     hint: "Preciso de alguém para um serviço",
   },
   {
     tipo: "trabalhar" as const,
     kind: "available" as const,
     Icon: HardHat,
-    hint: "Ofereço o meu trabalho",
+    label: "Divulgar meu serviço",
+    hint: "Ofereço o meu trabalho para quem procura",
   },
 ];
+
+type FieldErrors = Partial<Record<"title" | "profession" | "cep" | "vacancies", string>>;
+
+/** Erros por campo, na ordem visual da tela (profissão, título, CEP), para marcar e focar. */
+function fieldErrors(d: PostDraft): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!d.pick.professionId && !d.pick.other) {
+    errors.profession = 'Escolha a profissão, ou "Outro" se ela não estiver na lista.';
+  }
+  if (!d.title.trim()) errors.title = "Escreva o título.";
+  if (d.kind === "job" && !d.place && !isValidCep(d.cep)) {
+    errors.cep = "Informe o CEP de onde o serviço será feito.";
+  } else if (d.cep.trim() !== "" && !isValidCep(d.cep)) {
+    errors.cep = "O CEP tem 8 números.";
+  }
+  return errors;
+}
 
 // Rascunho guardado na memória da aba: ir assinar o Premium (ou ver os planos)
 // e voltar não apaga o que a pessoa já preencheu, fotos incluídas.
@@ -85,7 +113,7 @@ function Publicar() {
   const { tipo, canal } = Route.useSearch();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { data: catalog } = useCatalog();
+  const { data: catalog, isError: catalogError, refetch: refetchCatalog } = useCatalog();
   const { data: workArea } = useWorkArea(userId);
   const { data: usage } = useQuery({
     queryKey: ["plan", userId],
@@ -122,11 +150,35 @@ function Publicar() {
     saved ? { ...saved.draft, kind } : { ...EMPTY_DRAFT, kind },
   );
   const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [restored, setRestored] = useState<{ hadPhotos: boolean } | null>(null);
+  // publicado com convite de avisos pendente: mostra o sucesso aqui antes de ir à publicação
+  const [published, setPublished] = useState<{ profissao: string; codigo: string } | null>(null);
+  const restoredOnce = useRef(false);
 
   useEffect(() => setDraft((d) => ({ ...d, kind })), [kind]);
   useEffect(() => {
     savedPublishDraft = { userId, draft, channelId, days, daysTouched };
+    // e também neste aparelho: recarregar ou voltar depois não apaga o rascunho
+    // (só depois da tentativa de restaurar, para não apagar o guardado ao abrir)
+    if (restoredOnce.current) {
+      savePublishDraft(userId, { draft, channelId, days, daysTouched, hadPhotos: false });
+    }
   }, [userId, draft, channelId, days, daysTouched]);
+  // restaura o rascunho deste aparelho uma vez, se a tela abriu vazia
+  useEffect(() => {
+    if (restoredOnce.current) return;
+    restoredOnce.current = true;
+    if (saved) return;
+    const local = loadPublishDraft(userId);
+    if (!local || isEmptyPublishDraft(local.draft)) return;
+    setDraft({ ...local.draft, kind });
+    if (local.channelId && !canal) setChannelId(local.channelId);
+    setDays(local.days);
+    setDaysTouched(local.daysTouched);
+    setRestored({ hadPhotos: local.hadPhotos });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
   // começa com a cidade do perfil e o CEP de onde a pessoa atua (dá para trocar)
   useEffect(() => {
     if (myCity) setDraft((d) => ({ ...d, city: d.city || myCity }));
@@ -134,6 +186,11 @@ function Publicar() {
   useEffect(() => {
     if (workArea) setDraft((d) => ({ ...d, cep: d.cep || formatCep(workArea.postal_code) }));
   }, [workArea]);
+
+  function changeDraft(next: PostDraft) {
+    setDraft(next);
+    if (Object.keys(errors).length) setErrors(fieldErrors(next));
+  }
 
   const jobsLimitReached =
     kind === "job" && !!usage && !usage.premium && usage.jobs >= FREE_JOBS_PER_MONTH;
@@ -144,8 +201,19 @@ function Publicar() {
       openPremiumLimit("jobs");
       return;
     }
+    const found = fieldErrors(draft);
     const problem = draftError(draft);
-    if (problem) return void toast.error(problem);
+    if (problem) {
+      setErrors(found);
+      const first = (["profession", "title", "cep", "vacancies"] as const).find((f) => found[f]);
+      if (first) {
+        document.getElementById(`new-post-${first}`)?.focus({ preventScroll: false });
+      } else {
+        toast.error(problem);
+      }
+      return;
+    }
+    setErrors({});
     setBusy(true);
     let place = draft.place;
     if (!place && isValidCep(draft.cep)) {
@@ -153,9 +221,11 @@ function Publicar() {
         place = await lookupCep(draft.cep);
       } catch (err) {
         setBusy(false);
-        return void toast.error(
-          err instanceof GeoError ? err.message : "Não foi possível buscar o CEP.",
-        );
+        setErrors({
+          cep: err instanceof GeoError ? err.message : "Não foi possível buscar o CEP.",
+        });
+        document.getElementById("new-post-cep")?.focus();
+        return;
       }
     }
     const { data: created, error } = await supabase
@@ -205,6 +275,8 @@ function Publicar() {
         );
     }
     savedPublishDraft = null;
+    clearPublishDraft(userId);
+    setRestored(null);
     setBusy(false);
     toast.success("Publicado!");
     if (kind === "job" && usage && !usage.premium && usage.jobs === FREE_JOBS_PER_MONTH - 1) {
@@ -213,19 +285,56 @@ function Publicar() {
       );
     }
     void reportConversion("post");
-    markJustPublished();
     void qc.invalidateQueries();
-    navigate({
-      to: "/vagas/$profissao/$codigo",
-      params: postParams({ slug: created.slug, professions: created.professions ?? null }),
-    });
+    const params = postParams({ slug: created.slug, professions: created.professions ?? null });
+    // momento de valor: se os avisos estão desligados (e o convite não foi dispensado
+    // nem bloqueado), mostra o sucesso com o convite antes de ir à publicação
+    const pushState = pushInviteDismissed(userId)
+      ? "on"
+      : await getPushState().catch(() => "on" as const);
+    if (pushState === "off" || pushState === "ios-install") {
+      setPublished(params);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    markJustPublished();
+    navigate({ to: "/vagas/$profissao/$codigo", params });
+  }
+
+  if (published) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-3xl">Publicado!</h1>
+        <p className="text-sm text-muted-foreground">
+          {kind === "job"
+            ? "Quem faz esse serviço perto de você já pode ver e demonstrar interesse."
+            : "Quem procura esse serviço já pode te encontrar e chamar no chat."}
+        </p>
+        <PushInvite text="Ative os avisos para saber na hora quando alguém responder." />
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            markJustPublished();
+            navigate({ to: "/vagas/$profissao/$codigo", params: published });
+          }}
+        >
+          Ver minha publicação
+        </Button>
+        <p className="text-center text-sm font-bold">
+          <Link to="/minhas-vagas" search={{ aba: "contratei" }} className="underline">
+            Ir para Minhas vagas
+          </Link>
+        </p>
+      </div>
+    );
   }
 
   return (
     <form onSubmit={publish} className="space-y-4" noValidate>
       <h1 className="text-3xl">Publicar</h1>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="O que você quer?">
-        {OPTIONS.map(({ tipo: t, kind: k, Icon, hint }) => {
+        {OPTIONS.map(({ tipo: t, Icon, label, hint }) => {
           const on = tipo === t;
           return (
             <button
@@ -240,7 +349,7 @@ function Publicar() {
               }
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
-              <span className="font-bold">{KIND_ACTION[k]}</span>
+              <span className="font-bold">{label}</span>
               <span className={"text-xs " + (on ? "opacity-80" : "text-muted-foreground")}>
                 {hint}
               </span>
@@ -248,6 +357,27 @@ function Publicar() {
           );
         })}
       </div>
+      {/* uso do plano antes de bater no limite, não só no bloqueio */}
+      <PlanUsageCard usage={usage} />
+      {restored && (
+        <p role="status" className="text-center text-sm text-muted-foreground">
+          Rascunho restaurado deste aparelho.
+          {restored.hadPhotos ? " As fotos precisam ser escolhidas de novo." : ""}{" "}
+          <button
+            type="button"
+            className="font-bold text-foreground underline"
+            onClick={() => {
+              clearPublishDraft(userId);
+              savedPublishDraft = null;
+              setDraft({ ...EMPTY_DRAFT, kind });
+              setRestored(null);
+              setErrors({});
+            }}
+          >
+            Começar do zero
+          </button>
+        </p>
+      )}
       {jobsLimitReached && (
         <section
           role="alert"
@@ -274,11 +404,14 @@ function Publicar() {
       <div className="block-card space-y-3 p-5">
         <PostFormFields
           draft={draft}
-          onChange={setDraft}
+          onChange={changeDraft}
           catalog={catalog}
+          catalogError={catalogError}
+          onRetryCatalog={() => void refetchCatalog()}
           idPrefix="new-post"
           minVacancies={0}
           premium={!!usage?.premium}
+          errors={errors}
           startMoreOpen={!!channelId}
           moreOptions={
             kind === "job" ? (

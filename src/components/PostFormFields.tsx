@@ -30,6 +30,9 @@ export function PostFormFields({
   premium = false,
   moreOptions,
   startMoreOpen = false,
+  errors,
+  catalogError = false,
+  onRetryCatalog,
 }: {
   draft: PostDraft;
   onChange: (next: PostDraft) => void;
@@ -44,13 +47,17 @@ export function PostFormFields({
   moreOptions?: React.ReactNode;
   /** Abre "Mais opções" de cara (ex.: canal já escolhido pelo link). */
   startMoreOpen?: boolean;
+  /** Erros de validação por campo, mostrados embaixo do campo (a tela foca no primeiro). */
+  errors?: Partial<Record<"title" | "profession" | "cep" | "vacancies", string>>;
+  /** A lista de profissões falhou ao carregar: mostra "tentar de novo" no seletor. */
+  catalogError?: boolean;
+  onRetryCatalog?: (() => void) | undefined;
 }) {
   const job = draft.kind === "job";
   // "Mais opções" já abre se algo de lá veio preenchido (editar, rascunho salvo)
   const [moreOpen, setMoreOpen] = useState(
     () =>
       startMoreOpen ||
-      !!draft.description.trim() ||
       draft.vacancies > 1 ||
       !!draft.look.coverColor ||
       !!draft.look.icon ||
@@ -119,6 +126,10 @@ export function PostFormFields({
         multipleServices={false}
         professionLabel={job ? "Que profissional?" : "Sua profissão"}
         servicesLabel="Qual serviço?"
+        {...(errors?.profession ? { error: errors.profession } : {})}
+        catalogError={catalogError}
+        onRetryCatalog={onRetryCatalog}
+        inputId={`${idPrefix}-profession`}
       />
       <div className="space-y-1">
         <Label htmlFor={`${idPrefix}-title`}>Resuma em uma frase</Label>
@@ -130,8 +141,40 @@ export function PostFormFields({
           }
           value={draft.title}
           maxLength={MAX_TITLE}
+          aria-invalid={!!errors?.title}
+          aria-describedby={errors?.title ? `${idPrefix}-title-error` : undefined}
           onChange={(e) => onChange({ ...draft, title: e.target.value })}
         />
+        {errors?.title && (
+          <p
+            id={`${idPrefix}-title-error`}
+            role="alert"
+            className="text-xs font-semibold text-destructive"
+          >
+            {errors.title}
+          </p>
+        )}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-description`}>
+          Detalhes{" "}
+          <span className="font-normal text-muted-foreground">(opcional, mas ajuda a fechar)</span>
+        </Label>
+        <Textarea
+          id={`${idPrefix}-description`}
+          placeholder={
+            job
+              ? "Ex: trocar o chuveiro do banheiro. Já tenho o chuveiro novo. Pode ser sábado de manhã."
+              : "Ex: faço pintura de casa e apartamento, com material meu ou do cliente. Atendo a região e dou garantia."
+          }
+          value={draft.description}
+          maxLength={MAX_DESCRIPTION}
+          rows={3}
+          onChange={(e) => onChange({ ...draft, description: e.target.value })}
+        />
+        <p className="-mt-2 text-right text-xs text-muted-foreground" aria-live="polite">
+          {draft.description.length}/{MAX_DESCRIPTION}
+        </p>
       </div>
       <h2 className="pt-2 text-lg font-extrabold">Onde?</h2>
       <div className="space-y-1">
@@ -142,9 +185,20 @@ export function PostFormFields({
           autoComplete="postal-code"
           placeholder="00000-000"
           value={draft.cep}
+          aria-invalid={!!errors?.cep}
+          aria-describedby={errors?.cep ? `${idPrefix}-cep-error` : undefined}
           onChange={(e) => onChange({ ...draft, cep: formatCep(e.target.value), place: null })}
           onBlur={findPlace}
         />
+        {errors?.cep && (
+          <p
+            id={`${idPrefix}-cep-error`}
+            role="alert"
+            className="text-xs font-semibold text-destructive"
+          >
+            {errors.cep}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
           {draft.place ? `${draft.place.city} - ${draft.place.state}. ` : ""}O CEP não aparece: só
           mede a distância.
@@ -279,7 +333,7 @@ export function PostFormFields({
         <summary className="flex cursor-pointer list-none items-center justify-center gap-1 py-2 text-sm font-bold underline [&::-webkit-details-marker]:hidden">
           Mais opções
           <span className="font-semibold text-muted-foreground no-underline">
-            (detalhes, {job ? "prazo, urgência, " : ""}capa e selos)
+            ({job ? "prazo, urgência, " : ""}capa e selos)
           </span>
           <ChevronDown
             className="h-4 w-4 transition-transform group-open:rotate-180"
@@ -287,20 +341,6 @@ export function PostFormFields({
           />
         </summary>
         <div className="space-y-4 pt-2">
-          <div className="space-y-1">
-            <Label htmlFor={`${idPrefix}-description`}>Detalhes (opcional)</Label>
-            <Textarea
-              id={`${idPrefix}-description`}
-              placeholder="Ex: quando, onde, o que já tem no local…"
-              value={draft.description}
-              maxLength={MAX_DESCRIPTION}
-              rows={4}
-              onChange={(e) => onChange({ ...draft, description: e.target.value })}
-            />
-            <p className="-mt-2 text-right text-xs text-muted-foreground" aria-live="polite">
-              {draft.description.length}/{MAX_DESCRIPTION}
-            </p>
-          </div>
           {job && (
             <div>
               <Label htmlFor={`${idPrefix}-vacancies`}>Quantas pessoas você precisa?</Label>
@@ -311,10 +351,21 @@ export function PostFormFields({
                 min={Math.max(1, minVacancies)}
                 max={20}
                 value={draft.vacancies}
+                aria-invalid={!!errors?.vacancies}
+                aria-describedby={errors?.vacancies ? `${idPrefix}-vacancies-error` : undefined}
                 onChange={(e) =>
                   onChange({ ...draft, vacancies: clampVacancies(Number(e.target.value)) })
                 }
               />
+              {errors?.vacancies && (
+                <p
+                  id={`${idPrefix}-vacancies-error`}
+                  role="alert"
+                  className="mt-1 text-xs font-semibold text-destructive"
+                >
+                  {errors.vacancies}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
                 Você escolhe quem fica com cada vaga.
                 {minVacancies > 0 && ` Já ocupadas: ${minVacancies}.`}
@@ -488,9 +539,11 @@ function Thumb({ url, label, onRemove }: { url: string; label: string; onRemove:
         type="button"
         aria-label={label}
         onClick={onRemove}
-        className="absolute right-0.5 top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#1B1D23] text-white"
+        className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center"
       >
-        <X className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1B1D23] text-white">
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
       </button>
     </span>
   );

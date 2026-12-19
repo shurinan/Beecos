@@ -25,6 +25,8 @@ export function PostEditDialog({
   onSave,
   lookup = lookupCep,
   premium = false,
+  catalogError = false,
+  onRetryCatalog,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,6 +37,8 @@ export function PostEditDialog({
   onSave: (draft: PostDraft) => Promise<boolean>;
   lookup?: typeof lookupCep;
   premium?: boolean;
+  catalogError?: boolean;
+  onRetryCatalog?: (() => void) | undefined;
 }) {
   const [draft, setDraft] = useState<PostDraft | null>(initial);
   const [busy, setBusy] = useState(false);
@@ -98,6 +102,8 @@ export function PostEditDialog({
             minVacancies={minVacancies}
             lookup={lookup}
             premium={premium}
+            catalogError={catalogError}
+            onRetryCatalog={onRetryCatalog}
           />
           <DialogFooter className="sticky bottom-0 -mx-1 gap-2 bg-background/95 px-1 py-2 backdrop-blur">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

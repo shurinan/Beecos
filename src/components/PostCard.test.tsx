@@ -42,7 +42,10 @@ vi.mock("@/lib/post-photos", () => ({
   photoUrl: (path: string) => `https://example.test/${path}`,
   sortPhotos: (photos: unknown[] | null | undefined) => photos ?? [],
 }));
-vi.mock("@/components/PhotoGallery", () => ({ PhotoGallery: () => null }));
+vi.mock("@/components/PhotoGallery", () => ({
+  PhotoGallery: ({ premiumInvite }: { premiumInvite?: boolean }) =>
+    premiumInvite ? <div>Convite Premium da galeria</div> : <div>Galeria sem convite</div>,
+}));
 vi.mock("@/components/PostActions", () => ({
   PostActions: () => <div>Ações do detalhe</div>,
 }));
@@ -106,7 +109,7 @@ describe("PostCard clicável", () => {
 
   it("não abre o detalhe ao clicar no link interno do perfil", () => {
     render(<PostCard post={post} />);
-    fireEvent.click(screen.getByText("Maria Silva"));
+    fireEvent.click(screen.getByText("Ver perfil"));
     expect(screen.queryByText("Ações do detalhe")).toBeNull();
   });
 
@@ -162,5 +165,59 @@ describe("CommunityPostCard clicável", () => {
 
     fireEvent.click(screen.getByText("Preciso de eletricista"));
     expect(await screen.findByText("Ações do detalhe")).toBeInTheDocument();
+  });
+});
+
+describe("prova social deslogado", () => {
+  it("mostra nome, foto e avaliação sem pedir login para ver quem publicou", () => {
+    mocks.userId = null;
+    render(<PostCard post={{ ...post, author_avg_rating: 4.9, author_review_count: 12 }} />);
+    expect(screen.getByText("Maria Silva")).toBeInTheDocument();
+    expect(screen.getByText("Foto")).toBeInTheDocument();
+    expect(screen.getByText("4,9 (12 avaliações)")).toBeInTheDocument();
+    expect(screen.getByText("Entrar para conversar")).toBeInTheDocument();
+    expect(screen.queryByText(/Entre para ver quem publicou/)).toBeNull();
+  });
+
+  it("sem leitura pública do autor, cai no convite antigo", () => {
+    mocks.userId = null;
+    render(<PostCard post={{ ...post, profiles: null }} />);
+    expect(screen.getByText(/Entre para ver quem publicou/)).toBeInTheDocument();
+  });
+});
+
+describe("card leve", () => {
+  it("foto do trabalho em 68px e no máximo 2 selos na capa", () => {
+    render(<PostCard post={{ ...post, user_id: null, profiles: null, urgent: true }} light />);
+    const photoButton = screen.getByRole("button", { name: "1 foto: ver" });
+    expect(photoButton).toHaveClass("h-[68px]", "w-[68px]");
+    expect(screen.getByText("Urgente")).toBeInTheDocument();
+    expect(screen.getByText("Anúncio rápido")).toBeInTheDocument();
+    expect(screen.queryByText("Disponível")).toBeNull();
+  });
+
+  it("lista longa sem sombra dura; destaque mantém o block-card", () => {
+    const { container, rerender } = render(<PostCard post={post} light />);
+    expect(container.querySelector("article")).toHaveClass("shadow-none");
+    expect(container.querySelector("article")).not.toHaveClass("block-card");
+    rerender(<PostCard post={post} />);
+    expect(container.querySelector("article")).toHaveClass("block-card");
+  });
+});
+
+describe("convite Premium da galeria", () => {
+  it("só aparece para o dono Grátis, nunca para visitante", () => {
+    mocks.userId = "autor";
+    const { rerender } = render(<PostCard post={{ ...post, premium: false }} full />);
+    expect(screen.getByText("Convite Premium da galeria")).toBeInTheDocument();
+
+    mocks.userId = "visitante";
+    rerender(<PostCard post={{ ...post, premium: false }} full />);
+    expect(screen.getByText("Galeria sem convite")).toBeInTheDocument();
+    expect(screen.queryByText("Convite Premium da galeria")).toBeNull();
+
+    mocks.userId = null;
+    rerender(<PostCard post={{ ...post, premium: false }} full />);
+    expect(screen.queryByText("Convite Premium da galeria")).toBeNull();
   });
 });

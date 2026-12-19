@@ -6,7 +6,9 @@ import { FREE_PHOTOS_PER_POST, PREMIUM_PHOTOS_PER_POST, PREMIUM_PRICE } from "@/
 
 /**
  * Fotos do anúncio em grade; tocar numa foto abre ela grande, com setas para passar.
- * Anúncio de quem é Grátis ganha, depois das fotos, o convite Premium no espaço seguinte.
+ * O convite Premium depois das fotos é só para o dono do anúncio Grátis
+ * (quem chama passa `premiumInvite` apenas nesse caso): visitante não vê
+ * upsell alheio nem fica sabendo que o prestador é Grátis.
  */
 export function PhotoGallery({
   urls,

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { claimAttribution } from "@/lib/attribution";
 import { rememberDestination } from "@/lib/after-login";
 import {
+  CLAIM_DAYS,
   claimQuickPost,
   lookupQuickPostClaim,
   quickPostRpcError,
@@ -142,8 +143,8 @@ function ResgatarPage() {
       <div className="block-card mx-auto max-w-md space-y-3 p-6 text-center">
         <h1 className="text-2xl">Link expirado ou já usado</h1>
         <p className="text-sm text-muted-foreground">
-          O link de resgate vale 14 dias e só pode ser usado uma vez. Se alguém se interessou de
-          novo, você recebe um e-mail com um link novo.
+          O link de resgate vale {CLAIM_DAYS} dias e só pode ser usado uma vez. Se alguém se
+          interessou de novo, você recebe um e-mail com um link novo.
         </p>
         <Button asChild size="lg" className="w-full">
           <Link to="/vagas" search={{ q: undefined, tipo: "trabalhadores" }}>

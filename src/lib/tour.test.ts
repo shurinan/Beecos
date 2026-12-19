@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DESKTOP_STEPS, MOBILE_STEPS, placeTip, shouldAutoStart } from "./tour";
+import {
+  DESKTOP_STEPS,
+  MOBILE_STEPS,
+  finalTourStep,
+  placeTip,
+  shouldAutoStart,
+  tourSteps,
+} from "./tour";
 
 describe("tutorial", () => {
   it("abre sozinho só para conta nova que ainda não viu", () => {
@@ -15,11 +22,28 @@ describe("tutorial", () => {
     expect(shouldAutoStart(null)).toBe(false);
   });
 
-  it("roteiros de 9 passos terminando no Pronto", () => {
-    expect(MOBILE_STEPS).toHaveLength(9);
-    expect(DESKTOP_STEPS).toHaveLength(9);
+  it("roteiros apontam só para itens do menu atual e terminam no Pronto", () => {
+    expect(MOBILE_STEPS).toHaveLength(8);
+    expect(DESKTOP_STEPS).toHaveLength(8);
+    const targets = [...MOBILE_STEPS, ...DESKTOP_STEPS].map((s) => s.target);
+    // "Comunidade" e "Minhas vagas" saíram do menu: o tour não pode destacá-los
+    expect(targets).not.toContain("m-comunidade");
+    expect(targets).not.toContain("m-minhas");
+    expect(targets).not.toContain("d-comunidade");
+    expect(targets).not.toContain("d-minhas");
+    expect(MOBILE_STEPS.map((s) => s.title)).toContain("Profissionais");
+    expect(MOBILE_STEPS[0]?.target).toBe("m-inicio");
     expect(MOBILE_STEPS.at(-1)?.target).toBeUndefined();
     expect(DESKTOP_STEPS.at(-1)?.target).toBeUndefined();
+  });
+
+  it("passo final conforme a intenção de entrada", () => {
+    expect(finalTourStep("cliente").cta).toBe("Ver profissionais");
+    expect(finalTourStep("cliente").ctaAction).toBe("profissionais");
+    expect(finalTourStep("prestador").cta).toBe("Cadastrar minha habilidade");
+    expect(finalTourStep("prestador").ctaAction).toBe("habilidade");
+    expect(tourSteps(false, "cliente").at(-1)?.cta).toBe("Ver profissionais");
+    expect(tourSteps(true, "prestador").at(-1)?.cta).toBe("Cadastrar minha habilidade");
   });
 
   it("balão embaixo de botão no topo e em cima de botão embaixo, sem sair da tela", () => {

@@ -4,7 +4,7 @@ import { Camera } from "lucide-react";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { photoUrl, sortPhotos, type PostPhoto } from "@/lib/post-photos";
 import { useAuth } from "@/lib/auth";
-import { MapPin, Banknote, Crown } from "lucide-react";
+import { MapPin, Banknote, Crown, Star } from "lucide-react";
 import { COVER_BG, coverVars, FILLED_COVER, resolveCover, resolveIcon } from "@/lib/post-look";
 import { areaClass, resolveArea } from "@/lib/area-colors";
 import { Avatar } from "@/components/profile-bits";
@@ -22,6 +22,7 @@ import { FREE_PHOTOS_PER_POST } from "@/lib/plans";
 import { openPostEditor } from "@/lib/post-editor";
 import { publicCity } from "@/lib/location";
 import { clickableCardHandlers } from "@/lib/clickable-card";
+import { ratingLabel } from "@/lib/public-authors";
 
 export type PostWithAuthor = {
   id: string;
@@ -51,6 +52,9 @@ export type PostWithAuthor = {
     avatar_path?: string | null;
     profile_skills: SkillBase[];
   } | null;
+  /** Avaliação média de quem publicou (leitura pública mínima). */
+  author_avg_rating?: number | null;
+  author_review_count?: number;
 };
 
 const PostDialog = lazy(() =>
@@ -62,10 +66,13 @@ export function PostCard({
   slots,
   distance,
   full = false,
+  light = false,
   photoUrls,
 }: {
   /** Na página da vaga: mostra o texto inteiro, sem cortar com "…". */
   full?: boolean;
+  /** Lista longa: borda fina e sem sombra dura (o destaque mantém o block-card). */
+  light?: boolean;
   /** Prévia do formulário: endereços das fotos ainda não enviadas. */
   photoUrls?: string[];
   post: PostWithAuthor;
@@ -86,7 +93,7 @@ export function PostCard({
       : null;
   const photos = photoUrls ?? sortPhotos(post.post_photos).map((p) => photoUrl(p.path));
   // No detalhe, a lista nem sempre traz o plano do autor: o selo confirma.
-  // O convite só aparece para autor comprovadamente Grátis (nunca para Premium).
+  // O convite Premium da galeria é só para o dono comprovadamente Grátis.
   const authorBadge = useBadge(full ? post.user_id : null);
   const authorPremium = post.premium ?? authorBadge.info?.premium;
   const Icon = resolveIcon(post.cover_icon, post.professions?.name);
@@ -117,6 +124,28 @@ export function PostCard({
     setOpen(true);
   };
   const tag = "rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide";
+  // Card leve: no máximo 2 selos na capa, por importância (urgente e
+  // anúncio rápido antes do tipo). O carimbo Premium é à parte, no canto.
+  const kindTag = kind === "job" ? "Vaga" : "Disponível";
+  const coverTags = [
+    ...(filled ? [{ label: "Preenchida", className: "bg-[#5a5d66] text-white" }] : []),
+    ...(post.urgent && !filled
+      ? [{ label: "Urgente", className: "bg-destructive text-destructive-foreground" }]
+      : []),
+    ...(isQuick
+      ? [
+          {
+            label: kind === "available" ? "Anúncio rápido" : "Vaga rápida",
+            className: "bg-primary text-primary-foreground",
+          },
+        ]
+      : []),
+    ...(post.professions
+      ? [{ label: kindTag, className: "border border-current bg-white/70 text-[#1B1D23]" }]
+      : []),
+  ].slice(0, 2);
+  const rating = ratingLabel(post.author_avg_rating, post.author_review_count);
+  const authorName = post.profiles?.full_name?.trim() ?? "";
   return (
     <>
       <article
@@ -129,7 +158,9 @@ export function PostCard({
             : undefined
         }
         className={
-          "block-card overflow-hidden " +
+          (light
+            ? "overflow-hidden rounded-lg border border-foreground/25 bg-card shadow-none "
+            : "block-card overflow-hidden ") +
           (filled ? "opacity-75 " : "") +
           (highlighted ? "bg-primary/10 " : "") +
           (expandable
@@ -181,23 +212,15 @@ export function PostCard({
                   </span>
                 </span>
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {post.professions && (
-                  <span className={tag + " border border-current bg-white/70 text-[#1B1D23]"}>
-                    {KIND_LABEL[kind]}
-                  </span>
-                )}
-                {isQuick && (
-                  <span className={tag + " bg-primary text-primary-foreground"}>
-                    {kind === "available" ? "Anúncio rápido" : "Vaga rápida"}
-                  </span>
-                )}
-                {post.urgent && !filled && (
-                  <span className={tag + " bg-destructive text-destructive-foreground"}>
-                    Urgente
-                  </span>
-                )}
-              </div>
+              {coverTags.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {coverTags.map((t) => (
+                    <span key={t.label} className={tag + " " + t.className}>
+                      {t.label}
+                    </span>
+                  ))}
+                </div>
+              )}
               {area.stripe && (
                 <div
                   className="absolute inset-x-0 bottom-0 h-[6px] bg-[var(--hazard)]"
@@ -221,22 +244,16 @@ export function PostCard({
                 />
               )}
               <span className={tag + " bg-[#1B1D23] text-[#F9C80E]"}>
-                {post.professions?.name ?? KIND_LABEL[kind]}
+                {post.professions?.name ?? kindTag}
               </span>
-              {post.professions && (
-                <span className={tag + " border border-[#1B1D23] bg-white/70"}>
-                  {KIND_LABEL[kind]}
-                </span>
-              )}
-              {isQuick && (
-                <span className={tag + " bg-primary"}>
-                  {kind === "available" ? "Anúncio rápido" : "Vaga rápida"}
-                </span>
-              )}
-              {post.urgent && !filled && (
-                <span className={tag + " bg-destructive text-destructive-foreground"}>Urgente</span>
-              )}
-              {filled && <span className={tag + " bg-[#5a5d66] text-white"}>Preenchida</span>}
+              {coverTags
+                .filter((t) => post.professions || t.label !== kindTag)
+                .slice(0, 1)
+                .map((t) => (
+                  <span key={t.label} className={tag + " " + t.className}>
+                    {t.label}
+                  </span>
+                ))}
             </>
           )}
         </div>
@@ -260,7 +277,7 @@ export function PostCard({
                 type="button"
                 onClick={() => expandable && setOpen(true)}
                 aria-label={`${photos.length} ${photos.length === 1 ? "foto" : "fotos"}: ver`}
-                className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border-2 border-foreground bg-muted"
+                className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg border-2 border-foreground bg-muted"
               >
                 <img src={photos[0]} alt="" loading="lazy" className="h-full w-full object-cover" />
                 <span className="absolute bottom-0 right-0 flex items-center gap-0.5 rounded-tl bg-[#1B1D23] px-1 text-[10px] font-bold text-white">
@@ -274,7 +291,9 @@ export function PostCard({
             <PhotoGallery
               urls={photos}
               title={post.title}
-              premiumInvite={authorPremium === false && photos.length <= FREE_PHOTOS_PER_POST}
+              premiumInvite={
+                mine && authorPremium === false && photos.length <= FREE_PHOTOS_PER_POST
+              }
             />
           )}
           {post.professions && post.services && (
@@ -323,6 +342,66 @@ export function PostCard({
                 só no chat
               </span>
             </span>
+          ) : authorName || rating ? (
+            // Prova social mínima também deslogado: nome, foto e avaliação.
+            // Contato nunca aparece aqui; conversar pede conta.
+            <div className="flex items-center gap-2">
+              {authorName && (
+                <Avatar
+                  name={authorName}
+                  path={post.profiles?.avatar_path}
+                  size={36}
+                  userId={userId ? post.user_id : undefined}
+                />
+              )}
+              <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">
+                {authorName && (
+                  <>
+                    {authorName} {userId && <UserSeal userId={post.user_id} size={15} />}
+                  </>
+                )}
+                {(rating || top) && (
+                  <span className="flex flex-wrap items-center gap-x-2 text-xs font-normal text-muted-foreground">
+                    {rating && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                        <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        {rating}
+                      </span>
+                    )}
+                    {top && (
+                      <span className="truncate">
+                        {top.skill} · {levelLabel(top.level)}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </span>
+              {userId ? (
+                <Link
+                  to="/perfil/$slug"
+                  params={{
+                    slug: profileParam({ id: post.user_id, slug: post.profiles?.slug }),
+                  }}
+                  search={{ post: post.id }}
+                  className="shrink-0 text-sm font-bold underline"
+                >
+                  Ver perfil
+                </Link>
+              ) : (
+                <Link
+                  to="/auth"
+                  search={{ modo: "criar" }}
+                  onClick={() =>
+                    rememberDestination(
+                      `/perfil/${profileParam({ id: post.user_id!, slug: post.profiles?.slug })}?post=${post.id}`,
+                    )
+                  }
+                  className="shrink-0 text-sm font-bold underline"
+                >
+                  Entrar para conversar
+                </Link>
+              )}
+            </div>
           ) : userId ? (
             <Link
               to="/perfil/$slug"
@@ -330,24 +409,15 @@ export function PostCard({
               search={{ post: post.id }}
               className="flex items-center gap-2"
             >
-              <Avatar
-                name={post.profiles?.full_name ?? ""}
-                path={post.profiles?.avatar_path}
-                size={32}
-                userId={post.user_id}
-              />
+              <Avatar name="" path={post.profiles?.avatar_path} size={36} userId={post.user_id} />
               <span className="min-w-0 text-sm font-semibold leading-tight">
-                {post.profiles?.full_name || "Usuário"} <UserSeal userId={post.user_id} size={15} />
-                {top && (
-                  <span className="block truncate text-xs font-normal text-muted-foreground">
-                    {top.skill} · {levelLabel(top.level)}
-                  </span>
-                )}
+                Usuário <UserSeal userId={post.user_id} size={15} />
               </span>
             </Link>
           ) : (
             <Link
               to="/auth"
+              search={{ modo: "criar" }}
               onClick={() =>
                 rememberDestination(
                   `/perfil/${profileParam({ id: post.user_id!, slug: post.profiles?.slug })}?post=${post.id}`,

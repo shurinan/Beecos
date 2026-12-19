@@ -55,6 +55,7 @@ function Checkout() {
   const urgent = tipo === "urgente";
   const annual = tipo === "anual";
   const [cpf, setCpf] = useState("");
+  const [cpfError, setCpfError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<PayMethod>("pix");
@@ -101,7 +102,11 @@ function Checkout() {
   const needCpf = known === false;
 
   async function pay() {
-    if (needCpf && !isValidCpf(cpf)) return void toast.error("CPF inválido. Confira os números.");
+    if (needCpf && !isValidCpf(cpf)) {
+      setCpfError("CPF inválido. Confira os números.");
+      document.getElementById("cpf")?.focus();
+      return;
+    }
     if (!accepted) return void toast.error("Aceite os Termos de uso para continuar.");
     setBusy(true);
     const r = await startCheckout({
@@ -297,10 +302,20 @@ function Checkout() {
                 placeholder="000.000.000-00"
                 value={cpf}
                 maxLength={14}
-                onChange={(e) => setCpf(formatCpf(e.target.value))}
+                aria-invalid={!!cpfError}
+                aria-describedby={cpfError ? "cpf-error" : "cpf-hint"}
+                onChange={(e) => {
+                  setCpf(formatCpf(e.target.value));
+                  setCpfError(null);
+                }}
                 className="h-12 border-2 border-foreground text-lg"
               />
-              <p className="text-xs text-muted-foreground">
+              {cpfError && (
+                <p id="cpf-error" role="alert" className="text-xs font-semibold text-destructive">
+                  {cpfError}
+                </p>
+              )}
+              <p id="cpf-hint" className="text-xs text-muted-foreground">
                 O Asaas, que cuida do pagamento, pede o CPF. O Beecos não guarda.
               </p>
             </div>

@@ -20,7 +20,7 @@ type Editing = { id: string; draft: PostDraft; minVacancies: number };
  */
 export function PostEditorHost({ userId }: { userId: string }) {
   const qc = useQueryClient();
-  const { data: catalog } = useCatalog();
+  const { data: catalog, isError: catalogError, refetch: refetchCatalog } = useCatalog();
   const { data: usage } = useQuery({
     queryKey: ["plan", userId],
     queryFn: () => getPlanUsage(userId),
@@ -126,6 +126,8 @@ export function PostEditorHost({ userId }: { userId: string }) {
       onOpenChange={setOpen}
       initial={editing?.draft ?? null}
       catalog={catalog}
+      catalogError={catalogError}
+      onRetryCatalog={() => void refetchCatalog()}
       minVacancies={editing?.minVacancies ?? 0}
       onSave={save}
       premium={!!usage?.premium}

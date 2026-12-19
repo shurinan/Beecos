@@ -38,6 +38,8 @@ import { usePostStats } from "@/lib/services-hooks";
 import { BLOCKED_TEXT_MESSAGE, isBlockedTextError, replySpeedLabel } from "@/lib/chat";
 import { SKILL_COLUMNS, formatRating, sortSkills, type ProfileSkill } from "@/lib/skills";
 import { confirmAction } from "@/lib/confirm";
+import { PlanUsageCard } from "@/components/PlanUsageCard";
+import { getPlanUsage } from "@/lib/plans";
 
 export const Route = createFileRoute("/_authenticated/perfil/$slug")({
   staticData: { sitemap: false },
@@ -170,6 +172,16 @@ function ProfilePage({ id }: { id: string }) {
   });
 
   const slots = usePostStats(data?.posts.map((p) => p.id));
+  // uso do plano antes de iniciar a conversa, não só ao bater no limite
+  const { data: usage } = useQuery({
+    queryKey: ["plan", userId],
+    enabled: !!userId && userId !== id,
+    queryFn: () => getPlanUsage(userId!),
+  });
+  const profileName = data?.profile?.full_name;
+  useEffect(() => {
+    if (profileName) document.title = `${profileName} — Beecos`;
+  }, [profileName]);
 
   if (ready && !userId) {
     return (
@@ -213,15 +225,11 @@ function ProfilePage({ id }: { id: string }) {
         <div className="flex items-center gap-4">
           <Avatar name={pr.full_name} path={pr.avatar_path} size={64} userId={pr.id} />
           <div className="min-w-0">
-            <h1 className="truncate text-2xl leading-tight">
-              {pr.slug ? `@${pr.slug}` : pr.full_name || "Usuário"}
+            <h1 className="flex items-center gap-1.5 text-2xl leading-tight">
+              <span className="truncate">{pr.full_name || "Usuário"}</span>
+              <UserSeal userId={pr.id} size={20} />
             </h1>
-            {pr.slug && (
-              <p className="flex items-center gap-1.5 font-semibold">
-                <span className="truncate">{pr.full_name}</span>
-                <UserSeal userId={pr.id} size={20} />
-              </p>
-            )}
+            {pr.slug && <p className="text-sm text-muted-foreground">@{pr.slug}</p>}
             {premium && (
               <p className="mt-1 inline-flex items-center gap-1 rounded bg-foreground px-2 py-0.5 text-xs font-bold uppercase text-background">
                 <Crown className="h-3 w-3" aria-hidden="true" /> Premium
@@ -283,9 +291,14 @@ function ProfilePage({ id }: { id: string }) {
             <Link to="/perfil">Editar meu perfil</Link>
           </Button>
         ) : (
-          <Button size="lg" className="mt-4 w-full" onClick={chat}>
-            <MessageCircle /> Conversar e negociar
-          </Button>
+          <>
+            <Button size="lg" className="mt-4 w-full" onClick={chat}>
+              <MessageCircle /> Conversar e negociar
+            </Button>
+            <div className="mt-2">
+              <PlanUsageCard usage={usage} />
+            </div>
+          </>
         )}
         {userId && userId !== id && (
           <p className="mt-3 text-center">

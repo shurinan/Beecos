@@ -90,6 +90,8 @@ export function SkillDialog({
   initial,
   existing,
   catalog,
+  catalogError = false,
+  onRetryCatalog,
   onSave,
 }: {
   open: boolean;
@@ -98,6 +100,9 @@ export function SkillDialog({
   existing: string[];
   /** Lista de profissões e serviços; nula enquanto carrega. */
   catalog: Catalog | undefined;
+  /** A lista de profissões falhou ao carregar: mostra "tentar de novo" no seletor. */
+  catalogError?: boolean;
+  onRetryCatalog?: (() => void) | undefined;
   onSave: (skill: SkillInput) => Promise<boolean>;
 }) {
   const editing = initial !== null;
@@ -190,6 +195,8 @@ export function SkillDialog({
             professionLabel="Profissão"
             servicesLabel="Quais serviços você faz?"
             lockProfession={editing}
+            catalogError={catalogError}
+            onRetryCatalog={onRetryCatalog}
           />
 
           {pick.other && (

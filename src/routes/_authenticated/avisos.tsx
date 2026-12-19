@@ -63,11 +63,23 @@ function Alerts() {
         </p>
       )}
       {!isLoading && !isError && alerts.length === 0 && (
-        <div className="block-card flex items-center gap-3 p-4">
-          <BellOff className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <p className="text-sm">
-            Nenhum aviso ainda. Para receber, cadastre suas habilidades e onde você atua no perfil.
+        <div className="block-card space-y-3 p-4">
+          <p className="flex items-center gap-3 text-sm">
+            <BellOff className="h-5 w-5 shrink-0" aria-hidden="true" />
+            Nenhum aviso ainda. Para receber, cadastre suas habilidades e onde você atua.
           </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm">
+              <Link to="/perfil" search={{ secao: "habilidades" }}>
+                Cadastrar habilidade
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/perfil" search={{ secao: "perfil" }}>
+                Onde você atua
+              </Link>
+            </Button>
+          </div>
         </div>
       )}
 

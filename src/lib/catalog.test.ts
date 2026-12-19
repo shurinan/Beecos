@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCatalog, catalogLabel, searchCatalog } from "./catalog";
+import { buildCatalog, catalogLabel, popularProfessions, searchCatalog } from "./catalog";
 
 const catalog = buildCatalog(
   [
@@ -87,5 +87,37 @@ describe("catalogLabel", () => {
     );
     expect(catalogLabel({ name: "Eletricista" }, null)).toBe("Eletricista");
     expect(catalogLabel(null, null)).toBe("");
+  });
+});
+
+describe("popularProfessions", () => {
+  it("traz as mais buscadas que existem e estão ativas, na ordem dos atalhos", () => {
+    expect(popularProfessions(catalog).map((p) => p.name)).toEqual(["Eletricista", "Pedreiro"]);
+  });
+  it("casa nome mais longo do catálogo e ignora desativada", () => {
+    const c = buildCatalog(
+      [{ id: "s1", name: "Casa", sort: 0, active: true }],
+      [
+        {
+          id: "p1",
+          sector_id: "s1",
+          name: "Diarista / faxineira",
+          aliases: [],
+          sort: 0,
+          active: true,
+        },
+        { id: "p2", sector_id: "s1", name: "Pintor", aliases: [], sort: 1, active: false },
+        {
+          id: "p3",
+          sector_id: "s1",
+          name: "Marido de aluguel",
+          aliases: [],
+          sort: 2,
+          active: true,
+        },
+      ],
+      [],
+    );
+    expect(popularProfessions(c).map((p) => p.id)).toEqual(["p1", "p3"]);
   });
 });

@@ -168,3 +168,62 @@ export function attachmentExpired(
   if (msg.attachment_expired_at) return true;
   return now - new Date(msg.created_at).getTime() > ATTACHMENT_HOURS * 3600_000;
 }
+
+/** Rascunho da caixa de mensagem, guardado por conversa neste aparelho. */
+export function chatDraftKey(userId: string, conversationId: string): string {
+  return `beecos-rascunho-chat:${userId}:${conversationId}`;
+}
+
+export function loadChatDraft(userId: string, conversationId: string): string {
+  try {
+    return (localStorage.getItem(chatDraftKey(userId, conversationId)) ?? "").slice(
+      0,
+      MAX_MESSAGE_LENGTH,
+    );
+  } catch {
+    return "";
+  }
+}
+
+export function saveChatDraft(userId: string, conversationId: string, text: string) {
+  try {
+    if (text) localStorage.setItem(chatDraftKey(userId, conversationId), text);
+    else localStorage.removeItem(chatDraftKey(userId, conversationId));
+  } catch {
+    /* sem armazenamento: o rascunho vive só na tela */
+  }
+}
+
+/**
+ * Texto para o leitor de tela anunciar no chat: só a última mensagem que
+ * chegou depois de abrir a conversa (`seenIds` = o que já estava na tela).
+ * Histórico, mensagens minhas e avisos do sistema não são anunciados.
+ */
+export function incomingAnnouncement(
+  msgs: {
+    id: string;
+    sender_id: string;
+    content: string;
+    kind?: string;
+    attachment_name?: string | null;
+    attachment_type?: string | null;
+  }[],
+  userId: string,
+  seenIds: ReadonlySet<string> | null,
+  otherName?: string | null,
+): string {
+  if (!seenIds) return "";
+  const fresh = msgs.filter(
+    (m) => m.sender_id !== userId && m.kind !== "system" && !seenIds.has(m.id),
+  );
+  const last = fresh[fresh.length - 1];
+  if (!last) return "";
+  const name = otherName?.trim().split(/\s+/)[0];
+  const body = last.content.trim();
+  if (body) return name ? `Nova mensagem de ${name}: ${body}` : `Nova mensagem: ${body}`;
+  if (last.attachment_name || last.attachment_type) {
+    const what = isImageType(last.attachment_type) ? "uma foto" : "um arquivo";
+    return name ? `${name} enviou ${what}` : `Nova mensagem: ${what} enviado`;
+  }
+  return "";
+}

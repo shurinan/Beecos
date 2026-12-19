@@ -39,6 +39,45 @@ const BY_TEXT: [RegExp, string][] = [
   [/failed to fetch|network/i, OFFLINE],
 ];
 
+export type AuthField = "name" | "email" | "password" | "agree";
+
+/** Ordem visual dos campos: o foco vai para o primeiro erro dela. */
+export const AUTH_FIELD_ORDER: AuthField[] = ["name", "email", "password", "agree"];
+
+/**
+ * Problemas do formulário antes de chamar o servidor, por campo, para mostrar
+ * o erro embaixo de cada um (toast some e não ensina onde errou).
+ */
+export function authFieldErrors(v: {
+  mode: "in" | "up" | "forgot";
+  name: string;
+  email: string;
+  password: string;
+  agree: boolean;
+}): Partial<Record<AuthField, string>> {
+  const errors: Partial<Record<AuthField, string>> = {};
+  if (v.mode === "up" && v.name.trim().length < 2) errors.name = "Escreva o seu nome.";
+  const email = v.email.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = BAD_EMAIL;
+  if (v.mode === "up" && v.password.length < 8) {
+    errors.password = "Use pelo menos 8 caracteres.";
+  } else if (v.mode === "in" && v.password.length === 0) {
+    errors.password = "Escreva a sua senha.";
+  }
+  if (v.mode === "up" && !v.agree) {
+    errors.agree = "Para criar a conta, aceite os Termos e a Privacidade.";
+  }
+  return errors;
+}
+
+/** Em qual campo mostrar um erro vindo do servidor; nulo quando é erro geral. */
+export function authErrorField(err: unknown): AuthField | null {
+  const message = authErrorMessage(err, "in");
+  if (message === EXISTS || message === BAD_EMAIL || message === UNCONFIRMED) return "email";
+  if (message === WRONG || message === WEAK) return "password";
+  return null;
+}
+
 export function authErrorMessage(err: unknown, mode: "in" | "up" | "reset"): string {
   const fallback =
     mode === "up"

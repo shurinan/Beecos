@@ -143,7 +143,7 @@ export function SettingsMenu({
               onChange={(e) => setQ(e.target.value)}
               placeholder="Pesquisar configurações"
               aria-label="Pesquisar configurações"
-              className="h-10 w-full rounded-full border border-foreground/25 bg-muted pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 w-full rounded-full border border-foreground/25 bg-muted pl-9 pr-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
           <Link

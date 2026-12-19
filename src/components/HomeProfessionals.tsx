@@ -5,6 +5,7 @@ import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { EMPTY_FILTERS, searchArgs } from "@/lib/discovery";
+import { withPublicAuthors } from "@/lib/public-authors";
 
 /** Quantos profissionais a home mostra antes do "Ver todos os profissionais". */
 export const HOME_PROFESSIONALS_LIMIT = 6;
@@ -44,8 +45,9 @@ export function pickAvailableProfessionals(
  * diarista — vê prestadores de verdade sem antes achar a aba "Profissionais".
  * A busca é a mesma da aba (search_post_ids com kind=available, Premium
  * primeiro e depois os mais recentes), só leitura e pelo client gerado com
- * RLS: o anúncio e o detalhe são visíveis sem login; quem não está logado não
- * lê perfis, então o autor só é pedido para quem tem conta.
+ * RLS: o anúncio e o detalhe são visíveis sem login. Nome, foto e avaliação
+ * de quem publicou vêm da leitura pública mínima (public-authors); sem
+ * permissão no banco, o card cai no convite para entrar, sem quebrar.
  *
  * Sem profissional disponível (ou se a busca falhar), a seção some: um vazio
  * na home espanta mais do que ajuda.
@@ -84,7 +86,7 @@ export function HomeProfessionals() {
         const p = byId.get(o.id);
         if (p) posts.push({ ...p, premium: o.premium });
       }
-      return pickAvailableProfessionals(posts);
+      return withPublicAuthors(pickAvailableProfessionals(posts));
     },
   });
 

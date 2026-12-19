@@ -23,6 +23,14 @@ import {
 
 export const Route = createFileRoute("/plano")({
   staticData: { sitemap: true },
+  // ?para=contrata abre na aba de quem contrata (links de contratação);
+  // ?papel=cliente/prestador, o parâmetro de intenção usado no resto do site,
+  // também cai na aba certa
+  validateSearch: (q: Record<string, unknown>): { para?: "contrata" | "trabalha" } => {
+    if (q["para"] === "contrata" || q["papel"] === "cliente") return { para: "contrata" };
+    if (q["para"] === "trabalha" || q["papel"] === "prestador") return { para: "trabalha" };
+    return {};
+  },
   head: () => ({
     meta: [
       { title: "Plano Grátis e Premium — Beecos" },
@@ -60,35 +68,82 @@ const AUDIENCE_COPY: Record<Audience, { label: string; subtitle: string; benefit
 };
 
 type Cell = string | boolean;
-const ROWS: { label: string; free: Cell; premium: Cell }[] = [
+/** Tabela enxuta: cada audiência vê só o que importa para ela, em linguagem simples. */
+const ROWS: { label: string; free: Cell; premium: Cell; only?: Audience }[] = [
   {
-    label: "Vagas de contratação publicadas",
+    label: "Vagas para contratar",
     free: `${FREE_JOBS_PER_MONTH} por mês`,
     premium: "Sem limite",
   },
-  { label: "Anúncios de disponibilidade", free: "Sem limite", premium: "Sem limite" },
   {
-    label: "Novas conversas iniciadas",
+    label: "Anúncios do seu serviço",
+    free: "Sem limite",
+    premium: "Sem limite",
+    only: "trabalha",
+  },
+  {
+    label: "Conversas novas com quem você ainda não falou",
     free: `${FREE_CHATS_PER_MONTH} por mês`,
     premium: "Sem limite",
   },
   {
-    label: "Fotos em cada vaga ou anúncio",
+    label: "Fotos em cada anúncio ou vaga",
     free: `Até ${FREE_PHOTOS_PER_POST}`,
     premium: `Até ${PREMIUM_PHOTOS_PER_POST}`,
   },
-  { label: "Aparece primeiro nas buscas e na home", free: false, premium: true },
-  { label: "Selo Premium no perfil e nos anúncios", free: false, premium: true },
-  { label: "Destaque na lista", free: false, premium: true },
-  { label: "Avisos de vagas perto de você", free: "Até 20 km", premium: "Até 50 km" },
-  { label: "Escolher de quais profissões receber avisos", free: false, premium: true },
-  { label: "Pausar ou desligar os avisos", free: true, premium: true },
-  { label: "Selo Urgente na vaga", free: `${URGENT_PRICE} por vaga`, premium: "Incluído" },
-  { label: "Fila de espera e trocar quem negocia", free: false, premium: true },
-  { label: "Escrever no blog (com aprovação)", free: false, premium: true },
-  { label: "Criar canal", free: false, premium: true },
+  {
+    label: "Aparece primeiro nas buscas e na home, com selo Premium",
+    free: false,
+    premium: true,
+    only: "trabalha",
+  },
+  {
+    label: "Avisos de vagas perto de você",
+    free: "Até 20 km",
+    premium: "Até 50 km",
+    only: "trabalha",
+  },
+  {
+    label: "Escolher de quais profissões receber avisos",
+    free: false,
+    premium: true,
+    only: "trabalha",
+  },
+  {
+    label: "Selo Urgente na vaga",
+    free: `${URGENT_PRICE} por vaga`,
+    premium: "Incluído",
+    only: "contrata",
+  },
+  {
+    label: "Trocar quem está negociando na sua vaga (fila de espera)",
+    free: false,
+    premium: true,
+    only: "contrata",
+  },
+  {
+    label: "Canal para reunir as vagas da sua empresa",
+    free: false,
+    premium: true,
+    only: "trabalha",
+  },
+  { label: "Escrever no blog (com aprovação)", free: false, premium: true, only: "trabalha" },
   { label: "Sem anúncios", free: false, premium: true },
-  { label: "Chat, avaliações e negociação", free: true, premium: true },
+];
+
+const CANCEL_FAQ: { q: string; a: string }[] = [
+  {
+    q: "Como cancelo?",
+    a: "Em Meu perfil › Plano e pagamento, quando quiser. O Premium continua até o fim do período já pago e não renova.",
+  },
+  {
+    q: "Recebo o dinheiro de volta?",
+    a: "Se desistir em até 7 dias da compra, sim: o valor volta e o Premium termina na hora. Depois disso, ele fica até o fim do período pago.",
+  },
+  {
+    q: "O plano anual renova sozinho?",
+    a: `Não. É um pagamento único de ${ANNUAL_PRICE} por 12 meses; quando acabar, você decide se assina de novo.`,
+  },
 ];
 
 function Mark({ value }: { value: Cell }) {
@@ -109,7 +164,8 @@ function Mark({ value }: { value: Cell }) {
 function PlanPage() {
   const { userId } = useAuth();
   const navigate = useNavigate();
-  const [audience, setAudience] = useState<Audience>("trabalha");
+  const { para } = Route.useSearch();
+  const audience: Audience = para ?? "trabalha";
   const [compareOpen, setCompareOpen] = useState(false);
   const { data: usage } = useQuery({
     queryKey: ["plan", userId],
@@ -141,7 +197,7 @@ function PlanPage() {
               type="button"
               role="tab"
               aria-selected={on}
-              onClick={() => setAudience(key)}
+              onClick={() => void navigate({ to: "/plano", search: { para: key }, replace: true })}
               className={
                 "min-h-11 px-2 py-2 text-center font-bold leading-tight transition-colors " +
                 (on ? "bg-foreground text-primary dark:text-background" : "hover:bg-muted")
@@ -196,16 +252,31 @@ function PlanPage() {
             </CheckoutButton>
           </div>
         ) : (
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={() => {
-              rememberDestination("/plano");
-              void navigate({ to: "/auth" });
-            }}
-          >
-            Entrar para ser Premium
-          </Button>
+          <div className="space-y-2">
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={() => {
+                rememberDestination("/plano");
+                void navigate({
+                  to: "/auth",
+                  search: { papel: audience === "contrata" ? "cliente" : "prestador" },
+                });
+              }}
+            >
+              Criar conta para ser Premium
+            </Button>
+            <button
+              type="button"
+              className="w-full py-2 text-sm font-semibold underline"
+              onClick={() => {
+                rememberDestination("/plano");
+                void navigate({ to: "/auth" });
+              }}
+            >
+              Já tenho conta
+            </button>
+          </div>
         )}
         <p className="text-center text-xs text-muted-foreground">
           Pix, boleto ou cartão. Cancele quando quiser; 7 dias para desistir e receber de volta. O
@@ -256,7 +327,7 @@ function PlanPage() {
                 </tr>
               </thead>
               <tbody>
-                {ROWS.map((r) => (
+                {ROWS.filter((r) => !r.only || r.only === audience).map((r) => (
                   <tr key={r.label} className="border-b border-border last:border-0">
                     <th scope="row" className="p-3 text-left font-semibold">
                       {r.label}
@@ -278,6 +349,20 @@ function PlanPage() {
           </p>
         </div>
       )}
+
+      <section aria-label="Dúvidas sobre cancelar" className="space-y-2">
+        <h2 className="text-lg">E se eu quiser cancelar?</h2>
+        <ul className="space-y-2">
+          {CANCEL_FAQ.map((f) => (
+            <li key={f.q}>
+              <details className="block-card p-3">
+                <summary className="cursor-pointer font-semibold">{f.q}</summary>
+                <p className="mt-2 text-sm text-muted-foreground">{f.a}</p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="text-center text-sm text-muted-foreground">
         Não quer assinar? Traga 5 prestadores e ganhe 1 mês de Premium.

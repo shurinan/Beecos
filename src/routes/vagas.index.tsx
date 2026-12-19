@@ -1,22 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-  Bike,
-  Crown,
-  Droplets,
-  HardHat,
-  HeartPulse,
-  Plus,
-  Scissors,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-  Truck,
-  Users,
-  X,
-  Zap,
-} from "lucide-react";
+import { Crown, MapPin, Plus, Search, SlidersHorizontal, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { usePostDistances, useWorkArea } from "@/lib/geo";
@@ -29,6 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { parsePostCode } from "@/lib/post-code";
 import { AREAS, areaClass, resolveArea, type AreaKey } from "@/lib/area-colors";
 import type { PostKind } from "@/lib/data";
+import { withPublicAuthors } from "@/lib/public-authors";
 import {
   DISTANCE_OPTIONS,
   EMPTY_FILTERS,
@@ -37,6 +23,7 @@ import {
   TOPICS,
   activeFilterCount,
   feedKindFromTipo,
+  parseMoneyInput,
   searchArgs,
   useDebounced,
   type FeedFilters,
@@ -55,32 +42,20 @@ export const Route = createFileRoute("/vagas/")({
   }),
   head: () => ({
     meta: [
-      { title: "Vagas e trabalhadores — Beecos" },
+      { title: "Profissionais e vagas — Beecos" },
       {
         name: "description",
-        content:
-          "Veja vagas de trabalho braçal e profissionais disponíveis na sua cidade. Negocie direto pelo chat.",
+        content: "Veja profissionais disponíveis e vagas na sua cidade. Converse direto pelo chat.",
       },
-      { property: "og:title", content: "Beecos — Vagas e trabalhadores na sua cidade" },
+      { property: "og:title", content: "Beecos — Profissionais e vagas na sua cidade" },
       {
         property: "og:description",
-        content: "Veja vagas de trabalho braçal e profissionais disponíveis na sua cidade.",
+        content: "Veja profissionais disponíveis e vagas na sua cidade.",
       },
     ],
   }),
   component: Vagas,
 });
-
-const TOPIC_ICON = {
-  hardhat: HardHat,
-  zap: Zap,
-  droplets: Droplets,
-  sparkles: Sparkles,
-  truck: Truck,
-  heart: HeartPulse,
-  scissors: Scissors,
-  bike: Bike,
-} as const;
 
 function Vagas() {
   const search = Route.useSearch();
@@ -104,7 +79,13 @@ function Vagas() {
   const args = searchArgs(typed);
   const activeCount = activeFilterCount(activeFilters);
 
-  const { data: posts, isLoading } = useQuery({
+  const {
+    data: posts,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["feed", args, !!userId],
     enabled: ready,
     queryFn: async () => {
@@ -132,7 +113,8 @@ function Vagas() {
         const p = byId.get(o.id);
         if (p) result.push({ ...p, premium: o.premium });
       }
-      return result;
+      // nome, foto e avaliação também deslogado (leitura pública mínima)
+      return withPublicAuthors(result);
     },
   });
 
@@ -153,7 +135,8 @@ function Vagas() {
         .is("hidden_at", null)
         .maybeSingle();
       if (error) throw error;
-      return data as unknown as PostWithAuthor | null;
+      const found = data as unknown as PostWithAuthor | null;
+      return found ? (await withPublicAuthors([found]))[0]! : null;
     },
   });
   const shown = useMemo(() => {
@@ -185,9 +168,22 @@ function Vagas() {
     });
   }
 
-  function pickTopic(q: string) {
-    setFilters((f) => ({ ...f, q }));
-    if (q) scrollToResults();
+  // Taxonomia única: assuntos e áreas viraram uma fileira só. Nas áreas que
+  // já eram assunto, a busca por termo continua (é ela que acha no banco) e
+  // a área refina a lista; nas demais, filtra só pela área.
+  function pickArea(area: (typeof AREAS)[number]) {
+    const topicQ = TOPICS.find((t) => t.label === area.label)?.q;
+    const on =
+      areaFilter === area.key ||
+      (!areaFilter && topicQ && filters.q.trim().toLowerCase() === topicQ);
+    if (on) {
+      setAreaFilter(null);
+      if (topicQ && filters.q.trim().toLowerCase() === topicQ) set("q", "");
+      return;
+    }
+    setAreaFilter(area.key);
+    if (topicQ) set("q", topicQ);
+    scrollToResults();
   }
 
   function clearAll() {
@@ -203,7 +199,14 @@ function Vagas() {
   const hasSearch =
     filters.q.trim() !== "" || activeCount > 0 || areaFilter !== null || maxKm !== null;
   const resultMode = hasSearch;
-  const filterCount = activeCount + (areaFilter ? 1 : 0) + (maxKm !== null ? 1 : 0);
+  // O botão "Mais filtros" só conta o que está dentro dele (preço, avaliação,
+  // Premium); cidade, distância e área ficam visíveis na tela.
+  const moreFilterCount = [
+    parseMoneyInput(filters.minPrice) !== null,
+    parseMoneyInput(filters.maxPrice) !== null,
+    filters.minRating !== "",
+    filters.onlyPremium,
+  ].filter(Boolean).length;
   const term = filters.q.trim();
   const noun = kind === "job" ? ["vaga", "vagas"] : ["profissional", "profissionais"];
   const countLabel = isLoading
@@ -217,22 +220,34 @@ function Vagas() {
   const assuntos = (
     <section aria-label="O que você precisa?" className="space-y-2">
       <h2 className="text-base font-bold">O que você precisa?</h2>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TOPICS.map((t) => {
-          const Icon = TOPIC_ICON[t.icon];
-          const on = filters.q.trim().toLowerCase() === t.q;
+      <div
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="group"
+        aria-label="Filtrar por área"
+      >
+        {AREAS.map((area) => {
+          const AreaIcon = area.Icon;
+          const topicQ = TOPICS.find((t) => t.label === area.label)?.q;
+          const on =
+            areaFilter === area.key ||
+            (!areaFilter && !!topicQ && filters.q.trim().toLowerCase() === topicQ);
           return (
             <button
-              key={t.label}
+              key={area.key}
               type="button"
-              onClick={() => pickTopic(on ? "" : t.q)}
+              onClick={() => pickArea(area)}
               aria-pressed={on}
               className={
-                "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground px-3 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95 " +
+                areaClass(area.key) +
+                " flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground px-3 text-sm font-bold transition-[background-color,box-shadow,transform] duration-150 hover:bg-foreground/[0.07] hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] active:scale-95 " +
                 (on ? "bg-foreground text-background" : "bg-card")
               }
             >
-              <Icon className="h-4 w-4" aria-hidden="true" /> {t.label}
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--area)]"
+                aria-hidden="true"
+              />
+              <AreaIcon className="h-4 w-4" aria-hidden="true" /> {area.label}
             </button>
           );
         })}
@@ -267,7 +282,7 @@ function Vagas() {
       >
         {kind === "job"
           ? "Precisa de alguém? Publique uma vaga"
-          : "Quer trabalhar? Publique que você está disponível"}
+          : "Divulgar meu serviço — apareça para quem procura"}
         <span className="flex items-center gap-1 font-bold">
           <Plus className="h-4 w-4" aria-hidden="true" /> Publicar
         </span>
@@ -334,19 +349,64 @@ function Vagas() {
           </div>
           <Button
             type="button"
-            variant={open || filterCount > 0 ? "default" : "outline"}
+            variant={open || moreFilterCount > 0 ? "default" : "outline"}
             className="h-11 shrink-0"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
-            <SlidersHorizontal /> Filtrar
-            {filterCount > 0 && (
+            <SlidersHorizontal /> Mais filtros
+            {moreFilterCount > 0 && (
               <span className="rounded-full bg-foreground px-1.5 text-xs text-background">
-                {filterCount}
+                {moreFilterCount}
               </span>
             )}
           </Button>
         </form>
+
+        {/* Perto de você sem abrir filtro: cidade sempre visível; a distância
+            aparece para quem informou o CEP. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-40 flex-1">
+            <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={filters.city}
+              onChange={(e) => set("city", e.target.value)}
+              placeholder="Cidade (ex.: Suzano)"
+              aria-label="Cidade"
+              className="h-11 border-2 pl-9"
+            />
+          </div>
+          {userId && workArea && (
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <span className="sr-only">Até quantos km de você?</span>
+              <select
+                value={maxKm === null ? "" : String(maxKm)}
+                onChange={(e) => setMaxKm(e.target.value === "" ? null : Number(e.target.value))}
+                aria-label="Até quantos km de você?"
+                className="h-11 rounded-md border-2 border-foreground bg-background px-2 font-semibold"
+              >
+                <option value="">Qualquer distância</option>
+                {DISTANCE_OPTIONS.map((km) => (
+                  <option key={km} value={km}>
+                    Até {km} km de você
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {userId && areaLoaded && !workArea && (
+            <Link to="/perfil" className="text-sm font-semibold underline">
+              Informe seu CEP para ver a distância →
+            </Link>
+          )}
+        </div>
+        {maxKm !== null && near.noLocation > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {near.noLocation === 1
+              ? "1 publicação sem endereço não aparece com esse filtro."
+              : `${near.noLocation} publicações sem endereço não aparecem com esse filtro.`}
+          </p>
+        )}
 
         {assuntos}
 
@@ -367,117 +427,8 @@ function Vagas() {
 
         {open && (
           <div className="block-card space-y-3 p-4">
-            <div className="space-y-2">
-              <p className="text-sm font-bold">Área</p>
-              <div
-                className={
-                  resultMode
-                    ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                    : "flex flex-wrap gap-2"
-                }
-                role="group"
-                aria-label="Filtrar vagas por área"
-              >
-                <button
-                  type="button"
-                  onClick={() => setAreaFilter(null)}
-                  aria-pressed={areaFilter === null}
-                  className={
-                    "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
-                    (areaFilter === null ? "bg-foreground text-background" : "bg-card")
-                  }
-                >
-                  Todas
-                </button>
-                {AREAS.map((area) => {
-                  const on = areaFilter === area.key;
-                  const AreaIcon = area.Icon;
-                  return (
-                    <button
-                      key={area.key}
-                      type="button"
-                      onClick={() => setAreaFilter(on ? null : area.key)}
-                      aria-pressed={on}
-                      className={
-                        areaClass(area.key) +
-                        " flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
-                        (on ? "bg-foreground text-background" : "bg-card")
-                      }
-                    >
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--area)]"
-                        aria-hidden="true"
-                      />
-                      <AreaIcon className="h-4 w-4" aria-hidden="true" />
-                      {area.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {userId && workArea && (
-              <div className="space-y-1">
-                <p className="text-sm font-bold" id="distancia">
-                  Até quantos km de você?
-                </p>
-                <div
-                  className={
-                    resultMode
-                      ? "flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                      : "flex flex-wrap gap-2"
-                  }
-                  role="radiogroup"
-                  aria-labelledby="distancia"
-                >
-                  {[null, ...DISTANCE_OPTIONS].map((km) => {
-                    const on = maxKm === km;
-                    return (
-                      <button
-                        key={km ?? "todas"}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setMaxKm(km)}
-                        className={
-                          "min-h-9 shrink-0 rounded-full border-2 border-foreground px-2.5 text-sm font-bold transition-transform active:scale-95 " +
-                          (on ? "bg-foreground text-background" : "bg-card")
-                        }
-                      >
-                        {km === null ? "Todas" : `${km} km`}
-                      </button>
-                    );
-                  })}
-                </div>
-                {maxKm !== null && near.noLocation > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    {near.noLocation === 1
-                      ? "1 publicação sem endereço não aparece com esse filtro."
-                      : `${near.noLocation} publicações sem endereço não aparecem com esse filtro.`}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {userId && areaLoaded && !workArea && (
-              <Link
-                to="/perfil"
-                className="block-card flex items-center justify-between gap-3 p-3 text-sm font-semibold"
-              >
-                Informe o seu CEP para ver a distância das vagas
-                <span className="font-bold underline">Informar →</span>
-              </Link>
-            )}
-
-            <label className="block space-y-1 text-sm font-semibold">
-              Cidade
-              <Input
-                value={filters.city}
-                onChange={(e) => set("city", e.target.value)}
-                placeholder="Ex: Osasco"
-                className="h-11 border-2"
-              />
-            </label>
+            {/* Área, cidade e distância ficam visíveis fora daqui; dentro
+                só o que é refinamento: preço, avaliação e Premium. */}
             <div className="grid grid-cols-2 gap-3">
               <label className="block space-y-1 text-sm font-semibold">
                 Preço mínimo (R$)
@@ -539,31 +490,71 @@ function Vagas() {
           className="scroll-mt-20 space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0"
         >
           {isLoading && (
-            <p className="text-center text-muted-foreground lg:col-span-2">Carregando…</p>
+            <>
+              <p className="sr-only" role="status">
+                Carregando…
+              </p>
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  aria-hidden="true"
+                  className="h-64 animate-pulse rounded-lg border border-foreground/20 bg-muted"
+                />
+              ))}
+            </>
           )}
-          {listed?.length === 0 && (
-            <div className="rounded-lg border-2 border-dashed border-foreground/40 p-8 text-center text-muted-foreground lg:col-span-2">
-              {maxKm !== null && (shown?.length ?? 0) > 0 ? (
-                <>
-                  Nada até {maxKm} km de você.{" "}
-                  <button
-                    type="button"
-                    className="font-bold underline"
-                    onClick={() => setMaxKm(null)}
-                  >
+          {isError && !isLoading && !posts && (
+            <div className="space-y-3 rounded-lg border-2 border-dashed border-foreground/40 p-8 text-center lg:col-span-2">
+              <p className="font-semibold">Não foi possível carregar agora.</p>
+              <p className="text-sm text-muted-foreground">Confira sua conexão e tente de novo.</p>
+              <Button type="button" onClick={() => void refetch()} disabled={isFetching}>
+                {isFetching ? "Tentando…" : "Tentar de novo"}
+              </Button>
+            </div>
+          )}
+          {!isError && listed?.length === 0 && (
+            <div className="space-y-3 rounded-lg border-2 border-dashed border-foreground/40 p-8 text-center text-muted-foreground lg:col-span-2">
+              <p>
+                {maxKm !== null && (shown?.length ?? 0) > 0
+                  ? `Nada até ${maxKm} km de você.`
+                  : hasSearch
+                    ? "Nada encontrado com esses filtros. Tente tirar algum."
+                    : "Nada por aqui ainda. Seja o primeiro a publicar!"}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {maxKm !== null && (shown?.length ?? 0) > 0 && (
+                  <Button type="button" variant="outline" onClick={() => setMaxKm(null)}>
                     Ver todas
-                  </button>
-                </>
-              ) : hasSearch ? (
-                "Nada encontrado com esses filtros. Tente tirar algum."
-              ) : (
-                "Nada por aqui ainda. Seja o primeiro a publicar!"
-              )}
+                  </Button>
+                )}
+                {hasSearch && (
+                  <Button type="button" variant="outline" onClick={clearAll}>
+                    <X /> Limpar busca e filtros
+                  </Button>
+                )}
+                <Button asChild>
+                  {userId ? (
+                    <Link
+                      to="/publicar"
+                      search={{ tipo: kind === "job" ? "contratar" : "trabalhar" }}
+                    >
+                      <Plus /> {kind === "job" ? "Publicar uma vaga" : "Divulgar meu serviço"}
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/vaga-rapida"
+                      search={{ tipo: kind === "job" ? "cliente" : "prestador" }}
+                    >
+                      <Plus /> {kind === "job" ? "Publicar uma vaga" : "Divulgar meu serviço"}
+                    </Link>
+                  )}
+                </Button>
+              </div>
             </div>
           )}
           {listed?.map((p, i) => (
             <div key={p.id} className="space-y-4">
-              <PostCard post={p} slots={slots[p.id]} distance={distances.get(p.id)} />
+              <PostCard post={p} slots={slots[p.id]} distance={distances.get(p.id)} light />
               {i === FEED_AD_AFTER - 1 && shouldShowFeedAd(listed.length) && (
                 <AdSlot placement="feed" />
               )}

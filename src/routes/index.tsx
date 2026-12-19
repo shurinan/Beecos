@@ -116,8 +116,6 @@ function Index() {
             Sem cadastro para começar · grátis
           </p>
         )}
-        <ShareProviderInvite content="home" variant="button" />
-        <SocialStaticBar />
       </section>
 
       {/* Atalhos por assunto logo depois das ações principais: quem já
@@ -144,6 +142,13 @@ function Index() {
       {/* profissionais reais logo depois das ações: quem quer contratar
           vê quem está disponível sem precisar procurar a aba certa */}
       <HomeProfessionals />
+
+      {/* Indicar e seguir só depois da prova (profissionais reais):
+          a primeira dobra fica com dois pedidos, não três. */}
+      <section aria-label="Indicar e seguir o Beecos" className="space-y-3">
+        <ShareProviderInvite content="home" variant="button" />
+        <SocialStaticBar />
+      </section>
 
       <AdSlot placement="home" />
 

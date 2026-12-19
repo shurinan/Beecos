@@ -3,6 +3,7 @@ import {
   peekDestination,
   rememberDestination,
   safeDestination,
+  signupLanding,
   takeDestination,
 } from "./after-login";
 
@@ -29,5 +30,14 @@ describe("destino depois de entrar", () => {
     expect(peekDestination()).toBe("/publicar?tipo=contratar");
     expect(takeDestination()).toBe("/publicar?tipo=contratar");
     expect(peekDestination()).toBeNull();
+  });
+});
+
+describe("pouso pós-cadastro por intenção", () => {
+  it("prestador divulga, cliente vê profissionais, sem intenção não força", () => {
+    expect(signupLanding("prestador")).toBe("/publicar?tipo=trabalhar");
+    expect(signupLanding("cliente")).toBe("/vagas?tipo=trabalhadores");
+    expect(signupLanding(null)).toBeNull();
+    expect(signupLanding(undefined)).toBeNull();
   });
 });

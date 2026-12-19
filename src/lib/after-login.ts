@@ -35,6 +35,18 @@ export function takeDestination(now = Date.now()): string | null {
   }
 }
 
+/**
+ * Pouso de quem acabou de criar a conta, pela intenção de entrada: prestador
+ * cai em divulgar o serviço, cliente cai nos profissionais. Sem intenção
+ * conhecida, nulo (a tela de entrar usa o perfil). Um destino lembrado
+ * (resgate, plano, detalhe) sempre ganha deste pouso.
+ */
+export function signupLanding(role: "cliente" | "prestador" | null | undefined): string | null {
+  if (role === "prestador") return "/publicar?tipo=trabalhar";
+  if (role === "cliente") return "/vagas?tipo=trabalhadores";
+  return null;
+}
+
 /** O destino lembrado, sem consumir (para derivar a intenção de entrada antes de entrar). */
 export function peekDestination(now = Date.now()): string | null {
   try {

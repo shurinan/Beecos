@@ -84,7 +84,7 @@ export function CookieBanner() {
       role="region"
       aria-label="Aviso de cookies"
       tabIndex={-1}
-      className={`block-card fixed inset-x-3 bottom-24 z-40 mx-auto outline-none lg:inset-x-auto lg:bottom-4 lg:right-4 ${settings ? "max-w-md p-4" : "max-w-lg px-3 py-2"}`}
+      className={`block-card fixed inset-x-3 bottom-24 z-40 mx-auto lg:inset-x-auto lg:bottom-4 lg:right-4 ${settings ? "max-w-md p-4" : "max-w-lg px-3 py-2"}`}
     >
       {!settings ? (
         <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
