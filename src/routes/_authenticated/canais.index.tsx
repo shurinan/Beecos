@@ -11,6 +11,7 @@ import { useCatalog } from "@/lib/catalog";
 import { type Channel, type ChannelNumbers, useChannels, useFollow } from "@/lib/channels";
 import { initials } from "@/lib/data";
 import { confirmAction } from "@/lib/confirm";
+import { CommunityTabs } from "@/components/CommunityTabs";
 
 export const Route = createFileRoute("/_authenticated/canais/")({
   staticData: { sitemap: false },
@@ -162,18 +163,7 @@ function Channels() {
           <Link to="/canais/novo">+ Criar canal</Link>
         </Button>
       </header>
-      <p className="text-sm text-muted-foreground">
-        Empresas e contratantes que reúnem as vagas delas num lugar só. Siga para receber avisos.
-        Quer ver as vagas por profissão?{" "}
-        <Link
-          to="/comunidade"
-          search={{ grupo: undefined, ordem: undefined }}
-          className="font-bold underline"
-        >
-          Abra a Comunidade
-        </Link>
-        .
-      </p>
+      <CommunityTabs active="canais" />
 
       <div className="relative">
         <Search

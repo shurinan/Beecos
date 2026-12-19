@@ -1,13 +1,14 @@
-import { profileParam } from "@/lib/urls";
-import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { BadgeCheck, CheckCircle2, Clock, Handshake, Star, XCircle } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, Handshake, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { usePostStats } from "@/lib/services-hooks";
+import { StarInput, Stars } from "@/components/profile-bits";
+import { Textarea } from "@/components/ui/textarea";
+import { BLOCKED_TEXT_MESSAGE, isBlockedTextError } from "@/lib/chat";
 import {
   STATUS_LABEL,
   availableActions,
@@ -106,12 +107,120 @@ export function useEngagement(conversationId: string) {
   });
 }
 
+/**
+ * Avaliação dentro do chat, ao concluir: mesma regra do perfil (nota 1–5 e
+ * comentário opcional, uma avaliação por pessoa), sem sair da conversa.
+ * Sem lembrete automático: quem conclui avalia aqui na hora, se quiser.
+ */
+function ChatReview({ userId, otherId, name }: { userId: string; otherId: string; name: string }) {
+  const qc = useQueryClient();
+  const { data: mine, isLoading } = useQuery({
+    queryKey: ["my-review", userId, otherId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("reviews")
+        .select("id, rating, comment")
+        .eq("reviewer_id", userId)
+        .eq("reviewee_id", otherId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const [editing, setEditing] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (isLoading) return null;
+  if (mine && !editing) {
+    return (
+      <div className="space-y-1 border-t border-dashed border-foreground/30 pt-2">
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold">Sua avaliação de {name}:</span>
+          <Stars value={mine.rating} size={14} />
+        </p>
+        {mine.comment && <p className="whitespace-pre-wrap text-sm">{mine.comment}</p>}
+        <button
+          type="button"
+          className="text-sm font-bold underline"
+          onClick={() => {
+            setRating(mine.rating);
+            setComment(mine.comment ?? "");
+            setEditing(true);
+          }}
+        >
+          Editar avaliação
+        </button>
+      </div>
+    );
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (rating < 1) {
+      setError("Escolha uma nota de 1 a 5.");
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    const text = comment.trim();
+    const { error: err } = mine
+      ? await supabase.from("reviews").update({ rating, comment: text }).eq("id", mine.id)
+      : await supabase
+          .from("reviews")
+          .insert({ reviewer_id: userId, reviewee_id: otherId, rating, comment: text });
+    setBusy(false);
+    if (err) {
+      toast.error(
+        isBlockedTextError(err) ? BLOCKED_TEXT_MESSAGE : "Não foi possível salvar a avaliação.",
+      );
+      return;
+    }
+    toast.success("Avaliação salva");
+    setEditing(false);
+    qc.invalidateQueries({ queryKey: ["my-review", userId, otherId] });
+    qc.invalidateQueries({ queryKey: ["profile", otherId] });
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-2 border-t border-dashed border-foreground/30 pt-2">
+      <p className="text-sm font-semibold">Como foi o serviço com {name}?</p>
+      <StarInput value={rating} onChange={setRating} />
+      <Textarea
+        aria-label="Comentário da avaliação (opcional)"
+        placeholder="Como foi o serviço? (opcional)"
+        maxLength={500}
+        rows={2}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+      />
+      {error && (
+        <p role="alert" className="text-xs font-semibold text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" loading={busy}>
+          Salvar avaliação
+        </Button>
+        {mine && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>
+            Cancelar
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
 /** Cartão do serviço no topo da conversa. */
 export function EngagementCard({
   conversationId,
   userId,
   otherId,
-  otherSlug,
+  otherSlug: _otherSlug,
   otherName,
   post,
   participants,
@@ -261,19 +370,8 @@ export function EngagementCard({
                 {engagement.status === "proposed" && iAmClient ? "Desfazer escolha" : "Cancelar"}
               </ConfirmButton>
             )}
-            {a.review && (
-              <Button asChild size="sm">
-                <Link
-                  to="/perfil/$slug"
-                  params={{ slug: profileParam({ id: otherId, slug: otherSlug }) }}
-                  search={{ post: undefined }}
-                  hash="avaliar"
-                >
-                  <Star /> Avaliar {name}
-                </Link>
-              </Button>
-            )}
           </div>
+          {a.review && <ChatReview userId={userId} otherId={otherId} name={name} />}
         </>
       )}
     </section>

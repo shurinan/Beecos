@@ -120,7 +120,7 @@ export function InboxList({ userId }: { userId: string }) {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar conversa"
                 aria-label="Buscar conversa"
-                className="h-10 w-full rounded-full border border-foreground/20 bg-muted pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-full rounded-full border border-foreground/20 bg-muted pl-9 pr-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filtro">
@@ -155,17 +155,48 @@ export function InboxList({ userId }: { userId: string }) {
         </div>
       )}
       {data && shown.length === 0 && (
-        <p className="m-4 rounded-lg border-2 border-dashed border-foreground/30 p-6 text-center text-muted-foreground">
-          {q
-            ? "Nenhuma conversa com essa busca."
-            : view === "nao-lidas"
-              ? "Nenhuma mensagem não lida."
-              : view === "favoritas"
-                ? "Nenhuma conversa favorita. Use o menu ⋮ da conversa para favoritar."
-                : view === "arquivadas"
-                  ? "Nenhuma conversa arquivada."
-                  : "Nenhuma conversa ainda. Ela aparece aqui quando alguém escrever."}
-        </p>
+        <div className="m-4 space-y-3 rounded-lg border-2 border-dashed border-foreground/30 p-6 text-center">
+          <p className="text-muted-foreground">
+            {q
+              ? "Nenhuma conversa com essa busca."
+              : view === "nao-lidas"
+                ? "Nenhuma mensagem não lida."
+                : view === "favoritas"
+                  ? "Nenhuma conversa favorita. Use o menu ⋮ da conversa para favoritar."
+                  : view === "arquivadas"
+                    ? "Nenhuma conversa arquivada."
+                    : "Nenhuma conversa ainda. Ela aparece aqui quando alguém escrever."}
+          </p>
+          {q || view !== "todas" ? (
+            <button
+              type="button"
+              className="text-sm font-bold underline"
+              onClick={() => {
+                setView("todas");
+                setSearch("");
+              }}
+            >
+              Ver todas as conversas
+            </button>
+          ) : (
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link
+                to="/vagas"
+                search={{ q: undefined, tipo: "trabalhadores" }}
+                className="rounded-lg border-2 border-foreground bg-primary px-3 py-2 text-sm font-bold text-primary-foreground"
+              >
+                Ver profissionais
+              </Link>
+              <Link
+                to="/publicar"
+                search={{ tipo: "trabalhar" }}
+                className="rounded-lg border-2 border-foreground bg-card px-3 py-2 text-sm font-bold"
+              >
+                Divulgar meu serviço
+              </Link>
+            </div>
+          )}
+        </div>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">

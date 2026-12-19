@@ -9,7 +9,10 @@ import {
   isBlockedTextError,
   replySpeedLabel,
   tabTitle,
+  loadChatDraft,
+  saveChatDraft,
   validateAttachment,
+  incomingAnnouncement,
 } from "./chat";
 
 describe("attachments", () => {
@@ -23,7 +26,9 @@ describe("attachments", () => {
     expect(validateAttachment({ type: "image/png", size: 0 })).toMatch(/vazio/);
     expect(validateAttachment({ type: "image/png", size: 15 * 1024 * 1024 })).toBeNull();
     expect(validateAttachment({ type: "image/png", size: 15 * 1024 * 1024 + 1 })).toMatch(/15 MB/);
-    expect(validateAttachment({ type: "application/pdf", size: 2 * 1024 * 1024 + 1 })).toMatch(/2 MB/);
+    expect(validateAttachment({ type: "application/pdf", size: 2 * 1024 * 1024 + 1 })).toMatch(
+      /2 MB/,
+    );
   });
   it("builds a path inside the conversation folder", () => {
     expect(attachmentPath("c1", "application/pdf", "x")).toBe("c1/x.pdf");
@@ -154,5 +159,52 @@ describe("anexos por 48 horas", () => {
         now,
       ),
     ).toBe(true);
+  });
+});
+
+describe("rascunho do chat", () => {
+  it("guarda por pessoa e conversa, e limpa ao esvaziar", () => {
+    saveChatDraft("u1", "c1", "oi, tudo bem?");
+    expect(loadChatDraft("u1", "c1")).toBe("oi, tudo bem?");
+    expect(loadChatDraft("u1", "c2")).toBe("");
+    expect(loadChatDraft("u2", "c1")).toBe("");
+    saveChatDraft("u1", "c1", "");
+    expect(loadChatDraft("u1", "c1")).toBe("");
+  });
+});
+
+describe("anúncio de mensagem nova (aria-live)", () => {
+  const msgs = [
+    { id: "1", sender_id: "outro", content: "antiga" },
+    { id: "2", sender_id: "eu", content: "minha" },
+    { id: "3", sender_id: "outro", content: "oi, consigo amanhã" },
+  ];
+  it("não anuncia histórico nem antes de abrir", () => {
+    expect(incomingAnnouncement(msgs, "eu", null, "Maria")).toBe("");
+    expect(incomingAnnouncement(msgs, "eu", new Set(["1", "2", "3"]), "Maria")).toBe("");
+  });
+  it("anuncia só a última recebida depois de abrir", () => {
+    expect(incomingAnnouncement(msgs, "eu", new Set(["1", "2"]), "Maria Silva")).toBe(
+      "Nova mensagem de Maria: oi, consigo amanhã",
+    );
+    // a minha mensagem mais nova não entra
+    const withMine = [...msgs, { id: "4", sender_id: "eu", content: "beleza" }];
+    expect(incomingAnnouncement(withMine, "eu", new Set(["1", "2"]), "Maria")).toBe(
+      "Nova mensagem de Maria: oi, consigo amanhã",
+    );
+  });
+  it("anuncia anexo sem texto e ignora aviso do sistema", () => {
+    const photo = [
+      {
+        id: "9",
+        sender_id: "outro",
+        content: "",
+        attachment_name: "f.jpg",
+        attachment_type: "image/jpeg",
+      },
+    ];
+    expect(incomingAnnouncement(photo, "eu", new Set(), "Maria")).toBe("Maria enviou uma foto");
+    const system = [{ id: "9", sender_id: "outro", content: "aviso", kind: "system" }];
+    expect(incomingAnnouncement(system, "eu", new Set(), "Maria")).toBe("");
   });
 });

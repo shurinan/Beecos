@@ -24,13 +24,22 @@ const HELP: Record<string, HelpEntry> = {
     title: "Início",
     text: "A página inicial, com atalhos por assunto e o que está acontecendo.",
   },
-  "quero contratar": {
-    title: "Quero contratar",
+  "divulgar meu serviço": {
+    title: "Divulgar meu serviço",
+    text: "Publique que você está disponível e o que sabe fazer. Quem precisa encontra você e chama no chat.",
+  },
+  "preciso de um profissional": {
+    title: "Preciso de um profissional",
     text: "Publique o serviço que você precisa. Quem trabalha na área vê, conversa com você e você escolhe quem faz.",
   },
-  "quero trabalhar": {
-    title: "Quero trabalhar",
-    text: "Publique que você está disponível e o que sabe fazer. Quem precisa encontra você e chama no chat.",
+  profissionais: {
+    title: "Profissionais",
+    text: "Veja quem está oferecendo serviço perto de você e as vagas abertas.",
+  },
+  // nomes antigos, ainda em botões do detalhe da vaga: o texto já usa o nome novo
+  "quero contratar": {
+    title: "Preciso de um profissional",
+    text: "Publique o serviço que você precisa. Quem trabalha na área vê, conversa com você e você escolhe quem faz.",
   },
   publicar: {
     title: "Publicar",
@@ -105,8 +114,8 @@ export const FAQ: { q: string; a: string; id?: string }[] = [
     a: "Um lugar para achar quem faz o serviço que você precisa, e para quem trabalha encontrar vagas perto de casa.",
   },
   {
-    q: "Como publico uma vaga?",
-    a: "Toque em Quero contratar na tela inicial, ou em Publicar na tela de Vagas ou em Meu perfil. Diga a profissão, o serviço, o valor e quantas pessoas você precisa. Para oferecer o seu trabalho, escolha Quero trabalhar.",
+    q: "Como divulgo meu serviço ou publico uma vaga?",
+    a: "Para divulgar o seu serviço, toque em Divulgar meu serviço na tela inicial — dá para começar sem cadastro, só com o e-mail. Para contratar, toque em Preciso de um profissional e diga a profissão e o que você precisa. Com a conta criada, o botão Publicar faz os dois lados.",
   },
   {
     id: "avaliacoes",
@@ -123,7 +132,7 @@ export const FAQ: { q: string; a: string; id?: string }[] = [
   },
   {
     q: "O que é o Premium?",
-    a: "Um plano com mais vagas por mês e recursos extras. Veja o comparativo na página de Planos.",
+    a: "No plano Grátis você publica 2 vagas e inicia 5 conversas novas por mês, com até 3 fotos por anúncio. O Premium (R$ 14,90/mês ou R$ 149/ano) tira esses limites, mostra você primeiro nas buscas e avisa de vagas até 50 km. Veja o comparativo na página de Planos.",
   },
   {
     id: "blog",

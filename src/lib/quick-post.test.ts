@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  CLAIM_DAYS,
+  QUICK_POST_DAYS,
   isQuickPost,
   isValidQuickEmail,
   normalizeQuickEmail,
   quickClaimUrl,
   quickPostError,
+  quickPostFieldErrors,
   quickPostRpcError,
   type QuickPostForm,
 } from "./quick-post";
@@ -65,5 +68,25 @@ describe("quick post helpers", () => {
     expect(quickPostRpcError(new Error("RESGATE_INVALIDO"))).toMatch(/expirou/);
     expect(quickPostRpcError(new Error("RESGATE_EMAIL_DIFERENTE"))).toMatch(/outro e-mail/);
     expect(quickPostRpcError(new Error("algo estranho"))).toBeNull();
+  });
+});
+
+describe("prazo do resgate e erros por campo", () => {
+  it("o link de resgate vale 14 dias, igual ao tempo no ar (migrations 0071/0073)", () => {
+    expect(CLAIM_DAYS).toBe(14);
+    expect(QUICK_POST_DAYS).toBe(14);
+  });
+  it("aponta cada campo errado, na ordem da tela", () => {
+    const errors = quickPostFieldErrors(
+      { title: "", city: "", email: "x", professionId: null, serviceId: null, other: false },
+      "available",
+    );
+    expect(Object.keys(errors)).toEqual(["profession", "title", "city", "email"]);
+    expect(errors.title).toMatch(/oferece/);
+    // o primeiro problema segue a ordem visual: profissão vem antes do título
+    expect(quickPostError({ ...BASE, professionId: null, title: "" })).toMatch(/profissão/);
+  });
+  it("formulário certo não tem erro por campo", () => {
+    expect(quickPostFieldErrors(BASE)).toEqual({});
   });
 });

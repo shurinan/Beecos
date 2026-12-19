@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowLeft, MessageCircle, Star } from "lucide-react";
+import { ArrowLeft, Loader2, MessageCircle, Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,9 @@ import { usePostStats } from "@/lib/services-hooks";
 import { postParams, profileParam } from "@/lib/urls";
 import { takeJustPublished } from "@/lib/social";
 import { InstagramFollowCard } from "@/components/SocialButtons";
+import { PlanUsageCard } from "@/components/PlanUsageCard";
+import { getPlanUsage } from "@/lib/plans";
+import { withPublicAuthors } from "@/lib/public-authors";
 
 export const Route = createFileRoute("/vagas/$profissao/$codigo/")({
   staticData: { sitemap: false },
@@ -58,7 +61,9 @@ function PostPage() {
         .eq("slug", codigo)
         .maybeSingle();
       if (error) throw error;
-      return data as PostWithAuthor | null;
+      const found = data as PostWithAuthor | null;
+      // nome, foto e avaliação no resumo também deslogado
+      return found ? (await withPublicAuthors([found]))[0]! : null;
     },
   });
 
@@ -118,7 +123,9 @@ function PostPage() {
         <div className="space-y-2">
           <TalkButton post={post} />
           <p className="text-center text-xs text-muted-foreground">
-            Grátis · sem moedas para falar
+            {post.user_id === null
+              ? "Avisamos por e-mail quem publicou. A conversa é pelo chat, grátis."
+              : "Grátis · sem moedas para falar"}
           </p>
         </div>
       )}
@@ -148,13 +155,17 @@ function PostPage() {
   );
 }
 
-/** Habilidades, avaliações e outros anúncios de quem publicou, abertos no detalhe. */
+/**
+ * Habilidades, avaliações e outros anúncios de quem publicou, abertos no
+ * detalhe — também deslogado, no que a leitura pública permitir. O que a
+ * permissão barrar volta vazio e a seção simplesmente não aparece.
+ */
 function AuthorExtras({ post }: { post: PostWithAuthor }) {
   const { userId } = useAuth();
   const authorId = post.user_id;
   const { data } = useQuery({
-    queryKey: ["post-author-extras", authorId, post.id],
-    enabled: !!userId && !!authorId,
+    queryKey: ["post-author-extras", authorId, post.id, !!userId],
+    enabled: !!authorId,
     queryFn: async () => {
       const [profile, skills, stats, reviews, others] = await Promise.all([
         supabase
@@ -170,13 +181,19 @@ function AuthorExtras({ post }: { post: PostWithAuthor }) {
           .maybeSingle(),
         supabase
           .from("reviews")
-          .select("id, rating, comment, created_at, reviewer:profiles!reviews_reviewer_id_fkey(full_name)")
+          .select(
+            "id, rating, comment, created_at, reviewer:profiles!reviews_reviewer_id_fkey(full_name)",
+          )
           .eq("reviewee_id", authorId!)
           .order("created_at", { ascending: false })
           .limit(5),
         supabase
           .from("posts")
-          .select("*, professions(name, slug), services(name), post_photos(id, path, sort), profiles!posts_user_id_fkey(full_name, slug, avatar_path, profile_skills(skill, level))")
+          .select(
+            userId
+              ? "*, professions(name, slug), services(name), post_photos(id, path, sort), profiles!posts_user_id_fkey(full_name, slug, avatar_path, profile_skills(skill, level))"
+              : "*, professions(name, slug), services(name), post_photos(id, path, sort)",
+          )
           .eq("user_id", authorId!)
           .neq("id", post.id)
           .order("created_at", { ascending: false })
@@ -188,13 +205,19 @@ function AuthorExtras({ post }: { post: PostWithAuthor }) {
         reviewCount: stats.data?.review_count ?? 0,
         avgRating: stats.data?.avg_rating ?? null,
         reviews: reviews.data ?? [],
-        others: (others.data ?? []) as PostWithAuthor[],
+        others: await withPublicAuthors((others.data ?? []) as unknown as PostWithAuthor[]),
       };
     },
   });
   if (!data) return null;
   const pr = data.profile;
-  const hasProfile = !!(pr?.headline || pr?.bio || pr?.service_area || pr?.certificate_note || pr?.available);
+  const hasProfile = !!(
+    pr?.headline ||
+    pr?.bio ||
+    pr?.service_area ||
+    pr?.certificate_note ||
+    pr?.available
+  );
   return (
     <div className="space-y-4">
       {(hasProfile || data.skills.length > 0) && (
@@ -202,14 +225,21 @@ function AuthorExtras({ post }: { post: PostWithAuthor }) {
           <h2 className="text-lg">Sobre quem publicou</h2>
           {pr?.available && <p className="text-sm font-bold">● Disponível para trabalhar</p>}
           {pr?.headline && <p className="font-semibold">{pr.headline}</p>}
-          {pr?.bio && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{pr.bio}</p>}
+          {pr?.bio && (
+            <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+              {pr.bio}
+            </p>
+          )}
           {publicCity(pr?.city) && <p className="text-sm">Cidade: {publicCity(pr?.city)}</p>}
           {pr?.service_area && <p className="text-sm">Atende: {pr.service_area}</p>}
           {pr?.certificate_note && <p className="text-sm">{pr.certificate_note}</p>}
           {data.skills.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {data.skills.map((sk) => (
-                <span key={sk.skill} className="rounded-full border-[1.5px] border-foreground bg-card px-2.5 py-0.5 text-sm font-semibold">
+                <span
+                  key={sk.skill}
+                  className="rounded-full border-[1.5px] border-foreground bg-card px-2.5 py-0.5 text-sm font-semibold"
+                >
                   {sk.skill} · {levelLabel(sk.level)}
                 </span>
               ))}
@@ -227,7 +257,10 @@ function AuthorExtras({ post }: { post: PostWithAuthor }) {
             </span>
           </h2>
           {data.reviews.map((r) => (
-            <article key={r.id} className="space-y-1 border-t border-dashed border-foreground/30 pt-3 first:border-0 first:pt-0">
+            <article
+              key={r.id}
+              className="space-y-1 border-t border-dashed border-foreground/30 pt-3 first:border-0 first:pt-0"
+            >
               <p className="text-sm font-semibold">
                 {"★".repeat(r.rating)} {r.reviewer?.full_name ?? "Cliente"}
               </p>
@@ -240,7 +273,7 @@ function AuthorExtras({ post }: { post: PostWithAuthor }) {
         <section className="space-y-3">
           <h2 className="text-lg">Outros anúncios desta pessoa</h2>
           {data.others.map((other) => (
-            <PostCard key={other.id} post={other} />
+            <PostCard key={other.id} post={other} light />
           ))}
         </section>
       )}
@@ -256,7 +289,14 @@ function TalkButton({ post }: { post: PostWithAuthor }) {
   const { userId } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
   const isQuick = post.user_id === null;
+  // uso do plano antes de conversar: o limite aparece antes de bater nele
+  const { data: usage } = useQuery({
+    queryKey: ["plan", userId],
+    queryFn: () => getPlanUsage(userId!),
+    enabled: !!userId,
+  });
   const { data: waiting } = useQuery({
     queryKey: ["my-waiting", post.id, userId],
     enabled: !!userId && (post.kind === "job" || isQuick),
@@ -273,58 +313,77 @@ function TalkButton({ post }: { post: PostWithAuthor }) {
   });
 
   async function talk() {
+    if (busy) return;
     if (!userId) {
       if (post.slug) {
         const p = postParams({ slug: post.slug, professions: post.professions ?? null });
         rememberDestination(`/vagas/${p.profissao}/${p.codigo}`);
       }
-      return navigate({ to: "/auth" });
+      return navigate({ to: "/auth", search: { modo: "criar" } });
     }
-    if (post.user_id === null) {
-      try {
-        const status = await expressQuickPostInterest(post.id);
-        if (status === "already")
-          toast.info(
-            post.kind === "available"
-              ? "Você já demonstrou interesse neste anúncio."
-              : "Você já demonstrou interesse nesta vaga.",
-          );
-        else toast.success("Interesse registrado! O anunciante será avisado por e-mail.");
-        void qc.invalidateQueries({ queryKey: ["my-waiting", post.id, userId] });
-      } catch (e) {
-        toast.error(quickPostRpcError(e) ?? "Não foi possível registrar o interesse.");
-      }
-      return;
-    }
+    setBusy(true);
     try {
-      await openConversationWithPlanNotice(userId, post.user_id, post.id);
-      void qc.invalidateQueries({ queryKey: ["plan", userId] });
-      navigate({
-        to: "/conversas/$slug",
-        params: { slug: profileParam({ id: post.user_id, slug: post.profiles?.slug }) },
-      });
-    } catch (e) {
-      showInterestError(e);
-      void qc.invalidateQueries({ queryKey: ["plan", userId] });
-      void qc.invalidateQueries({ queryKey: ["my-waiting", post.id, userId] });
+      if (post.user_id === null) {
+        try {
+          const status = await expressQuickPostInterest(post.id);
+          if (status === "already")
+            toast.info(
+              post.kind === "available"
+                ? "Você já demonstrou interesse neste anúncio."
+                : "Você já demonstrou interesse nesta vaga.",
+            );
+          else toast.success("Interesse registrado! O anunciante será avisado por e-mail.");
+          void qc.invalidateQueries({ queryKey: ["my-waiting", post.id, userId] });
+        } catch (e) {
+          toast.error(quickPostRpcError(e) ?? "Não foi possível registrar o interesse.");
+        }
+        return;
+      }
+      try {
+        await openConversationWithPlanNotice(userId, post.user_id, post.id);
+        void qc.invalidateQueries({ queryKey: ["plan", userId] });
+        navigate({
+          to: "/conversas/$slug",
+          params: { slug: profileParam({ id: post.user_id, slug: post.profiles?.slug }) },
+        });
+      } catch (e) {
+        showInterestError(e);
+        void qc.invalidateQueries({ queryKey: ["plan", userId] });
+        void qc.invalidateQueries({ queryKey: ["my-waiting", post.id, userId] });
+      }
+    } finally {
+      setBusy(false);
     }
   }
 
   const firstName = post.profiles?.full_name?.trim().split(/\s+/)[0];
-  const label = waiting
-    ? isQuick
-      ? "Interesse registrado"
-      : "Você está na fila de espera"
-    : post.kind === "job"
-      ? "Tenho interesse"
+  // Anúncio rápido não abre conversa na hora: registra o interesse e avisa
+  // por e-mail. O rótulo diz isso, sem prometer contratação.
+  const label = busy
+    ? "Aguarde…"
+    : waiting
+      ? isQuick
+        ? "Interesse registrado"
+        : "Você está na fila de espera"
       : isQuick
-        ? "Quero contratar"
-        : firstName
-          ? `Conversar com ${firstName}`
-          : "Conversar";
+        ? "Demonstrar interesse"
+        : post.kind === "job"
+          ? "Tenho interesse"
+          : firstName
+            ? `Conversar com ${firstName}`
+            : "Conversar";
   return (
-    <Button size="lg" className="w-full" onClick={talk} disabled={!!waiting}>
-      <MessageCircle /> {label}
-    </Button>
+    <>
+      {userId && <PlanUsageCard usage={usage} />}
+      <Button
+        size="lg"
+        className="w-full"
+        onClick={talk}
+        disabled={!!waiting || busy}
+        aria-busy={busy}
+      >
+        {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <MessageCircle />} {label}
+      </Button>
+    </>
   );
 }

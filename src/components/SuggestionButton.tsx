@@ -54,7 +54,7 @@ export function SuggestionButton() {
         data-tour="ideia"
         onClick={openBox}
         title="Ideia? Manda uma sugestão"
-        className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-foreground/10 sm:px-2 sm:text-sm"
+        className="flex min-h-11 min-w-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-foreground/10 min-[420px]:min-w-11 sm:px-2 sm:text-sm"
       >
         <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span className="hidden min-[480px]:inline">Ideia?</span>
@@ -73,7 +73,7 @@ export function SuggestionButton() {
             type="button"
             aria-label="Fechar"
             onClick={() => setNudge(false)}
-            className="float-right -mr-1 -mt-1 ml-2 p-1 opacity-70"
+            className="float-right -mr-2 -mt-2 ml-1 flex h-11 w-11 items-center justify-center opacity-70"
           >
             <X className="h-4 w-4" />
           </button>

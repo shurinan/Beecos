@@ -12,22 +12,18 @@ import { useAuth } from "@/lib/auth";
 import { peekAttribution, saveAttributionFromSearch } from "@/lib/attribution";
 import { rememberDestination } from "@/lib/after-login";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   CLAIM_DAYS,
   QUICK_POST_DAYS,
+  QUICK_POST_FIELD_ORDER,
   MAX_QUICK_CITY,
   MAX_QUICK_TITLE,
   createQuickPost,
+  normalizeQuickEmail,
   quickClaimUrl,
-  quickPostError,
+  quickPostFieldErrors,
   quickPostRpcError,
   type QuickPostCreated,
+  type QuickPostField,
   type QuickPostForm,
   type QuickPostKind,
 } from "@/lib/quick-post";
@@ -77,7 +73,7 @@ function QuickPostPage() {
   const kind: QuickPostKind = prestador ? "available" : "job";
   const { userId, ready } = useAuth();
   const navigate = useNavigate();
-  const { data: catalog } = useCatalog();
+  const { data: catalog, isError: catalogError, refetch: refetchCatalog } = useCatalog();
   const [form, setForm] = useState<QuickPostForm>(EMPTY_FORM);
   // campo isca contra robôs: fica escondido; se vier preenchido, o banco recusa
   const [honeypot, setHoneypot] = useState("");
@@ -85,16 +81,28 @@ function QuickPostPage() {
   const [created, setCreated] = useState<QuickPostCreated | null>(null);
   const [postLink, setPostLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  // popup pós-publicação convidando a criar conta; fechável, não trava a vaga rápida
-  const [inviteOpen, setInviteOpen] = useState(false);
+  // convite para criar conta: card abaixo do sucesso, nunca modal cobrindo o link
+  const [inviteDismissed, setInviteDismissed] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<QuickPostField, string>>>({});
 
-  const set = <K extends keyof QuickPostForm>(k: K, v: QuickPostForm[K]) =>
+  const clearError = (field: QuickPostField) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+
+  const set = <K extends keyof QuickPostForm>(k: K, v: QuickPostForm[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
+    if (k === "title" || k === "city" || k === "email") clearError(k);
+  };
 
   async function publish(e: React.FormEvent) {
     e.preventDefault();
-    const problem = quickPostError(form, kind);
-    if (problem) return void toast.error(problem);
+    const problems = quickPostFieldErrors(form, kind);
+    setErrors(problems);
+    const first = QUICK_POST_FIELD_ORDER.find((field) => problems[field]);
+    if (first) {
+      // erro embaixo do campo e foco nele, na ordem da tela
+      document.getElementById(`qr-${first}`)?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const row = await createQuickPost(form, peekAttribution(), honeypot, kind);
@@ -110,7 +118,6 @@ function QuickPostPage() {
         `/vagas/${postParams({ slug: row.slug, professions: professions ?? null }).profissao}/${row.slug}`,
       );
       setCreated(row);
-      setInviteOpen(true);
       toast.success(prestador ? "Seu anúncio está no ar!" : "Sua vaga está no ar!");
     } catch (err) {
       toast.error(quickPostRpcError(err) ?? "Não foi possível publicar. Tente de novo.");
@@ -122,7 +129,7 @@ function QuickPostPage() {
   // Quem já tem conta não precisa da vaga rápida nem de tela intermediária:
   // vai direto publicar a vaga normal. A atribuição do convite (UTM) fica
   // guardada antes de sair daqui. Se a vaga rápida acabou de ser publicada
-  // (created), não redireciona: a tela de sucesso e o popup mandam.
+  // (created), não redireciona: a tela de sucesso manda.
   useEffect(() => {
     if (!ready || !userId || created) return;
     saveAttributionFromSearch(window.location.search);
@@ -146,8 +153,9 @@ function QuickPostPage() {
             {prestador ? "Seu anúncio está no ar!" : "Sua vaga está no ar!"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Fica no ar por {QUICK_POST_DAYS} dias. Se alguém se interessar, avisamos por e-mail com
-            o link para conversar.
+            Fica no ar por {QUICK_POST_DAYS} dias. Se alguém se interessar, avisamos em{" "}
+            <b className="text-foreground">{normalizeQuickEmail(form.email)}</b> com o link para
+            conversar. Confira se o e-mail está certo — é para lá que vai o aviso.
           </p>
           {postLink && (
             <Button asChild size="lg" className="w-full">
@@ -191,19 +199,16 @@ function QuickPostPage() {
             </Button>
           </div>
         </div>
-        <InstagramFollowCard placement="vaga-rapida" />
-        <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-          <DialogContent className="block-card w-[calc(100%-2rem)] max-w-md">
-            <DialogHeader className="text-left">
-              <DialogTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5" aria-hidden="true" /> Quer a conta grátis?
-              </DialogTitle>
-              <DialogDescription>
-                {prestador
-                  ? "Seu anúncio já está no ar. Com a conta (mesmo e-mail), ele passa a ser seu."
-                  : "Sua vaga já está no ar. Com a conta (mesmo e-mail), ela passa a ser sua."}
-              </DialogDescription>
-            </DialogHeader>
+        {!inviteDismissed && (
+          <div className="block-card space-y-3 p-6">
+            <h2 className="flex items-center gap-2 text-lg">
+              <Sparkles className="h-5 w-5" aria-hidden="true" /> Quer a conta grátis?
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {prestador
+                ? "Seu anúncio já está no ar. Com a conta (mesmo e-mail), ele passa a ser seu."
+                : "Sua vaga já está no ar. Com a conta (mesmo e-mail), ela passa a ser sua."}
+            </p>
             <ul className="space-y-2 text-sm">
               <li className="flex items-center gap-2">
                 <Users className="h-4 w-4 shrink-0" aria-hidden="true" />{" "}
@@ -244,13 +249,14 @@ function QuickPostPage() {
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={() => setInviteOpen(false)}
+                onClick={() => setInviteDismissed(true)}
               >
                 Agora não
               </Button>
             </div>
-          </DialogContent>
-        </Dialog>
+          </div>
+        )}
+        <InstagramFollowCard placement="vaga-rapida" />
       </div>
     );
   }
@@ -274,14 +280,19 @@ function QuickPostPage() {
             other: form.other,
             serviceIds: form.serviceId ? [form.serviceId] : [],
           }}
-          onChange={(pick) =>
+          onChange={(pick) => {
+            clearError("profession");
             setForm((f) => ({
               ...f,
               professionId: pick.professionId,
               other: pick.other,
               serviceId: pick.serviceIds[0] ?? null,
-            }))
-          }
+            }));
+          }}
+          inputId="qr-profession"
+          error={errors.profession}
+          catalogError={catalogError}
+          onRetryCatalog={() => void refetchCatalog()}
           multipleServices={false}
           professionLabel={prestador ? "Qual serviço você faz?" : "Que profissional você procura?"}
           servicesLabel="Qual serviço?"
@@ -298,8 +309,15 @@ function QuickPostPage() {
             }
             value={form.title}
             maxLength={MAX_QUICK_TITLE}
+            aria-invalid={!!errors.title}
+            aria-describedby={errors.title ? "qr-title-error" : undefined}
             onChange={(e) => set("title", e.target.value)}
           />
+          {errors.title && (
+            <p id="qr-title-error" role="alert" className="text-xs font-semibold text-destructive">
+              {errors.title}
+            </p>
+          )}
         </div>
         <div className="space-y-1">
           <Label htmlFor="qr-city">{prestador ? "Onde você atende?" : "Onde?"}</Label>
@@ -309,11 +327,19 @@ function QuickPostPage() {
             placeholder="Ex: Itaquaquecetuba - SP"
             value={form.city}
             maxLength={MAX_QUICK_CITY}
+            aria-invalid={!!errors.city}
+            aria-describedby={errors.city ? "qr-city-error" : undefined}
             onChange={(e) => set("city", e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
-            Só cidade e estado. Endereço nunca aparece.
-          </p>
+          {errors.city ? (
+            <p id="qr-city-error" role="alert" className="text-xs font-semibold text-destructive">
+              {errors.city}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Só cidade e estado. Endereço nunca aparece.
+            </p>
+          )}
         </div>
         <div className="space-y-1">
           <Label htmlFor="qr-email">Seu e-mail</Label>
@@ -324,11 +350,19 @@ function QuickPostPage() {
             autoComplete="email"
             placeholder="voce@exemplo.com"
             value={form.email}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "qr-email-error" : undefined}
             onChange={(e) => set("email", e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
-            Não aparece {prestador ? "no anúncio" : "na vaga"}. O aviso de interesse chega aqui.
-          </p>
+          {errors.email ? (
+            <p id="qr-email-error" role="alert" className="text-xs font-semibold text-destructive">
+              {errors.email}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Não aparece {prestador ? "no anúncio" : "na vaga"}. O aviso de interesse chega aqui.
+            </p>
+          )}
         </div>
         <p className="text-xs text-muted-foreground">
           Ao publicar, você aceita os{" "}

@@ -12,25 +12,61 @@ export type TourStep = {
   text: string;
   /** destaque redondo (botões redondos) */
   round?: boolean;
+  /** só no passo final: texto do botão principal e para onde ele leva */
+  cta?: string;
+  ctaAction?: "habilidade" | "profissionais";
 };
 
-export const MOBILE_STEPS: TourStep[] = [
-  { target: "m-vagas", title: "Vagas", text: "Profissionais e vagas de serviço perto de você." },
+/** Intenção de entrada (papel): só orienta o passo final; o mesmo perfil contrata e oferece. */
+export type TourRole = "cliente" | "prestador" | null;
+
+export function tourRole(value: unknown): TourRole {
+  return value === "cliente" || value === "prestador" ? value : null;
+}
+
+/** Passo final conforme a intenção: cliente vai ver profissionais; prestador cadastra a habilidade. */
+export function finalTourStep(role: TourRole): TourStep {
+  if (role === "cliente") {
+    return {
+      title: "Pronto!",
+      text: "Agora veja os profissionais perto de você e chame quem combina com o que você precisa.",
+      cta: "Ver profissionais",
+      ctaAction: "profissionais",
+    };
+  }
+  if (role === "prestador") {
+    return {
+      title: "Pronto!",
+      text: "Agora cadastre o que você sabe fazer para aparecer para quem procura um profissional.",
+      cta: "Cadastrar minha habilidade",
+      ctaAction: "habilidade",
+    };
+  }
+  return {
+    title: "Pronto!",
+    text: "Você pode contratar um profissional ou divulgar o seu serviço: o mesmo perfil faz os dois.",
+    cta: "Ver profissionais",
+    ctaAction: "profissionais",
+  };
+}
+
+// Passos reapontados ao menu atual (Início, Profissionais, Publicar, Conversas, Perfil).
+// "Comunidade" e "Minhas vagas" saíram do menu na simplificação e não são mais destacados.
+const MOBILE_BASE: TourStep[] = [
   {
-    target: "m-comunidade",
-    title: "Comunidade",
-    text: "Grupos da sua profissão para trocar dicas e indicações.",
-    round: true,
+    target: "m-inicio",
+    title: "Início",
+    text: "O resumo do Beecos, com profissionais em destaque.",
   },
   {
-    target: "m-minhas",
-    title: "Minhas vagas",
-    text: "O que você publicou e as vagas em que você tem interesse.",
+    target: "m-vagas",
+    title: "Profissionais",
+    text: "Profissionais e vagas de serviço perto de você.",
   },
   {
     target: "publicar-fab",
     title: "Publicar",
-    text: "Toque no + para contratar um profissional ou oferecer o seu serviço.",
+    text: "Toque no + para contratar um profissional ou divulgar o seu serviço.",
     round: true,
   },
   {
@@ -56,23 +92,18 @@ export const MOBILE_STEPS: TourStep[] = [
     text: "Aqui ficam suas habilidades, plano, indicações e configurações.",
     round: true,
   },
-  {
-    title: "Pronto!",
-    text: "Agora cadastre o que você sabe fazer para aparecer para quem procura um profissional.",
-  },
 ];
 
-export const DESKTOP_STEPS: TourStep[] = [
-  { target: "d-vagas", title: "Vagas", text: "Profissionais e vagas de serviço perto de você." },
+const DESKTOP_BASE: TourStep[] = [
   {
-    target: "d-comunidade",
-    title: "Comunidade",
-    text: "Grupos da sua profissão para trocar dicas e indicações.",
+    target: "d-inicio",
+    title: "Início",
+    text: "O resumo do Beecos, com profissionais em destaque.",
   },
   {
-    target: "d-minhas",
-    title: "Minhas vagas",
-    text: "O que você publicou e as vagas em que você tem interesse.",
+    target: "d-vagas",
+    title: "Profissionais",
+    text: "Profissionais e vagas de serviço perto de você.",
   },
   {
     target: "d-conversas",
@@ -81,13 +112,13 @@ export const DESKTOP_STEPS: TourStep[] = [
   },
   {
     target: "d-perfil",
-    title: "Meu perfil",
+    title: "Perfil",
     text: "Aqui ficam suas habilidades, plano, indicações e configurações.",
   },
   {
     target: "d-publicar",
     title: "Publicar",
-    text: "Contrate um profissional ou ofereça o seu serviço.",
+    text: "Contrate um profissional ou divulgue o seu serviço.",
   },
   {
     target: "ideia",
@@ -101,11 +132,15 @@ export const DESKTOP_STEPS: TourStep[] = [
     text: "Vagas novas, respostas e novidades chegam aqui.",
     round: true,
   },
-  {
-    title: "Pronto!",
-    text: "Agora cadastre o que você sabe fazer para aparecer para quem procura um profissional.",
-  },
 ];
+
+/** Roteiro completo, com o passo final conforme a intenção de entrada. */
+export function tourSteps(desktop: boolean, role: TourRole): TourStep[] {
+  return [...(desktop ? DESKTOP_BASE : MOBILE_BASE), finalTourStep(role)];
+}
+
+export const MOBILE_STEPS: TourStep[] = tourSteps(false, null);
+export const DESKTOP_STEPS: TourStep[] = tourSteps(true, null);
 
 /** Contas criadas a partir daqui veem o tutorial sozinhas; as mais antigas só pela Ajuda. */
 export const TOUR_SINCE = "2026-11-07T18:00:00Z";

@@ -16,6 +16,7 @@ import { takeNewSkillRequest } from "@/lib/tour";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  Camera,
   ChevronDown,
   ChevronRight,
   Mail,
@@ -25,6 +26,7 @@ import {
   Smartphone,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,7 @@ import { PREMIUM_PRICE, getPlanUsage } from "@/lib/plans";
 import { confirmAction } from "@/lib/confirm";
 import { ReferralCard } from "@/components/ReferralCard";
 import { PlanUsageCard } from "@/components/PlanUsageCard";
+import { ProfileChecklist } from "@/components/ProfileChecklist";
 
 export const Route = createFileRoute("/_authenticated/perfil/")({
   staticData: { sitemap: false },
@@ -107,6 +110,82 @@ function ProfileBlock({
         />
       </button>
       {open && <div className="space-y-3 border-t border-foreground/15 p-4">{children}</div>}
+    </section>
+  );
+}
+
+/**
+ * Aviso discreto e estático para o dono: anúncio ativo sem foto recebe menos
+ * interesse. Dispensável por anúncio; volta só se surgir outro sem foto.
+ */
+function NoPhotoBanner({
+  userId,
+  posts,
+}: {
+  userId: string;
+  posts: {
+    id: string;
+    title: string;
+    closed_at: string | null;
+    expires_at: string | null;
+    post_photos: unknown[];
+  }[];
+}) {
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`beecos-sem-foto-dispensado:${userId}`);
+      setDismissed(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      setDismissed([]);
+    }
+  }, [userId]);
+  const now = Date.now();
+  const semFoto = posts.filter(
+    (post) =>
+      !post.closed_at &&
+      (!post.expires_at || new Date(post.expires_at).getTime() > now) &&
+      (post.post_photos?.length ?? 0) === 0 &&
+      !dismissed.includes(post.id),
+  );
+  const first = semFoto[0];
+  if (!first) return null;
+  return (
+    <section
+      className="flex items-center gap-3 rounded-xl border-2 border-foreground/25 bg-card p-3"
+      aria-label="Anúncio sem foto"
+    >
+      <Camera className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <p className="min-w-0 flex-1 text-sm">
+        <b>“{first.title}” está sem foto.</b>{" "}
+        <span className="text-muted-foreground">
+          Anúncio com foto do trabalho recebe mais interesse.
+          {semFoto.length > 1 ? ` Outros ${semFoto.length - 1} também estão sem.` : ""}
+        </span>
+      </p>
+      <button
+        type="button"
+        className="shrink-0 text-sm font-bold underline"
+        onClick={() => openPostEditor(first.id)}
+      >
+        Adicionar foto
+      </button>
+      <button
+        type="button"
+        aria-label="Dispensar aviso de foto"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-foreground/[0.07]"
+        onClick={() => {
+          const next = [...dismissed, ...semFoto.map((post) => post.id)];
+          setDismissed(next);
+          try {
+            localStorage.setItem(`beecos-sem-foto-dispensado:${userId}`, JSON.stringify(next));
+          } catch {
+            /* sem armazenamento: some só nesta visita */
+          }
+        }}
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
     </section>
   );
 }
@@ -190,7 +269,7 @@ function Painel() {
     if (data && takeNewSkillRequest()) setSkillDialog({ open: true, initial: null });
   }, [data]);
   const slots = usePostStats(data?.posts.map((p) => p.id));
-  const { data: catalog } = useCatalog();
+  const { data: catalog, isError: catalogError, refetch: refetchCatalog } = useCatalog();
   const { data: workArea } = useWorkArea(userId);
   const [areaOpen, setAreaOpen] = useState(false);
   // perfil simples: um bloco aberto por vez; menu do celular com "mais opções" fechado
@@ -373,6 +452,14 @@ function Painel() {
       />
       {!secao && (
         <div className="space-y-4 lg:hidden">
+          <ProfileChecklist
+            userId={userId}
+            hasPhoto={!!data?.profile?.avatar_path}
+            hasServiceOrPost={(data?.skills.length ?? 0) > 0 || (data?.posts.length ?? 0) > 0}
+            hasArea={!!workArea}
+            role={data?.profile?.signup_role}
+          />
+
           {/* cartão simples: quem sou + uma ação principal */}
           <section className="block-card space-y-3 p-5 text-center">
             <div className="flex justify-center">
@@ -554,6 +641,14 @@ function Painel() {
 
         {section === "perfil" && (
           <>
+            <ProfileChecklist
+              userId={userId}
+              hasPhoto={!!data?.profile?.avatar_path}
+              hasServiceOrPost={(data?.skills.length ?? 0) > 0 || (data?.posts.length ?? 0) > 0}
+              hasArea={!!workArea}
+              role={data?.profile?.signup_role}
+              onArea={() => setOpenBlock("area")}
+            />
             {/* cartão simples + uma ação principal; o resto abre um bloco por vez */}
             <section className="block-card space-y-3 p-5 text-center">
               <div className="flex justify-center">
@@ -869,6 +964,8 @@ function Painel() {
           onOpenChange={(open) => setSkillDialog((d) => ({ ...d, open }))}
           initial={skillDialog.initial}
           catalog={catalog}
+          catalogError={catalogError}
+          onRetryCatalog={() => void refetchCatalog()}
           existing={(data?.skills ?? []).map((x) => x.skill)}
           onSave={saveSkill}
         />
@@ -884,6 +981,7 @@ function Painel() {
                   </Link>
                 </Button>
               </div>
+              <NoPhotoBanner userId={userId} posts={data?.posts ?? []} />
               {data?.posts.length === 0 && (
                 <p className="text-muted-foreground">Você ainda não publicou nada.</p>
               )}

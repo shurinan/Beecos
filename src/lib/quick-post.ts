@@ -56,7 +56,12 @@ const quickPostClient = supabase as SupabaseClient<QuickPostDatabase>;
  */
 
 export const QUICK_POST_DAYS = 14;
-export const CLAIM_DAYS = 7;
+/**
+ * Prazo do link de resgate. Nasceu 7 dias (0066), subiu para 14 na 0071 e a
+ * 0073 (prestador, a mais recente) mantém 14 — igual ao tempo no ar. Toda tela
+ * que fala do prazo usa esta constante, para não voltar a divergir.
+ */
+export const CLAIM_DAYS = 14;
 export const MAX_QUICK_TITLE = 80;
 export const MAX_QUICK_CITY = 60;
 
@@ -87,17 +92,40 @@ export type QuickPostForm = {
   other: boolean;
 };
 
-/** Primeiro problema do formulário, em palavras simples; nulo se está tudo certo. */
-export function quickPostError(f: QuickPostForm, kind: QuickPostKind = "job"): string | null {
-  if (f.title.trim().length < 3)
-    return kind === "available" ? "Escreva o que você oferece." : "Escreva o que você precisa.";
-  if (f.title.trim().length > MAX_QUICK_TITLE) return "O título tem no máximo 80 letras.";
-  if (f.city.trim().length < 2) return "Informe a cidade.";
-  if (f.city.trim().length > MAX_QUICK_CITY) return "A cidade tem no máximo 60 letras.";
+export type QuickPostField = "profession" | "title" | "city" | "email";
+
+/** Ordem em que os campos aparecem na tela: o foco vai para o primeiro erro dela. */
+export const QUICK_POST_FIELD_ORDER: QuickPostField[] = ["profession", "title", "city", "email"];
+
+/** Problemas do formulário por campo, para mostrar o erro embaixo de cada um. */
+export function quickPostFieldErrors(
+  f: QuickPostForm,
+  kind: QuickPostKind = "job",
+): Partial<Record<QuickPostField, string>> {
+  const errors: Partial<Record<QuickPostField, string>> = {};
   if (!f.professionId && !f.other) {
-    return 'Escolha a profissão, ou "Outro" se ela não estiver na lista.';
+    errors.profession = 'Escolha a profissão, ou "Outro" se ela não estiver na lista.';
   }
-  if (!isValidQuickEmail(f.email)) return "Informe um e-mail válido para receber o aviso.";
+  if (f.title.trim().length < 3) {
+    errors.title =
+      kind === "available" ? "Escreva o que você oferece." : "Escreva o que você precisa.";
+  } else if (f.title.trim().length > MAX_QUICK_TITLE) {
+    errors.title = "O título tem no máximo 80 letras.";
+  }
+  if (f.city.trim().length < 2) errors.city = "Informe a cidade.";
+  else if (f.city.trim().length > MAX_QUICK_CITY) errors.city = "A cidade tem no máximo 60 letras.";
+  if (!isValidQuickEmail(f.email)) {
+    errors.email = "Informe um e-mail válido para receber o aviso.";
+  }
+  return errors;
+}
+
+/** Primeiro problema do formulário (na ordem da tela); nulo se está tudo certo. */
+export function quickPostError(f: QuickPostForm, kind: QuickPostKind = "job"): string | null {
+  const errors = quickPostFieldErrors(f, kind);
+  for (const field of QUICK_POST_FIELD_ORDER) {
+    if (errors[field]) return errors[field];
+  }
   return null;
 }
 

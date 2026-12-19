@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { disablePush, enablePush, getPushState, sendTestPush, type PushState } from "@/lib/push";
+import { dismissPushInvite, pushInviteDismissed } from "@/lib/push-invite";
 
 const HINT: Record<PushState, string> = {
   unsupported: "Este navegador não mostra avisos do sistema. Tente no Chrome, Edge ou Safari.",
@@ -19,8 +20,49 @@ function useLabel(state: PushState | null) {
   return state === "on" ? "Ligados" : "Desligados";
 }
 
+/**
+ * Convite de avisos em momento de valor (publicou, mandou a 1ª mensagem).
+ * Só aparece se ainda dá para ligar: some se já está ligado, se o aparelho não
+ * suporta, se a pessoa bloqueou (negado) ou se ela já dispensou o convite.
+ */
+export function PushInvite({ text }: { text: string }) {
+  const { userId } = useAuth();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!userId || pushInviteDismissed(userId)) return;
+    let cancelled = false;
+    void getPushState().then((state) => {
+      if (!cancelled && (state === "off" || state === "ios-install")) setShow(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  if (!userId || !show) return null;
+  return (
+    <PushToggle
+      compact
+      inviteText={text}
+      onDismiss={() => {
+        dismissPushInvite(userId);
+        setShow(false);
+      }}
+    />
+  );
+}
+
 /** Avisos do sistema neste aparelho (barra de notificações), com ativar, desligar e testar. */
-export function PushToggle({ compact = false }: { compact?: boolean }) {
+export function PushToggle({
+  compact = false,
+  inviteText,
+  onDismiss,
+}: {
+  compact?: boolean;
+  /** texto do convite no modo compacto (momento de valor), no lugar da dica padrão */
+  inviteText?: string;
+  /** mostra o "agora não" do convite */
+  onDismiss?: () => void;
+}) {
   const { userId } = useAuth();
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,11 +107,23 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
     return (
       <div className="block-card flex items-center gap-3 p-3">
         <Bell className="h-5 w-5 shrink-0" aria-hidden="true" />
-        <p className="min-w-0 flex-1 text-sm font-semibold">{HINT[state]}</p>
+        <p className="min-w-0 flex-1 text-sm font-semibold">
+          {inviteText && state !== "ios-install" ? inviteText : HINT[state]}
+        </p>
         {state === "off" && (
           <Button size="sm" loading={busy} onClick={() => void turnOn()}>
             Ativar avisos
           </Button>
+        )}
+        {onDismiss && (
+          <button
+            type="button"
+            aria-label="Agora não"
+            onClick={onDismiss}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-foreground/[0.07]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         )}
       </div>
     );

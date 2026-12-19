@@ -29,7 +29,7 @@ export function ThemeMenu({
       <DropdownMenuTrigger
         aria-label={`Tema do app: ${label}. Toque para mudar`}
         title={`Tema: ${label}`}
-        className="shrink-0 rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2"
+        className="flex h-11 w-10 shrink-0 items-center justify-center rounded-md text-primary-foreground hover:bg-foreground/10 min-[420px]:w-11"
       >
         <Icon className="h-6 w-6" aria-hidden="true" />
       </DropdownMenuTrigger>
@@ -38,7 +38,7 @@ export function ThemeMenu({
           <DropdownMenuItem
             key={value}
             onSelect={() => choose(value)}
-            className="min-h-10 gap-2"
+            className="min-h-11 gap-2"
             aria-checked={pref === value}
           >
             <Opt className="h-4 w-4" aria-hidden="true" />

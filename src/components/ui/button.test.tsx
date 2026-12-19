@@ -13,6 +13,13 @@ describe("Button", () => {
     expect(cls).toContain("min-h-9");
     expect(cls).toContain("pointer-coarse:min-h-11"); // 44 px em tela de toque
   });
+  it("foco de teclado sem apagar o contorno global; tamanho sm com alvo de 44px no toque", () => {
+    render(<Button size="sm">Ok</Button>);
+    const cls = screen.getByRole("button").className;
+    expect(cls).not.toContain("outline-none");
+    expect(cls).toContain("focus-visible:ring-2");
+    expect(cls).toContain("pointer-coarse:min-h-11");
+  });
   it("shows loading: disabled, busy and no clicks", () => {
     const onClick = vi.fn();
     render(

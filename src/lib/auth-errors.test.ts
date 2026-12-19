@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authErrorMessage } from "@/lib/auth-errors";
+import { authErrorField, authErrorMessage, authFieldErrors } from "@/lib/auth-errors";
 
 describe("authErrorMessage", () => {
   it("traduz pelo código do erro", () => {
@@ -40,5 +40,34 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage(new Error("???"), "reset")).toBe(
       "Não foi possível redefinir a senha. Tente de novo.",
     );
+  });
+});
+
+describe("authFieldErrors (erro inline por campo)", () => {
+  it("criar conta: nome, e-mail, senha curta e aceite", () => {
+    const errors = authFieldErrors({
+      mode: "up",
+      name: " ",
+      email: "nao-e-email",
+      password: "curta",
+      agree: false,
+    });
+    expect(Object.keys(errors)).toEqual(["name", "email", "password", "agree"]);
+    expect(errors.password).toMatch(/8 caracteres/);
+  });
+  it("entrar: não exige nome nem aceite, senha vazia aponta", () => {
+    expect(
+      authFieldErrors({ mode: "in", name: "", email: "a@b.co", password: "", agree: false }),
+    ).toEqual({ password: "Escreva a sua senha." });
+  });
+  it("esqueci a senha: só o e-mail", () => {
+    expect(
+      authFieldErrors({ mode: "forgot", name: "", email: "a@b.co", password: "", agree: false }),
+    ).toEqual({});
+  });
+  it("erro do servidor cai no campo dele", () => {
+    expect(authErrorField({ code: "user_already_exists" })).toBe("email");
+    expect(authErrorField({ code: "invalid_credentials" })).toBe("password");
+    expect(authErrorField(new Error("Failed to fetch"))).toBeNull();
   });
 });

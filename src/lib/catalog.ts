@@ -126,6 +126,35 @@ export function searchCatalog(catalog: Catalog, query: string, limit = 8): Catal
     .map((x) => x.hit);
 }
 
+/**
+ * Atalhos do seletor: as profissões mais procuradas, para escolher com um toque
+ * sem precisar digitar. Casa pelo nome (sem acento/caixa), mesmo se o catálogo
+ * tiver um nome mais longo ("Diarista / faxineira"); só entram as ativas e que
+ * existem no catálogo — se uma sumir do banco, o atalho some junto.
+ */
+const POPULAR_PROFESSIONS = [
+  "eletricista",
+  "encanador",
+  "pedreiro",
+  "pintor",
+  "diarista",
+  "marido de aluguel",
+];
+
+export function popularProfessions(catalog: Catalog, limit = 6): CatalogProfession[] {
+  const active = catalog.sectors.flatMap((s) => s.professions);
+  const out: CatalogProfession[] = [];
+  for (const wanted of POPULAR_PROFESSIONS) {
+    const found = active.find((p) => {
+      const name = normalizeSkill(p.name);
+      return name === wanted || name.startsWith(`${wanted} `) || name.includes(` ${wanted}`);
+    });
+    if (found && !out.includes(found)) out.push(found);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 /** "Eletricista · Instalação de chuveiro", ou só a profissão. */
 export function catalogLabel(
   profession: { name: string } | null | undefined,

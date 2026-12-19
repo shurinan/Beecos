@@ -193,7 +193,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const bub =
     "flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,box-shadow,transform] duration-150 group-hover:bg-foreground/[0.07] group-hover:shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)] group-active:scale-95 group-data-[status=active]:bg-foreground/15! group-data-[status=active]:shadow-[inset_0_2px_5px_rgba(0,0,0,0.3)]!";
   const item =
-    "group flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-xs font-semibold text-muted-foreground";
+    "group flex min-h-11 min-w-0 flex-1 flex-col items-center gap-0.5 py-1 text-xs font-semibold text-muted-foreground";
   const active = { className: "text-foreground" };
   const path = useRouterState({ select: (st) => st.location.pathname });
   // início, vagas e telas com menu lateral usam a largura toda no computador; o resto fica numa coluna
@@ -232,7 +232,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <BackButton />
             <Link
               to="/"
-              className="flex shrink-0 items-center gap-1.5 font-display text-lg text-primary-foreground min-[420px]:text-xl sm:gap-2 sm:text-2xl"
+              className="flex min-h-11 shrink-0 items-center gap-1.5 font-display text-lg text-primary-foreground min-[420px]:text-xl sm:gap-2 sm:text-2xl"
             >
               <img src="/logo.svg" alt="" width={28} height={28} className="size-7" />
               <span>
@@ -243,37 +243,38 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             </Link>
           </div>
-          {userId && (
-            <nav aria-label="Principal" className="mr-auto ml-6 hidden items-center gap-1 lg:flex">
-              {DESKTOP_LINKS.map((l) => (
-                <Link
-                  key={l.to}
-                  data-tour={l.tour}
-                  {...l.props}
-                  className="relative rounded-lg px-3 py-1.5 text-sm font-bold text-primary-foreground hover:bg-foreground/10"
-                  activeProps={{ className: "bg-foreground! text-primary! dark:text-background!" }}
-                  activeOptions={{ exact: l.to === "/", includeSearch: false }}
-                >
-                  {l.label}
-                  {l.to === "/conversas" && unread > 0 && (
-                    <span
-                      aria-label={`${unread} mensagens não lidas`}
-                      className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-foreground bg-destructive px-1 text-[10px] leading-none text-destructive-foreground"
-                    >
-                      {unread > 99 ? "99+" : unread}
-                    </span>
-                  )}
-                </Link>
-              ))}
-              <NewPostHeaderButton />
-            </nav>
-          )}
+          {/* deslogado no computador também navega: Início e Profissionais são públicos */}
+          <nav aria-label="Principal" className="mr-auto ml-6 hidden items-center gap-1 lg:flex">
+            {DESKTOP_LINKS.filter((l) => userId || l.to === "/" || l.to === "/vagas").map((l) => (
+              <Link
+                key={l.to}
+                data-tour={l.tour}
+                {...l.props}
+                className="relative inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-sm font-bold text-primary-foreground hover:bg-foreground/10"
+                activeProps={{ className: "bg-foreground! text-primary! dark:text-background!" }}
+                activeOptions={{ exact: l.to === "/", includeSearch: false }}
+              >
+                {l.label}
+                {l.to === "/conversas" && unread > 0 && (
+                  <span
+                    aria-label={`${unread} mensagens não lidas`}
+                    className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-foreground bg-destructive px-1 text-[10px] leading-none text-destructive-foreground"
+                  >
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </Link>
+            ))}
+            {userId && <NewPostHeaderButton />}
+          </nav>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {userId && <SuggestionButton />}
             <Link
               to="/vaga-rapida"
               search={{ tipo: "prestador" }}
-              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-1.5 py-1 text-xs font-bold min-[420px]:px-2 text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
+              aria-label="Vaga rápida: divulgar meu serviço"
+              title="Divulgar meu serviço"
+              className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 border-foreground bg-card px-1.5 py-1 text-xs font-bold min-[420px]:px-2 text-foreground shadow-block sm:px-2.5 sm:py-1.5 sm:text-sm"
             >
               <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Vaga rápida
             </Link>
@@ -282,7 +283,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to="/avisos"
                 data-tour="sino"
                 aria-label={alertsUnread > 0 ? `Avisos, ${alertsUnread} não lidos` : "Avisos"}
-                className="relative rounded-md p-1 text-primary-foreground sm:p-2"
+                className="relative flex h-11 w-10 items-center justify-center rounded-md text-primary-foreground min-[420px]:w-11"
               >
                 <Bell className="h-6 w-6" />
                 {alertsUnread > 0 && (
@@ -301,7 +302,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-tour="topo-perfil"
                 aria-label="Meu perfil"
                 title="Meu perfil"
-                className="hidden rounded-md p-1 text-primary-foreground hover:bg-foreground/10 sm:p-2 lg:block"
+                className="hidden h-11 w-11 items-center justify-center rounded-md text-primary-foreground hover:bg-foreground/10 lg:flex"
               >
                 <UserRound className="h-6 w-6" aria-hidden="true" />
               </Link>
@@ -310,7 +311,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!userId && (
               <Link
                 to="/auth"
-                className="ml-2 shrink-0 whitespace-nowrap rounded-md bg-primary-foreground px-3 py-1.5 text-sm font-bold text-primary sm:ml-3"
+                className="ml-2 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md bg-primary-foreground px-3 py-1.5 text-sm font-bold text-primary sm:ml-3"
               >
                 Entrar
               </Link>
@@ -356,7 +357,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               target="_blank"
               rel="noreferrer"
               onClick={() => void reportSocialClick("whatsapp", "rodape")}
-              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 px-1 py-1 font-medium text-foreground underline-offset-2 hover:underline"
             >
               <MessageCircle className="h-4 w-4 text-[#1faa55]" aria-hidden="true" /> WhatsApp
             </a>
@@ -365,18 +366,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               target="_blank"
               rel="noreferrer"
               onClick={() => void reportSocialClick("instagram", "rodape")}
-              className="inline-flex items-center gap-1.5 py-1 font-medium text-foreground underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 px-1 py-1 font-medium text-foreground underline-offset-2 hover:underline"
             >
               <Instagram className="h-4 w-4 text-[#d62976]" aria-hidden="true" /> Instagram @
               {INSTAGRAM_HANDLE}
             </a>
-            <Link to="/ajuda" className="inline-block py-1 underline">
+            <Link to="/ajuda" className="inline-flex min-h-11 items-center px-1 py-1 underline">
               Ajuda
             </Link>
-            <Link to="/termos" className="inline-block py-1 underline">
+            <Link to="/termos" className="inline-flex min-h-11 items-center px-1 py-1 underline">
               Termos
             </Link>
-            <Link to="/privacidade" className="inline-block py-1 underline">
+            <Link
+              to="/privacidade"
+              className="inline-flex min-h-11 items-center px-1 py-1 underline"
+            >
               Privacidade
             </Link>
           </nav>
@@ -392,7 +396,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-background transition-transform duration-200 lg:hidden ${inChat ? "hidden" : ""} ${navHidden ? "translate-y-[calc(100%+2.5rem)]" : ""}`}
       >
         <div className="mx-auto flex max-w-2xl">
-          <Link to="/" className={item} activeProps={active} activeOptions={{ exact: true }}>
+          <Link
+            to="/"
+            data-tour="m-inicio"
+            className={item}
+            activeProps={active}
+            activeOptions={{ exact: true }}
+          >
             <span className={bub}>
               <Home className="h-5 w-5" />
             </span>{" "}

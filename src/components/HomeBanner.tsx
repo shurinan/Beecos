@@ -5,7 +5,7 @@ import { BANNER_SIZES, SLIDES, webpBase } from "@/lib/home-banner";
 /**
  * Banner principal da home — carrossel de identificação, trocável num lugar só.
  * Prestadores brasileiros em fotos grandes (1200px, WebP leve). Troca
- * sozinho a cada 5s, pausa ao tocar/mouse/foco, aceita setas, bolinhas e
+ * sozinho a cada 7,5s (tempo de ler e decidir), pausa ao tocar/mouse/foco, aceita setas, bolinhas e
  * arrastar. Para divulgar um empreendimento depois, troque os slides em
  * src/lib/home-banner.ts ou preencha `promo`.
  */
@@ -20,7 +20,7 @@ const HOME_BANNER = {
   },
 };
 
-const AUTOPLAY_MS = 5000;
+const AUTOPLAY_MS = 7500;
 
 export function HomeBanner() {
   const { slogan, promo } = HOME_BANNER;
@@ -90,12 +90,11 @@ export function HomeBanner() {
           </picture>
         ))}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-12 pb-8 pt-10 text-white sm:px-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-white drop-shadow">
-            {slide.kicker}
+          <p className="mb-1.5 inline-block rounded bg-[#ffc81f] px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-[#1B1D23]">
+            {slogan}
           </p>
           <h1 className="text-2xl leading-tight drop-shadow sm:text-4xl">{slide.title}</h1>
           <p className="mt-0.5 text-sm font-semibold drop-shadow sm:text-base">{slide.text}</p>
-          <p className="sr-only">{slogan}</p>
         </div>
         <button
           type="button"
@@ -113,7 +112,7 @@ export function HomeBanner() {
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
-        <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-1.5">
+        <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2">
           {SLIDES.map((s, i) => (
             <button
               key={s.image}
@@ -121,7 +120,7 @@ export function HomeBanner() {
               aria-label={`Ir para a foto ${i + 1}: ${s.kicker}`}
               aria-current={i === index ? "true" : undefined}
               onClick={() => go(i)}
-              className="flex h-6 min-w-6 items-center justify-center"
+              className="flex h-11 min-w-11 items-center justify-center"
             >
               <span
                 aria-hidden="true"

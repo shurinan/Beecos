@@ -85,6 +85,9 @@
   --border: oklch(0.16 0.01 260);
   --input: oklch(0.16 0.01 260);
   --ring: oklch(0.86 0.17 92);
+  /* contorno de foco: escuro nos DOIS temas (não é sobrescrito no .dark) —
+     sobre branco/cinza ele aparece; sobre o amarelo do topo também */
+  --focus-ink: oklch(0.16 0.01 260);
   --hazard: repeating-linear-gradient(-45deg, var(--primary) 0 14px, var(--foreground) 14px 28px);
   --shadow-block: 4px 4px 0 0 var(--foreground);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -320,6 +323,32 @@
 @layer base {
   * {
     border-color: var(--color-border);
+  }
+
+  /*
+   * Foco de teclado visível nos dois temas: contorno escuro + anel amarelo.
+   * Só o anel amarelo some sobre fundo claro (contraste baixíssimo) e só o
+   * contorno escuro sumiria sobre fundo escuro — juntos, um dos dois sempre
+   * aparece (claro, cinza do dark e amarelo do topo). Quem já tem anel
+   * próprio (ring-*) mantém o dele por cima; o contorno entra além.
+   * Não muda cor de texto/fundo: contraste AA dos cards por área intacto.
+   */
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex],
+    [role="button"],
+    [role="tab"],
+    [role="option"],
+    [contenteditable="true"]
+  ):focus-visible {
+    outline: 2px solid var(--focus-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--primary);
   }
 
   body {

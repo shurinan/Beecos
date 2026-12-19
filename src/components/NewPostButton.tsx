@@ -53,7 +53,7 @@ export function NewPostHeaderButton() {
         type="button"
         onClick={() => setOpen(true)}
         data-tour="d-publicar"
-        className="ml-2 hidden items-center gap-1 rounded-lg border-2 border-foreground bg-card px-3 py-1 text-sm font-bold text-foreground shadow-block lg:flex"
+        className="ml-2 hidden min-h-11 items-center gap-1 rounded-lg border-2 border-foreground bg-card px-3 py-1 text-sm font-bold text-foreground shadow-block lg:flex"
       >
         <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> Publicar
       </button>

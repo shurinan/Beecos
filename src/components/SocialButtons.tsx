@@ -26,7 +26,7 @@ export function SocialStaticBar() {
         rel="noreferrer"
         aria-label="Falar com o Beecos no WhatsApp"
         onClick={() => void reportSocialClick("whatsapp", "home")}
-        className="inline-flex items-center gap-1 py-1 font-medium underline-offset-2 hover:underline"
+        className="inline-flex min-h-11 items-center gap-1 px-1 py-1 font-medium underline-offset-2 hover:underline"
       >
         <MessageCircle className="h-3.5 w-3.5 text-[#1faa55]" aria-hidden="true" />
         WhatsApp
@@ -38,7 +38,7 @@ export function SocialStaticBar() {
         rel="noreferrer"
         aria-label={`Seguir o Beecos no Instagram, @${INSTAGRAM_HANDLE}`}
         onClick={() => void reportSocialClick("instagram", "home")}
-        className="inline-flex items-center gap-1 py-1 font-medium underline-offset-2 hover:underline"
+        className="inline-flex min-h-11 items-center gap-1 px-1 py-1 font-medium underline-offset-2 hover:underline"
       >
         <Instagram className="h-3.5 w-3.5 text-[#d62976]" aria-hidden="true" />
         Instagram @{INSTAGRAM_HANDLE}

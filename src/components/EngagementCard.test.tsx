@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   engagement: null as null | Record<string, unknown>,
+  inserted: [] as unknown[],
   rpc: vi.fn(async (_fn: string, _args?: unknown) => ({
     error: null as null | { message: string },
   })),
 }));
 
 type Chain = {
+  insert: (row: unknown) => Promise<{ error: null }>;
   select: () => Chain;
   eq: () => Chain;
   in: () => Chain;
@@ -26,12 +28,18 @@ vi.mock("@/integrations/supabase/client", () => {
         data:
           table === "engagements"
             ? state.engagement
-            : table === "post_stats"
-              ? [{ post_id: "p1", vacancies: 2, taken: 1 }]
-              : [],
+            : table === "reviews"
+              ? null
+              : table === "post_stats"
+                ? [{ post_id: "p1", vacancies: 2, taken: 1 }]
+                : [],
         error: null,
       });
     const c: Chain = {
+      insert: (row) => {
+        state.inserted.push(row);
+        return Promise.resolve({ error: null });
+      },
       select: () => c,
       eq: () => c,
       in: () => c,
@@ -55,6 +63,7 @@ import { ConfirmHost } from "./ConfirmHost";
 afterEach(cleanup);
 beforeEach(() => {
   state.engagement = null;
+  state.inserted = [];
   state.rpc.mockClear();
 });
 
@@ -153,6 +162,27 @@ describe("EngagementCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Concluir" }));
     await waitFor(() =>
       expect(state.rpc).toHaveBeenCalledWith("complete_engagement", { _id: "e1" }),
+    );
+  });
+
+  it("avalia dentro do chat ao concluir, sem sair para o perfil", async () => {
+    state.engagement = {
+      id: "e1",
+      post_id: "p1",
+      conversation_id: "c1",
+      client_id: "owner",
+      provider_id: "other",
+      status: "completed",
+      cancelled_by: null,
+    };
+    renderCard("owner");
+    expect(await screen.findByText(/Como foi o serviço com Maria/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "5 estrelas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar avaliação" }));
+    await waitFor(() =>
+      expect(state.inserted).toEqual([
+        { reviewer_id: "owner", reviewee_id: "other", rating: 5, comment: "" },
+      ]),
     );
   });
 

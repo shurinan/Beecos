@@ -7,9 +7,9 @@ export const SLIDES = [
   {
     image: "/banners/banner-1.jpg",
     alt: "Pedreiro, pintor e eletricista sorrindo dentro de uma obra",
-    kicker: "Quem constrói",
-    title: "Gente de confiança para sua obra",
-    text: "Pedreiros, pintores, eletricistas e ajudantes perto de você.",
+    kicker: "Perto de você",
+    title: "Profissionais de confiança perto de você",
+    text: "Pedreiro, diarista, eletricista e mais. Veja fotos e avaliações.",
   },
   {
     image: "/banners/banner-2.jpg",
