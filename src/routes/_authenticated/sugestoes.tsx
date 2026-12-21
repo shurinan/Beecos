@@ -254,8 +254,7 @@ function Suggestions() {
                   </Button>
                   {s.rewarded_at ? (
                     <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-foreground bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
-                      <Gift className="h-3.5 w-3.5" aria-hidden="true" /> Ganhou 15 dias de
-                      Premium
+                      <Gift className="h-3.5 w-3.5" aria-hidden="true" /> Ganhou 15 dias de Premium
                     </span>
                   ) : (
                     <Button size="sm" variant="outline" onClick={() => void reward(s)}>
@@ -274,7 +273,8 @@ function Suggestions() {
                       onClick={async () => {
                         const ok = await confirmAction({
                           title: "Tem certeza que deseja marcar esta ideia como feita?",
-                          description: "Quem sugeriu recebe um aviso: “Sua ideia entrou no Beecos!”",
+                          description:
+                            "Quem sugeriu recebe um aviso: “Sua ideia entrou no Beecos!”",
                           confirmLabel: "Marcar como feita",
                           danger: false,
                         });
