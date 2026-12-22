@@ -396,8 +396,8 @@ function Contato() {
           <Avatar name={data?.fullName ?? ""} path={data?.avatarPath} size={96} />
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Uma foto do rosto, de frente e sem óculos escuros. JPG, PNG ou WebP, até 15 MB; a gente reduz antes de enviar. Aparece
-              no seu perfil público.
+              Uma foto do rosto, de frente e sem óculos escuros. JPG, PNG ou WebP, até 15 MB; a
+              gente reduz antes de enviar. Aparece no seu perfil público.
             </p>
             <input
               ref={fileRef}
