@@ -369,7 +369,16 @@ function Publicar() {
             onClick={() => {
               clearPublishDraft(userId);
               savedPublishDraft = null;
-              setDraft({ ...EMPTY_DRAFT, kind });
+              // volta ao começo de verdade: cidade e CEP do perfil, sem canal nem prazo antigos
+              setDraft({
+                ...EMPTY_DRAFT,
+                kind,
+                city: myCity || EMPTY_DRAFT.city,
+                cep: workArea ? formatCep(workArea.postal_code) : EMPTY_DRAFT.cep,
+              });
+              setChannelId(canal ?? "");
+              setDays(30);
+              setDaysTouched(false);
               setRestored(null);
               setErrors({});
             }}

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   peekDestination,
   rememberDestination,
+  rememberSignupLanding,
   safeDestination,
   signupLanding,
   takeDestination,
@@ -39,5 +40,15 @@ describe("pouso pós-cadastro por intenção", () => {
     expect(signupLanding("cliente")).toBe("/vagas?tipo=trabalhadores");
     expect(signupLanding(null)).toBeNull();
     expect(signupLanding(undefined)).toBeNull();
+  });
+  it("volta do Google: guarda o pouso, sem passar por cima de um destino já lembrado", () => {
+    sessionStorage.clear();
+    rememberSignupLanding(null);
+    expect(peekDestination()).toBeNull();
+    rememberSignupLanding("prestador");
+    expect(takeDestination()).toBe("/publicar?tipo=trabalhar");
+    rememberDestination("/resgatar?token=abc");
+    rememberSignupLanding("prestador");
+    expect(takeDestination()).toBe("/resgatar?token=abc");
   });
 });

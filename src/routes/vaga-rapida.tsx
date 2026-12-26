@@ -38,22 +38,32 @@ export const Route = createFileRoute("/vaga-rapida")({
   // aparece com ?tipo=cliente (botões de contratar e link discreto na tela).
   // Convite antigo sem tipo continua caindo no prestador (quickPostSearch).
   validateSearch: quickPostSearch,
-  head: () => ({
-    meta: [
-      { title: "Divulgue seu serviço — Beecos" },
-      {
-        name: "description",
-        content:
-          "Divulgue seu serviço sem criar conta. Só o que você faz, onde atende e um e-mail.",
-      },
-      { property: "og:title", content: "Divulgue seu serviço grátis, sem cadastro — Beecos" },
-      {
-        property: "og:description",
-        content:
-          "Você faz bico ou presta serviço? Divulga grátis no Beecos, sem cadastro, só o e-mail.",
-      },
-    ],
-  }),
+  head: ({ match }) => {
+    const cliente = match.search.tipo === "cliente";
+    return {
+      meta: [
+        { title: cliente ? "Publique uma vaga rápida — Beecos" : "Divulgue seu serviço — Beecos" },
+        {
+          name: "description",
+          content: cliente
+            ? "Publique uma vaga sem criar conta. Só o que você precisa, onde é e um e-mail."
+            : "Divulgue seu serviço sem criar conta. Só o que você faz, onde atende e um e-mail.",
+        },
+        {
+          property: "og:title",
+          content: cliente
+            ? "Publique uma vaga grátis, sem cadastro — Beecos"
+            : "Divulgue seu serviço grátis, sem cadastro — Beecos",
+        },
+        {
+          property: "og:description",
+          content: cliente
+            ? "Precisa de um profissional? Publique grátis no Beecos, sem cadastro, só o e-mail."
+            : "Você faz bico ou presta serviço? Divulga grátis no Beecos, sem cadastro, só o e-mail.",
+        },
+      ],
+    };
+  },
   component: QuickPostPage,
 });
 

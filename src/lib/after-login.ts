@@ -59,3 +59,12 @@ export function peekDestination(now = Date.now()): string | null {
     return null;
   }
 }
+
+/**
+ * Antes de sair para o Google: guarda o pouso de quem está criando a conta, porque a
+ * volta cai na tela inicial. Um destino já lembrado (resgate, plano, detalhe) continua valendo.
+ */
+export function rememberSignupLanding(role: "cliente" | "prestador" | null | undefined) {
+  const landing = signupLanding(role);
+  if (landing && !peekDestination()) rememberDestination(landing);
+}
