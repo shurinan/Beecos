@@ -109,7 +109,8 @@ function PostPage() {
       </div>
     );
   }
-  const mine = userId === post.user_id;
+  // vaga rápida não tem autor (null): visitante sem conta (null) não pode virar dono
+  const mine = !!userId && userId === post.user_id;
   const code = postCode(post.slug);
   return (
     <div className="space-y-4">

@@ -208,13 +208,14 @@ function Vagas() {
     filters.onlyPremium,
   ].filter(Boolean).length;
   const term = filters.q.trim();
-  const noun = kind === "job" ? ["vaga", "vagas"] : ["profissional", "profissionais"];
+  const noun =
+    kind === "job"
+      ? ["vaga encontrada", "vagas encontradas"]
+      : ["profissional encontrado", "profissionais encontrados"];
   const countLabel = isLoading
     ? "Buscando…"
     : listed
-      ? `${listed.length} ${listed.length === 1 ? noun[0] : noun[1]}${
-          listed.length === 1 ? " encontrado" : " encontrados"
-        }${term ? ` para "${term}"` : ""}`
+      ? `${listed.length} ${listed.length === 1 ? noun[0] : noun[1]}${term ? ` para "${term}"` : ""}`
       : "";
 
   const assuntos = (

@@ -8,7 +8,12 @@ import {
 import { Eye, EyeOff } from "lucide-react";
 import { reportSignupOnce } from "@/lib/google-ads";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { signupLanding, takeDestination, peekDestination } from "@/lib/after-login";
+import {
+  signupLanding,
+  takeDestination,
+  peekDestination,
+  rememberSignupLanding,
+} from "@/lib/after-login";
 import { peekAttribution, resolveSignupRole } from "@/lib/attribution";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -218,6 +223,7 @@ function AuthPage() {
   }
 
   async function google() {
+    if (mode === "up") rememberSignupLanding(signupRole ?? (invite ? "prestador" : null));
     const r = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });
