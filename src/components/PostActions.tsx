@@ -26,7 +26,8 @@ export function PostActions({
 }) {
   const { userId } = useAuth();
   const navigate = useNavigate();
-  const mine = userId === post.user_id;
+  // vaga rápida não tem autor (null): visitante sem conta (null) não pode virar dono
+  const mine = !!userId && userId === post.user_id;
   // vaga rápida: sem autor; o contato do anunciante nunca aparece
   const isQuick = post.user_id === null;
   const qc = useQueryClient();
