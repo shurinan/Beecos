@@ -17,6 +17,7 @@ import {
   PHONE_METHOD_LABEL,
   UFS,
   formatCep,
+  formatPhoneBR,
   isValidBirthDate,
   isValidCep,
   isValidPhone,
@@ -84,8 +85,16 @@ export function PhoneDialog({
   onOpenChange,
   initial,
   onSave,
-}: DialogProps & { initial: ContactPhone | null; onSave: (v: PhoneInput) => Promise<boolean> }) {
-  const empty: PhoneInput = { kind: "mobile", number: "", methods: ["call"], shared: true };
+  presetWhatsapp = false,
+}: DialogProps & {
+  initial: ContactPhone | null;
+  onSave: (v: PhoneInput) => Promise<boolean>;
+  /** Abre já como WhatsApp do prestador: celular, WhatsApp marcado e número não compartilhado. */
+  presetWhatsapp?: boolean | undefined;
+}) {
+  const empty: PhoneInput = presetWhatsapp
+    ? { kind: "mobile", number: "", methods: ["whatsapp", "call"], shared: false }
+    : { kind: "mobile", number: "", methods: ["call"], shared: true };
   const start: PhoneInput = initial
     ? {
         kind: initial.kind,
@@ -126,8 +135,18 @@ export function PhoneDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{initial ? "Editar telefone" : "Adicionar telefone"}</DialogTitle>
-          <DialogDescription>Privado: só você vê.</DialogDescription>
+          <DialogTitle>
+            {initial
+              ? "Editar telefone"
+              : presetWhatsapp
+                ? "Adicionar meu WhatsApp"
+                : "Adicionar telefone"}
+          </DialogTitle>
+          <DialogDescription>
+            {presetWhatsapp && !initial
+              ? "Opcional. Não aparece no seu perfil público nem no anúncio."
+              : "Privado: só você vê."}
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3" noValidate>
           <div>
@@ -153,8 +172,9 @@ export function PhoneDialog({
               inputMode="tel"
               maxLength={30}
               placeholder="(11) 90000-0000"
+              autoComplete="tel"
               value={form.number}
-              onChange={(e) => setForm({ ...form, number: e.target.value })}
+              onChange={(e) => setForm({ ...form, number: formatPhoneBR(e.target.value) })}
             />
             <Err>{errors.number}</Err>
           </div>
