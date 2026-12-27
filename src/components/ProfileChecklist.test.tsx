@@ -28,20 +28,24 @@ const base = {
 describe("ProfileChecklist", () => {
   it("mostra progresso e os passos que faltam", async () => {
     render(<ProfileChecklist {...base} hasPhoto />);
-    expect(await screen.findByText("1 de 4 feitos. Leva 1 minuto.")).toBeInTheDocument();
+    expect(await screen.findByText("1 de 5 feitos. Leva 1 minuto.")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
     expect(screen.getByText("Divulgar meu serviço")).toBeInTheDocument();
     expect(screen.getByText("Ligar os avisos")).toBeInTheDocument();
+    expect(screen.getByText("Deixar seu WhatsApp")).toBeInTheDocument();
   });
 
   it("cliente vê o passo de publicar o que precisa", async () => {
     render(<ProfileChecklist {...base} role="cliente" />);
     expect(await screen.findByText("Publicar o que você precisa")).toBeInTheDocument();
+    expect(screen.queryByText("Deixar seu WhatsApp")).toBeNull();
   });
 
   it("some quando está tudo feito e quando a pessoa dispensa", async () => {
     state.push = "on";
-    const { rerender } = render(<ProfileChecklist {...base} hasPhoto hasServiceOrPost hasArea />);
+    const { rerender } = render(
+      <ProfileChecklist {...base} hasPhoto hasServiceOrPost hasWhatsapp hasArea />,
+    );
     await vi.waitFor(() => expect(screen.queryByText("Complete seu perfil")).toBeNull());
 
     state.push = "off";

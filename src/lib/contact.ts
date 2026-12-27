@@ -90,6 +90,24 @@ export function isValidPhone(value: string): boolean {
   return d.length >= 8 && d.length <= 15 && value.trim().length <= 30;
 }
 
+/** Máscara de celular/fixo BR enquanto digita: (11) 98818-2720. DDI 55 é descartado. */
+export function formatPhoneBR(value: string): string {
+  let d = digits(value);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  d = d.slice(0, 11);
+  if (d.length <= 2) return d ? `(${d}` : "";
+  const ddd = d.slice(0, 2);
+  const rest = d.slice(2);
+  if (rest.length <= 4) return `(${ddd}) ${rest}`;
+  const cut = rest.length > 8 ? 5 : 4;
+  return `(${ddd}) ${rest.slice(0, cut)}-${rest.slice(cut)}`;
+}
+
+/** A pessoa já deixou um número que aceita WhatsApp? */
+export function hasWhatsapp(phones: readonly { methods: readonly string[] }[]): boolean {
+  return phones.some((p) => p.methods.includes("whatsapp"));
+}
+
 export function formatCep(value: string): string {
   const d = digits(value).slice(0, 8);
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;

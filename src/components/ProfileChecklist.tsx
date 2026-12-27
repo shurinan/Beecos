@@ -14,7 +14,8 @@ function dismissedLocally(userId: string): boolean {
 }
 
 /**
- * Checklist pós-cadastro no topo do perfil: foto → serviço/vaga → área → avisos.
+ * Checklist pós-cadastro no topo do perfil: foto → serviço/vaga → WhatsApp
+ * (prestador) → área → avisos.
  * Some quando está tudo feito ou quando a pessoa dispensa. O papel (intenção de
  * entrada) só escolhe o texto do passo do meio; nada trava o outro lado.
  */
@@ -22,6 +23,7 @@ export function ProfileChecklist({
   userId,
   hasPhoto,
   hasServiceOrPost,
+  hasWhatsapp = false,
   hasArea,
   role,
   onArea,
@@ -29,6 +31,8 @@ export function ProfileChecklist({
   userId: string;
   hasPhoto: boolean;
   hasServiceOrPost: boolean;
+  /** já deixou um número que aceita WhatsApp (passo só do prestador) */
+  hasWhatsapp?: boolean;
   hasArea: boolean;
   /** intenção de entrada: "cliente" | "prestador" | null */
   role?: string | null | undefined;
@@ -71,6 +75,17 @@ export function ProfileChecklist({
       to: "/publicar" as const,
       search: { tipo: cliente ? ("contratar" as const) : ("trabalhar" as const) },
     },
+    ...(cliente
+      ? []
+      : [
+          {
+            key: "whatsapp",
+            done: hasWhatsapp,
+            label: "Deixar seu WhatsApp",
+            hint: "Responda mais rápido quando um cliente te chamar. Não aparece no perfil público.",
+            to: "/perfil/contato" as const,
+          },
+        ]),
     {
       key: "area",
       done: hasArea,

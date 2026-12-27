@@ -6,6 +6,8 @@ import {
   formatBirthDate,
   formatCep,
   formatMethods,
+  formatPhoneBR,
+  hasWhatsapp,
   isValidBirthDate,
   isValidCep,
   isValidPhone,
@@ -27,6 +29,19 @@ describe("phones and CEP", () => {
     expect(formatCep("0727")).toBe("0727");
     expect(isValidCep("07272-720")).toBe(true);
     expect(isValidCep("0727")).toBe(false);
+  });
+  it("formats Brazilian phone mask while typing", () => {
+    expect(formatPhoneBR("")).toBe("");
+    expect(formatPhoneBR("1")).toBe("(1");
+    expect(formatPhoneBR("11988182720")).toBe("(11) 98818-2720");
+    expect(formatPhoneBR("5511988182720")).toBe("(11) 98818-2720");
+    expect(formatPhoneBR("1133224455")).toBe("(11) 3322-4455");
+    expect(formatPhoneBR("(11) 98818-2720999")).toBe("(11) 98818-2720");
+  });
+  it("detects a whatsapp number", () => {
+    expect(hasWhatsapp([{ methods: ["call"] }])).toBe(false);
+    expect(hasWhatsapp([{ methods: ["call", "whatsapp"] }])).toBe(true);
+    expect(hasWhatsapp([])).toBe(false);
   });
   it("lists methods in a fixed order", () => {
     expect(formatMethods(["whatsapp", "call"])).toBe("Ligação, WhatsApp");

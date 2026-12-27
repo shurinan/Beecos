@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/auth";
 import { Avatar } from "@/components/profile-bits";
+import { WhatsappHighlight } from "@/components/WhatsappHighlight";
 import {
   AddressDialog,
   EmailDialog,
@@ -37,6 +38,7 @@ import {
   avatarPath,
   formatBirthDate,
   formatMethods,
+  hasWhatsapp,
   joinFullName,
   phoneLimitMessage,
   validateAvatarFile,
@@ -153,10 +155,11 @@ function Contato() {
 
   const [personalOpen, setPersonalOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
-  const [phoneDialog, setPhoneDialog] = useState<{ open: boolean; initial: ContactPhone | null }>({
-    open: false,
-    initial: null,
-  });
+  const [phoneDialog, setPhoneDialog] = useState<{
+    open: boolean;
+    initial: ContactPhone | null;
+    presetWhatsapp?: boolean;
+  }>({ open: false, initial: null });
   const [addressDialog, setAddressDialog] = useState<{ open: boolean; kind: AddressKind }>({
     open: false,
     kind: "physical",
@@ -371,6 +374,12 @@ function Contato() {
           </Link>
         </p>
       </div>
+
+      {!hasWhatsapp(phones) && phones.length < MAX_PHONES && (
+        <WhatsappHighlight
+          onAdd={() => setPhoneDialog({ open: true, initial: null, presetWhatsapp: true })}
+        />
+      )}
 
       <Section title="Privacidade no chat">
         <label className="flex items-center justify-between gap-3">
@@ -602,6 +611,7 @@ function Contato() {
         onSave={saveEmail}
       />
       <PhoneDialog
+        presetWhatsapp={phoneDialog.presetWhatsapp}
         open={phoneDialog.open}
         onOpenChange={(open) => setPhoneDialog((d) => ({ ...d, open }))}
         initial={phoneDialog.initial}

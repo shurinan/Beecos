@@ -206,7 +206,7 @@ function Painel() {
         supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
         supabase
           .from("contact_phones")
-          .select("number, kind")
+          .select("number, kind, methods")
           .eq("user_id", userId)
           .order("created_at"),
         supabase
@@ -231,6 +231,7 @@ function Painel() {
           (phoneRows.data ?? []).find((x) => x.kind === "mobile")?.number ??
           phoneRows.data?.[0]?.number ??
           "",
+        hasWhatsapp: (phoneRows.data ?? []).some((x) => (x.methods ?? []).includes("whatsapp")),
         address: addressRows.data as Omit<ContactAddress, "id"> | null,
         skills: sortSkills((skillRows.data ?? []) as ProfileSkill[]),
         posts: posts.data ?? [],
@@ -456,6 +457,7 @@ function Painel() {
             userId={userId}
             hasPhoto={!!data?.profile?.avatar_path}
             hasServiceOrPost={(data?.skills.length ?? 0) > 0 || (data?.posts.length ?? 0) > 0}
+            hasWhatsapp={data?.hasWhatsapp ?? false}
             hasArea={!!workArea}
             role={data?.profile?.signup_role}
           />
@@ -645,6 +647,7 @@ function Painel() {
               userId={userId}
               hasPhoto={!!data?.profile?.avatar_path}
               hasServiceOrPost={(data?.skills.length ?? 0) > 0 || (data?.posts.length ?? 0) > 0}
+              hasWhatsapp={data?.hasWhatsapp ?? false}
               hasArea={!!workArea}
               role={data?.profile?.signup_role}
               onArea={() => setOpenBlock("area")}
