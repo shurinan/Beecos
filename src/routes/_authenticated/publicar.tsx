@@ -69,14 +69,14 @@ const OPTIONS = [
     kind: "job" as const,
     Icon: Briefcase,
     label: "Quero contratar",
-    hint: "Preciso de alguém para um serviço",
+    hint: "Ex.: preciso de um eletricista em casa",
   },
   {
     tipo: "trabalhar" as const,
     kind: "available" as const,
     Icon: HardHat,
     label: "Divulgar meu serviço",
-    hint: "Ofereço o meu trabalho para quem procura",
+    hint: "Ex.: sou eletricista e quero clientes",
   },
 ];
 
@@ -357,6 +357,7 @@ function Publicar() {
           );
         })}
       </div>
+      <p className="text-sm text-muted-foreground">Você pode fazer os dois com a mesma conta.</p>
       {/* uso do plano antes de bater no limite, não só no bloqueio */}
       <PlanUsageCard usage={usage} />
       {restored && (
