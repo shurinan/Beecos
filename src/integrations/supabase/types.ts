@@ -1115,6 +1115,42 @@ export type Database = {
           },
         ]
       }
+      instagram_free_months: {
+        Row: {
+          active_until: string
+          email_ending_queued_at: string | null
+          granted_at: string
+          popup_ended_seen_at: string | null
+          popup_ending_seen_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_until: string
+          email_ending_queued_at?: string | null
+          granted_at?: string
+          popup_ended_seen_at?: string | null
+          popup_ending_seen_at?: string | null
+          user_id: string
+        }
+        Update: {
+          active_until?: string
+          email_ending_queued_at?: string | null
+          granted_at?: string
+          popup_ended_seen_at?: string | null
+          popup_ending_seen_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instagram_free_months_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_post_log: {
         Row: {
           created_at: string
@@ -2637,6 +2673,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_instagram_free_month: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       claim_postpones: {
         Args: { _limit?: number }
         Returns: {
@@ -2756,6 +2796,10 @@ export type Database = {
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       express_quick_post_interest: { Args: { _post: string }; Returns: string }
       fold_text: { Args: { _t: string }; Returns: string }
+      grant_instagram_free_month: {
+        Args: { _now: string; _user: string }
+        Returns: string
+      }
       grant_premium_days: {
         Args: { _days: number; _id: string }
         Returns: string
@@ -2796,6 +2840,10 @@ export type Database = {
         Args: { _conversation: string }
         Returns: undefined
       }
+      mark_instagram_free_month_popup: {
+        Args: { _which: string }
+        Returns: undefined
+      }
       mark_verification_files_deleted: {
         Args: { _id: string }
         Returns: undefined
@@ -2815,6 +2863,10 @@ export type Database = {
         }[]
       }
       my_hold_until: { Args: Record<PropertyKey, never>; Returns: string }
+      my_instagram_free_month: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       my_jobs_this_month: { Args: Record<PropertyKey, never>; Returns: number }
       my_post_distances: {
         Args: { _post_ids: string[] }
@@ -2888,6 +2940,10 @@ export type Database = {
           _kind: string
           _payload: Json
         }
+        Returns: undefined
+      }
+      queue_instagram_free_month_ending: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
       queue_job_digests: {
