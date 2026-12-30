@@ -807,7 +807,9 @@ function Painel() {
                         role="status"
                         className="rounded border-2 border-foreground/30 p-2 text-sm"
                       >
-                        Premium de presente. Quando terminar, volta ao plano grátis, sem cobrança.
+                        {usage.instagramFreeMonth
+                          ? "1 mês de Premium grátis, sem cadastrar cartão. Quando terminar, volta ao plano grátis sozinho, sem cobrança e sem apagar nada."
+                          : "Premium de presente. Quando terminar, volta ao plano grátis, sem cobrança."}
                       </p>
                       <CheckoutButton kind="premium" size="sm" variant="outline">
                         Assinar o Premium para continuar

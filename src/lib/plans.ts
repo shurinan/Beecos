@@ -39,6 +39,8 @@ export type PlanUsage = {
   cancelRequestedAt: string | null;
   annual: boolean;
   referral: boolean;
+  /** Mês grátis pelo Instagram: Premium de presente, sem cartão e sem cobrança. */
+  instagramFreeMonth: boolean;
   firstPaidAt: string | null;
   jobs: number;
   chats: number;
@@ -124,8 +126,10 @@ export async function getPlanUsage(userId: string): Promise<PlanUsage> {
     activeUntil: s?.active_until ?? null,
     cancelRequestedAt: s?.cancel_requested_at ?? null,
     annual: s?.plan_term === "annual",
-    /** Premium de presente (Indique e ganhe ou cortesia da equipe): não renova e não tem cobrança. */
-    referral: s?.plan_term === "referral" || s?.plan_term === "courtesy",
+    /** Premium de presente (Indique e ganhe, cortesia ou mês grátis): não renova e não tem cobrança. */
+    referral:
+      s?.plan_term === "referral" || s?.plan_term === "courtesy" || s?.plan_term === "instagram",
+    instagramFreeMonth: s?.plan_term === "instagram" && premium,
     firstPaidAt: s?.first_paid_at ?? null,
     jobs: typeof jobs.data === "number" ? jobs.data : 0,
     chats,
