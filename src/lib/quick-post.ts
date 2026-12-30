@@ -5,43 +5,53 @@ import type { Attribution } from "./attribution";
 
 // Contract from migration 0066, pending application. Keep the generated schema
 // untouched and reuse the existing authenticated client (no runtime changes).
-type QuickPostDatabase = Database & {
-  public: Database["public"] & {
-    Functions: {
-      create_quick_post: {
-        Args: {
-          _title: string;
-          _description: string;
-          _city: string;
-          _price: string;
-          _profession_id: string | null;
-          _service_id: string | null;
-          _email: string;
-          _phone: string;
-          _utm: Attribution | null;
-          _hp?: string;
-          _kind?: QuickPostKind;
-        };
-        Returns: QuickPostCreated[];
-      };
-      express_quick_post_interest: {
-        Args: { _post: string };
-        Returns: "ok" | "already";
-      };
-      my_quick_post_interest: {
-        Args: { _post: string };
-        Returns: boolean;
-      };
-      lookup_quick_post_claim: {
-        Args: { _token: string };
-        Returns: QuickClaim[];
-      };
-      claim_quick_post: {
-        Args: { _token: string };
-        Returns: QuickClaimResult[];
-      };
+// The generated client types _profession_id/_service_id as required strings, but
+// the database function takes nullable uuid columns. Omit drops the generated
+// entries so this local contract wins instead of intersecting with them.
+type QuickPostFunctions = Omit<
+  Database["public"]["Functions"],
+  | "create_quick_post"
+  | "express_quick_post_interest"
+  | "my_quick_post_interest"
+  | "lookup_quick_post_claim"
+  | "claim_quick_post"
+> & {
+  create_quick_post: {
+    Args: {
+      _title: string;
+      _description: string;
+      _city: string;
+      _price: string;
+      _profession_id: string | null;
+      _service_id: string | null;
+      _email: string;
+      _phone: string;
+      _utm: Attribution | null;
+      _hp?: string;
+      _kind?: QuickPostKind;
     };
+    Returns: QuickPostCreated[];
   };
+  express_quick_post_interest: {
+    Args: { _post: string };
+    Returns: "ok" | "already";
+  };
+  my_quick_post_interest: {
+    Args: { _post: string };
+    Returns: boolean;
+  };
+  lookup_quick_post_claim: {
+    Args: { _token: string };
+    Returns: QuickClaim[];
+  };
+  claim_quick_post: {
+    Args: { _token: string };
+    Returns: QuickClaimResult[];
+  };
+};
+
+type QuickPostDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & { Functions: QuickPostFunctions };
 };
 const quickPostClient = supabase as SupabaseClient<QuickPostDatabase>;
 
