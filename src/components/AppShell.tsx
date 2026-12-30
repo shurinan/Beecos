@@ -54,6 +54,11 @@ const PremiumLimitHost = lazy(() =>
 const WelcomeTour = lazy(() =>
   import("@/components/WelcomeTour").then((m) => ({ default: m.WelcomeTour })),
 );
+const InstagramFreeMonthHost = lazy(() =>
+  import("@/components/InstagramFreeMonthHost").then((m) => ({
+    default: m.InstagramFreeMonthHost,
+  })),
+);
 const AssistedHelp = lazy(() =>
   import("@/components/AssistedHelp").then((m) => ({ default: m.AssistedHelp })),
 );
@@ -334,6 +339,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <PostEditorHost userId={userId} />
           <PremiumLimitHost />
           <WelcomeTour userId={userId} />
+          <InstagramFreeMonthHost userId={userId} />
         </Suspense>
       )}
       <main

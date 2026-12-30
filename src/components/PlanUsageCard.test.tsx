@@ -14,6 +14,7 @@ const base: PlanUsage = {
   cancelRequestedAt: null,
   annual: false,
   referral: false,
+  instagramFreeMonth: false,
   firstPaidAt: null,
   jobs: 1,
   chats: 4,
@@ -36,5 +37,17 @@ describe("PlanUsageCard", () => {
     render(<PlanUsageCard usage={{ ...base, premium: true, jobs: 9, chats: 20 }} />);
     expect(screen.getByText(/Plano Premium: vagas e conversas sem limite/)).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("mostra o contador do mês grátis, sem cartão cadastrado", () => {
+    const activeUntil = new Date(Date.now() + 12 * 86400_000).toISOString();
+    render(
+      <PlanUsageCard
+        usage={{ ...base, premium: true, referral: true, instagramFreeMonth: true, activeUntil }}
+      />,
+    );
+    expect(
+      screen.getByText(/Mês grátis: restam 12 dias, sem cartão cadastrado/),
+    ).toBeInTheDocument();
   });
 });

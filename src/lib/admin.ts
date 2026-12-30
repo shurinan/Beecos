@@ -174,6 +174,8 @@ export function planLabel(u: { premium: boolean; plan_term: string | null }): st
       return "Premium (indicação)";
     case "courtesy":
       return "Premium (cortesia)";
+    case "instagram":
+      return "Premium (mês grátis Instagram)";
     default:
       return "Premium";
   }

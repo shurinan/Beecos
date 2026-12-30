@@ -354,6 +354,18 @@ function build(r: Row): Mail | null {
         ],
         cta: ["Renovar o Premium", "/plano"],
       };
+    case "instagram_free_month_ending":
+      return {
+        subject: "Seu mês de Premium grátis acaba em 3 dias",
+        pre: "Sem cartão cadastrado e sem cobrança. Só continua se você quiser.",
+        h: "Seu mês grátis acaba em 3 dias",
+        p: [
+          `Olá, ${d.nome}. Seu mês de Premium grátis no Beecos acaba em 3 dias${d.ate ? `, no dia ${d.ate}` : ""}. Você ativou sem cadastrar cartão e não vai ser cobrado de nada.`,
+          "Se quiser continuar com vagas e conversas sem limite, 10 fotos por anúncio e primeiro nas buscas, é só assinar. Se não quiser, sua conta volta para o plano Grátis sozinha, sem apagar nada.",
+        ],
+        img: true,
+        cta: ["Continuar Premium", "/plano"],
+      };
     case "referral_reward":
       return {
         subject: "Você ganhou 1 mês de Premium",

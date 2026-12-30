@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { FREE_CHATS_PER_MONTH, FREE_JOBS_PER_MONTH, type PlanUsage } from "@/lib/plans";
+import { freeMonthDaysLeft } from "@/lib/instagram-free-month";
 
 /**
  * Uso do plano em uma linha só: o limite aparece antes de a pessoa bater nele,
@@ -10,9 +11,17 @@ export function PlanUsageCard({ usage }: { usage: PlanUsage | undefined }) {
   if (!usage) return null;
 
   if (usage.premium) {
+    const daysLeft = usage.instagramFreeMonth ? freeMonthDaysLeft(usage.activeUntil) : null;
     return (
       <p className="text-center text-sm text-muted-foreground" aria-label="Seu plano">
-        Plano Premium: vagas e conversas sem limite.{" "}
+        {daysLeft !== null ? (
+          <>
+            Mês grátis: {daysLeft === 1 ? "resta 1 dia" : `restam ${daysLeft} dias`}, sem cartão
+            cadastrado.{" "}
+          </>
+        ) : (
+          <>Plano Premium: vagas e conversas sem limite. </>
+        )}
         <Link to="/plano" className="font-bold text-foreground underline">
           Ver planos
         </Link>
