@@ -26,6 +26,7 @@ type Mail = {
   box?: [string, string][];
   itens?: [string, string][];
   extra?: string;
+  img?: boolean;
   cta?: [string, string];
 };
 
@@ -64,6 +65,7 @@ const PEOPLE_TEXT: Record<string, number> = {
   cliente: 80,
   outro: 80,
   produto: 80,
+  cidade: 60,
 };
 function payloadOf(r: Row): Record<string, unknown> {
   const d = { ...(r.payload as Record<string, unknown>) };
@@ -98,6 +100,7 @@ function build(r: Row): Mail | null {
           ["2", "Publique uma vaga ou diga que está disponível."],
           ["3", "Converse direto pelo chat e combine tudo."],
         ],
+        img: true,
         cta: ["Completar meu perfil", "/perfil"],
       };
     case "interest":
@@ -106,19 +109,31 @@ function build(r: Row): Mail | null {
             subject: `${d.quem} quer contratar você`,
             pre: `${d.vaga} · Converse para combinar.`,
             h: `${d.quem} quer contratar você`,
-            p: [`${d.quem} viu o seu anúncio ${vaga} e quer conversar.`],
-            cta: ["Abrir conversas", "/conversas"],
+            p: [
+              `${d.quem} viu o seu anúncio e já te mandou mensagem no Beecos. Responde por lá pra combinar valor e horário. Quem responde rápido costuma sair na frente.`,
+            ],
+            box: [
+              ["Seu anúncio", String(d.vaga ?? "")],
+              ...(d.cidade ? [["Onde", String(d.cidade)] as [string, string]] : []),
+              ...(d.valor ? [["Valor", String(d.valor)] as [string, string]] : []),
+            ],
+            img: true,
+            cta: ["Abrir conversa e responder", "/conversas"],
           }
         : {
             subject: `${d.quem} tem interesse na sua vaga`,
             pre: `${d.vaga} · Converse para combinar valor e horário.`,
             h: `${d.quem} tem interesse na sua vaga`,
-            p: [`${d.quem} quer fazer o serviço. Converse para combinar valor e horário.`],
+            p: [
+              `${d.quem} viu a sua vaga e já te mandou mensagem no Beecos. Responde por lá pra combinar valor e horário. Quem responde rápido costuma sair na frente.`,
+            ],
             box: [
-              ["Vaga", String(d.vaga ?? "")],
+              ["Sua vaga", String(d.vaga ?? "")],
+              ...(d.cidade ? [["Onde", String(d.cidade)] as [string, string]] : []),
               ...(d.valor ? [["Valor", String(d.valor)] as [string, string]] : []),
             ],
-            cta: ["Abrir conversa", "/conversas"],
+            img: true,
+            cta: ["Abrir conversa e responder", "/conversas"],
           };
     case "quick_interest": {
       // Aviso ao postador de uma vaga rápida (sem conta): o botão é o link de resgate, que
@@ -141,9 +156,10 @@ function build(r: Row): Mail | null {
             : "A sua vaga continua no ar por 14 dias.",
         ],
         box: [
-          [prestador ? "Anúncio" : "Vaga", String(d.vaga ?? "")],
+          [prestador ? "Seu anúncio" : "Sua vaga", String(d.vaga ?? "")],
           ...(d.valor ? [["Valor", String(d.valor)] as [string, string]] : []),
         ],
+        img: true,
         cta: [
           "Criar conta e conversar",
           typeof d.link === "string" &&
@@ -167,9 +183,10 @@ function build(r: Row): Mail | null {
         h: title,
         p: [
           texto ? `“${texto}”` : "Mandou um arquivo.",
-          "Responda pelo Beecos para combinar tudo direto.",
+          "Responde por lá pra combinar valor e horário. Quem responde rápido costuma sair na frente.",
         ],
-        cta: ["Responder", link],
+        img: true,
+        cta: ["Abrir conversa e responder", link],
       };
     }
     case "unread_digest": {
@@ -184,6 +201,7 @@ function build(r: Row): Mail | null {
         h: `Você tem ${n} ${plural(n, "mensagem não lida", "mensagens não lidas")}`,
         p: ["Tem gente esperando sua resposta:"],
         itens,
+        img: true,
         cta: ["Ver conversas", "/conversas"],
       };
     }
@@ -239,7 +257,11 @@ function build(r: Row): Mail | null {
     case "job_digest": {
       const n = Number(d.n ?? 0);
       const itens = ((d.itens as { titulo: string; valor: string | null }[]) ?? []).map(
-        (i) => ["•", i.valor ? `${i.titulo} · ${i.valor}` : i.titulo] as [string, string],
+        (i) =>
+          [
+            "•",
+            i.valor ? `${safeUserText(i.titulo, 100)} · ${i.valor}` : safeUserText(i.titulo, 100),
+          ] as [string, string],
       );
       return {
         subject: `${n} ${plural(n, "vaga nova", "vagas novas")} da sua profissão perto de você`,
@@ -247,6 +269,7 @@ function build(r: Row): Mail | null {
         h: `${n} ${plural(n, "vaga nova", "vagas novas")} perto de você`,
         p: ["Publicadas nas últimas 24 horas, perto de onde você atua:"],
         itens,
+        img: true,
         cta: ["Ver as vagas", "/avisos"],
       };
     }
@@ -373,7 +396,7 @@ function build(r: Row): Mail | null {
 const B = "border:2px solid #12151B";
 function html(m: Mail, r: Row): string {
   const d = payloadOf(r);
-  const hello = r.kind === "welcome" ? `Oi, ${esc(d.nome)}!` : `Oi, ${esc(d.nome)}!`;
+  const hello = d.nome ? `Oi, ${esc(d.nome)}!` : "Oi!";
   let body = m.p
     .map((x) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.5">${esc(x)}</p>`)
     .join("");
@@ -401,12 +424,15 @@ function html(m: Mail, r: Row): string {
     body += `<p><b style="display:inline-block;width:32px;height:32px;line-height:32px;border-radius:16px;background:#1160D8;color:#fff;text-align:center">B</b> <b>Selo Verificado</b></p>`;
   if (m.cta) {
     const href = m.cta[1].startsWith("http") ? m.cta[1] : APP + m.cta[1];
-    body += `<p style="margin:14px 0 0"><a href="${esc(href)}" style="display:inline-block;background:#F2CE4B;color:#12151B;${B};border-radius:10px;padding:10px 20px;font-weight:bold;text-decoration:none;box-shadow:3px 3px 0 #12151B">${esc(m.cta[0])}</a></p>`;
+    const ctaStyle = m.img
+      ? `display:block;text-align:center;background:#F2CE4B;color:#12151B;${B};border-radius:10px;padding:14px 20px;font-size:16px;font-weight:bold;text-decoration:none;box-shadow:3px 3px 0 #12151B`
+      : `display:inline-block;background:#F2CE4B;color:#12151B;${B};border-radius:10px;padding:10px 20px;font-weight:bold;text-decoration:none;box-shadow:3px 3px 0 #12151B`;
+    body += `<p style="margin:14px 0 0"><a href="${esc(href)}" style="${ctaStyle}">${esc(m.cta[0])}</a></p>`;
   }
   const foot = r.essential
     ? "Este é um e-mail sobre a sua conta e chega sempre."
     : `Não quer receber este tipo de e-mail? <a href="${APP}/avisos" style="color:#12151B">Parar de receber</a>`;
-  return `<div style="display:none;max-height:0;overflow:hidden">${esc(m.pre)}</div><div style="font-family:Arial,sans-serif;background:#FBF8EE;padding:16px;color:#12151B"><div style="max-width:560px;margin:0 auto"><div style="background:#F2CE4B;${B};border-bottom:0;border-radius:10px 10px 0 0;padding:12px 16px"><b style="display:inline-block;${B};border-radius:5px;padding:0 5px;font-family:'Arial Black',Arial,sans-serif">B.</b> <b style="font-family:'Arial Black',Arial,sans-serif;font-size:21px">Beecos.</b></div><div style="background:#F2CE4B;border-left:2px solid #12151B;border-right:2px solid #12151B;border-top:8px dashed #12151B"></div><div style="background:#fff;${B};border-top:0;border-radius:0 0 10px 10px;padding:18px 20px"><p style="margin:0 0 4px;color:#5B5F68;font-size:14px">${hello}</p><h2 style="font-family:'Arial Black',Arial,sans-serif;font-size:20px;margin:0 0 10px">${esc(m.h)}</h2>${body}</div><p style="font-size:11px;color:#6b6f78;text-align:center;line-height:1.5;margin-top:12px">${foot}<br>Beecos · contato@beecos.com.br<br>O Beecos conecta pessoas: não emprega ninguém e não recebe o pagamento do serviço.</p></div></div>`;
+  return `<div style="display:none;max-height:0;overflow:hidden">${esc(m.pre)}</div><div style="font-family:Arial,sans-serif;background:#FBF8EE;padding:16px;color:#12151B"><div style="max-width:560px;margin:0 auto"><div style="background:#F2CE4B;${B};border-bottom:0;border-radius:10px 10px 0 0;padding:12px 16px"><b style="display:inline-block;${B};border-radius:5px;padding:0 5px;font-family:'Arial Black',Arial,sans-serif">B.</b> <b style="font-family:'Arial Black',Arial,sans-serif;font-size:21px">Beecos.</b>${m.img ? `<span style="float:right;font-size:13px;font-weight:bold;padding-top:5px">Precisou? Achou.</span>` : ""}</div>${m.img ? `<img src="${APP}/og-image.jpg" alt="Beecos" width="560" style="display:block;width:100%;max-width:560px;border-left:2px solid #12151B;border-right:2px solid #12151B;box-sizing:border-box">` : ""}<div style="background:#F2CE4B;border-left:2px solid #12151B;border-right:2px solid #12151B;border-top:8px dashed #12151B"></div><div style="background:#fff;${B};border-top:0;border-radius:0 0 10px 10px;padding:18px 20px"><p style="margin:0 0 4px;color:#5B5F68;font-size:14px">${hello}</p><h2 style="font-family:'Arial Black',Arial,sans-serif;font-size:20px;margin:0 0 10px">${esc(m.h)}</h2>${body}</div><p style="font-size:11px;color:#6b6f78;text-align:center;line-height:1.5;margin-top:12px">${foot}<br>Beecos · contato@beecos.com.br<br>O Beecos conecta pessoas: não emprega ninguém e não recebe o pagamento do serviço.</p></div></div>`;
 }
 
 function text(m: Mail): string {
